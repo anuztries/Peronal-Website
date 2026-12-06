@@ -1,47 +1,73 @@
 ---
 /**
- * HeroScope.astro: the "CH1 signal" view on the blueprint sheet, drawn as a
- * plotted graph (axes, ticks, grid), not as a glowing screen.
+ * HeroScope.astro: the signal view on the blueprint sheet, drawn like a
+ * datasheet timing diagram rather than a glowing oscilloscope screen.
  *
- * Idle: an analog trace (fundamental + a little 3rd harmonic) scrolls by.
- * When a chip pin is hovered/focused, HeroHologram fires "holo:probe"; the
- * graph switches to that pin's digital square wave, in the sheet's red, and
- * names the pin. Frozen under reduced motion.
+ * Idle: one smooth sine (CH1) drifts slowly across a dotted graticule.
+ * Probing: when a chip pin is hovered or focused, HeroHologram fires
+ * "holo:probe". The view switches to a two-row timing diagram, a clock
+ * (CLK) and the pin's data bus, which "transmits" the first letters of
+ * the pin's label as ASCII bytes (PROJECTS → 50 52 4F 4A 45). Edges are
+ * slanted like real rise and fall times, and the rows plot in from left
+ * to right. Frozen under reduced motion.
  */
-const W = 200; // one period, in viewBox units
-const pts: string[] = [];
-for (let x = 0; x <= W * 3; x += 2) {
-  const t = (x / W) * Math.PI * 2;
-  const y = 40 - (Math.sin(t) * 22 + Math.sin(3 * t) * 5);
-  pts.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
+const VW = 400; // viewBox width
+const PERIOD = 100; // sine period, in viewBox units (4 cycles visible)
+const sine: string[] = [];
+for (let x = 0; x <= VW + PERIOD; x += 1) {
+  const y = 30 - Math.sin((x / PERIOD) * Math.PI * 2) * 17;
+  sine.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
 }
-const trace = pts.join(" ");
-const sq: string[] = ["M0 64"];
-for (let x = 0; x < W * 3; x += 50) sq.push(`H${x + 25} V16 H${x + 50} V64`);
-const square = sq.join(" ");
+
+// Clock row: 10 cycles, 3-unit rise and fall
+const CLK_P = 40;
+const E = 3;
+const clk: string[] = ["M0 22"];
+for (let x = 0; x < VW; x += CLK_P) {
+  clk.push(`H${x + CLK_P / 2 - E / 2} L${x + CLK_P / 2 + E / 2} 6 H${x + CLK_P - E / 2} L${x + CLK_P + E / 2} 22`);
+}
+// Bus row: one byte per two clock cycles (5 bytes)
+const BYTE = 80;
+const T = 36; // top of bus
+const B = 54; // bottom of bus
+const X = 4; // half width of a crossing
+const bus: string[] = [`M0 ${T} H${BYTE - X}`, `M0 ${B} H${BYTE - X}`];
+for (let x = BYTE; x < VW; x += BYTE) {
+  bus.push(`M${x - X} ${T} L${x + X} ${B} M${x - X} ${B} L${x + X} ${T}`);
+  bus.push(`M${x + X} ${T} H${Math.min(VW, x + BYTE - X)} M${x + X} ${B} H${Math.min(VW, x + BYTE - X)}`);
+}
+const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
 ---
 
-<figure class="scope" role="img" aria-label="Signal graph. Hover a chip pin to probe it.">
+<figure class="scope" role="img" aria-label="Signal timing diagram. Hover a chip pin to probe it.">
   <div class="scope__plot">
-    <span class="scope__axis-y" aria-hidden="true">V</span>
     <!-- No aria-hidden here: the sheet hides svg[aria-hidden] on mobile -->
-    <svg viewBox="0 0 400 80" preserveAspectRatio="none" focusable="false">
+    <svg viewBox={`0 0 ${VW} 60`} preserveAspectRatio="none" focusable="false">
       <g class="scope__grid">
-        {[50, 100, 150, 200, 250, 300, 350].map((x) => <line x1={x} y1="0" x2={x} y2="80" />)}
-        {[16, 64].map((y) => <line x1="0" y1={y} x2="400" y2={y} />)}
+        {[40, 80, 120, 160, 200, 240, 280, 320, 360].map((x) => <line x1={x} y1="0" x2={x} y2="60" />)}
+        {[13, 47].map((y) => <line x1="0" y1={y} x2={VW} y2={y} />)}
       </g>
-      <g class="scope__axes">
-        <line x1="0" y1="0" x2="0" y2="80" />
-        <line x1="0" y1="40" x2="400" y2="40" />
+      <line class="scope__zero" x1="0" y1="30" x2={VW} y2="30" />
+      <g class="scope__idle">
+        <path d={sine.join(" ")} class="scope__trace" />
       </g>
-      <g class="scope__run scope__run--analog"><path d={trace} class="scope__trace" /></g>
-      <g class="scope__run scope__run--digital"><path d={square} class="scope__trace" /></g>
+      <g class="scope__timing">
+        <path d={clk.join(" ")} class="scope__trace scope__clk" />
+        <path d={bus.join(" ")} class="scope__trace scope__bus" />
+        <line class="scope__cursor" x1="0" y1="2" x2="0" y2="58" />
+      </g>
     </svg>
-    <span class="scope__axis-x" aria-hidden="true">t</span>
+    <div class="scope__rows" aria-hidden="true">
+      <span>CLK</span>
+      <span data-probe-pin>D</span>
+    </div>
+    <div class="scope__bytes" aria-hidden="true">
+      {slots.map((left) => <span style={`left:${left}%`}></span>)}
+    </div>
   </div>
   <figcaption class="scope__cap">
-    <span>CH1 · SIGNAL</span>
-    <span class="scope__probe" data-probe-label>HOVER A PIN TO PROBE</span>
+    <span data-probe-title>CH1 · Signal</span>
+    <span class="scope__probe" data-probe-label>Hover a pin to probe</span>
   </figcaption>
 </figure>
 
@@ -53,8 +79,10 @@ const square = sq.join(" ");
   }
   .scope__plot {
     position: relative;
-    height: 70px;
-    margin-left: 12px;
+    height: clamp(44px, 7.5vh, 64px);
+    margin-left: 26px;
+    border-left: 1px solid var(--bp-ink-2);
+    border-bottom: 1px solid var(--bp-ink-3);
   }
   .scope__plot svg {
     display: block;
@@ -65,40 +93,70 @@ const square = sq.join(" ");
   .scope__grid line {
     stroke: var(--bp-ink-3);
     stroke-width: 1;
-    stroke-dasharray: 2 3;
+    stroke-dasharray: 1 3;
     vector-effect: non-scaling-stroke;
   }
-  .scope__axes line {
-    stroke: var(--bp-ink-2);
+  .scope__zero {
+    stroke: var(--bp-ink-3);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
+    transition: opacity 0.2s ease;
   }
   .scope__trace {
     fill: none;
     stroke: var(--bp-ink);
-    stroke-width: 1.5;
+    stroke-width: 1.25;
     stroke-linejoin: round;
+    stroke-linecap: round;
     vector-effect: non-scaling-stroke;
-    transition: stroke 0.2s ease;
   }
-  .scope__run {
-    animation: scope-run 4s linear infinite;
+  .scope__idle {
+    animation: scope-drift 6s linear infinite;
+    transition: opacity 0.25s ease;
+  }
+  .scope__timing {
+    opacity: 0;
     transition: opacity 0.2s ease;
   }
-  .scope__run--digital {
-    opacity: 0;
-    animation-duration: 2s;
+  .scope__clk { stroke: var(--bp-ink-2); }
+  .scope__bus { stroke: var(--bp-red); }
+  .scope__cursor {
+    stroke: var(--bp-red);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    vector-effect: non-scaling-stroke;
   }
-  .scope__axis-y,
-  .scope__axis-x {
+
+  /* Row labels and bus values are HTML, so the stretched SVG can't distort them */
+  .scope__rows {
     position: absolute;
+    left: -26px;
+    width: 22px;
+    text-align: right;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    align-items: center;
+    font-family: var(--bp-mono);
+    font-size: 8.5px;
+    color: var(--bp-ink-2);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .scope__bytes span {
+    position: absolute;
+    top: 75%;
+    translate: -50% -50%;
     font-family: var(--bp-mono);
     font-size: 9px;
-    color: var(--bp-ink-2);
+    letter-spacing: 0.06em;
+    color: var(--bp-red);
+    background: var(--bp-paper);
+    padding: 0 2px;
     line-height: 1;
+    opacity: 0;
   }
-  .scope__axis-y { left: -11px; top: 0; }
-  .scope__axis-x { right: 0; top: calc(50% + 3px); }
   .scope__cap {
     display: flex;
     justify-content: space-between;
@@ -106,7 +164,8 @@ const square = sq.join(" ");
     margin-top: 6px;
     font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--bp-ink);
     white-space: nowrap;
   }
@@ -116,27 +175,66 @@ const square = sq.join(" ");
     color: var(--bp-ink-2);
   }
 
-  .scope[data-probing] .scope__run--analog { opacity: 0; }
-  .scope[data-probing] .scope__run--digital { opacity: 1; }
-  .scope[data-probing] .scope__trace { stroke: var(--bp-red); }
+  /* ---------- Probing ---------- */
+  .scope[data-probing] .scope__idle,
+  .scope[data-probing] .scope__zero { opacity: 0; }
+  .scope[data-probing] .scope__timing {
+    opacity: 1;
+    animation: scope-plot 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .scope[data-probing] .scope__cursor {
+    animation: scope-sweep 2.4s linear 0.7s infinite;
+  }
+  .scope[data-probing] .scope__rows { opacity: 1; }
+  .scope[data-probing] .scope__bytes span {
+    animation: scope-byte 0.3s ease-out both;
+    animation-delay: calc(0.12s + var(--n, 0) * 0.11s);
+  }
   .scope[data-probing] .scope__probe { color: var(--bp-red); }
 
-  @keyframes scope-run {
-    to { transform: translateX(-200px); }
+  @keyframes scope-drift {
+    to { transform: translateX(-100px); }
+  }
+  @keyframes scope-plot {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  @keyframes scope-sweep {
+    from { transform: translateX(0); }
+    to { transform: translateX(400px); }
+  }
+  @keyframes scope-byte {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .scope__run { animation: none; }
+    .scope :global(*) { animation: none !important; }
+    .scope[data-probing] .scope__bytes span { opacity: 1; }
   }
 </style>
 
 <script>
   // The chip announces which pin is hovered; plot that pin's signal.
+  // The data row sends the label's first five letters as ASCII bytes.
   document.addEventListener("holo:probe", (e) => {
     const detail = (e as CustomEvent<{ pin: string; label: string } | null>).detail;
     document.querySelectorAll<HTMLElement>(".scope").forEach((scope) => {
-      scope.toggleAttribute("data-probing", !!detail);
-      const out = scope.querySelector("[data-probe-label]");
-      if (out) out.textContent = detail ? `PIN ${detail.pin} · ${detail.label}` : "HOVER A PIN TO PROBE";
+      scope.toggleAttribute("data-probing", false);
+      if (detail) {
+        void scope.offsetWidth; // restart the plot-in animation
+        scope.toggleAttribute("data-probing", true);
+      }
+      const label = scope.querySelector("[data-probe-label]");
+      const title = scope.querySelector("[data-probe-title]");
+      const pin = scope.querySelector("[data-probe-pin]");
+      if (label) label.textContent = detail ? `Pin ${detail.pin} · ${detail.label} (ASCII)` : "Hover a pin to probe";
+      if (title) title.textContent = detail ? "Timing diagram" : "CH1 · Signal";
+      if (pin) pin.textContent = detail ? `P${detail.pin}` : "D";
+      const chars = (detail?.label ?? "").toUpperCase().padEnd(5, " ").slice(0, 5);
+      scope.querySelectorAll<HTMLElement>(".scope__bytes span").forEach((s, i) => {
+        s.textContent = chars.charCodeAt(i).toString(16).toUpperCase().padStart(2, "0");
+        s.style.setProperty("--n", String(i));
+      });
     });
   });
 </script>

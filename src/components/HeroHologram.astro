@@ -134,6 +134,14 @@ const fan = [0, 180].flatMap((rot, s) =>
 const dieGrid = [1, 2, 3, 4, 5, 6, 7].map((k) => 150 + k * 12.5);
 const padXs = [0, 1, 2, 3, 4, 5].map((k) => 160 + k * 16);
 const SIDES = [0, 90, 180, 270];
+// Exploded-view item balloons (numbered top to bottom, like a parts list)
+const ITEMS = [
+  { k: "lid", n: 1, name: "Lid" },
+  { k: "die", n: 2, name: "Silicon die" },
+  { k: "pkg", n: 3, name: "Lead frame" },
+  { k: "pcb", n: 4, name: "PCB" },
+];
+const corners = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
 
 
 /* Passive parts on the board, with reference designators (as on a PCB). */
@@ -233,6 +241,7 @@ const holes = [
                 <text x="392" y="204" class="dim-text" transform="rotate(90 392 204)">34.00</text>
               </g>
             </svg>
+            {corners.map((c) => <span class="anchor corner" data-part="pcb" style={`left:calc(${c.split(" ")[0]} * 0.86 + 7%);top:calc(${c.split(" ")[1]} * 0.86 + 7%)`} />)}
             {routes.map((r) => (
               <span class="anchor" data-anchor={r.key} style={`left:${(r.px / 400) * 100}%;top:${(r.py / 400) * 100}%`} />
             ))}
@@ -264,17 +273,25 @@ const holes = [
             <div class="face top">
               <svg viewBox="130 130 140 140">
                 <path d="M136 152 L152 136 H264 V264 H136 Z" class="ln thin"></path>
-                <circle cx="148" cy="148" r="3.2" class="pin1"></circle>
-                <text x="140" y="259" class="mark">NEPAL</text>
+                <!-- die-attach cavity and bond fingers: where items 1 and 2 sit -->
+                <rect x="150" y="150" width="100" height="100" class="ln thin dash"></rect>
+                {SIDES.map((rot) => (
+                  <g transform={`rotate(${rot} 200 200)`}>
+                    {padXs.map((x) => <rect x={x - 2.5} y="138" width="5" height="8" class="finger" />)}
+                  </g>
+                ))}
               </svg>
             </div>
+            {corners.map((c) => <span class="anchor corner" data-part="pkg" style={`left:${c.split(" ")[0]};top:${c.split(" ")[1]};transform:translateZ(var(--h))`} />)}
           </div>
 
           <!-- Exploded-view guide lines (package lid → die) -->
-          <span class="explode" style="left:37.5%;top:37.5%"></span>
-          <span class="explode" style="left:62.5%;top:37.5%"></span>
-          <span class="explode" style="left:37.5%;top:62.5%"></span>
-          <span class="explode" style="left:62.5%;top:62.5%"></span>
+          {[37.5, 62.5].flatMap((x) => [37.5, 62.5].map((y) => (
+            <span class="explode explode--die" style={`left:${x}%;top:${y}%`}></span>
+          )))}
+          {[32.5, 67.5].flatMap((x) => [32.5, 67.5].map((y) => (
+            <span class="explode explode--lid" style={`left:${x}%;top:${y}%`}></span>
+          )))}
 
           <!-- Silicon die, lifted out: the sheet's one red part -->
           <div class="box die" style="--i:3">
@@ -301,10 +318,28 @@ const holes = [
                     {padXs.map((x) => <rect x={x - 2} y="152" width="4" height="4" class="die-pad" />)}
                   </g>
                 ))}
-                <rect x="167" y="183" width="66" height="34" class="plate"></rect>
-                <text x="200" y="209" class="die-text">{chipText}</text>
+                <rect x="176" y="186" width="48" height="28" class="die-ln"></rect>
+                <path d="M176 200 H224 M200 186 V214" class="die-ln faint"></path>
               </svg>
             </div>
+            {corners.map((c) => <span class="anchor corner" data-part="die" style={`left:${c.split(" ")[0]};top:${c.split(" ")[1]};transform:translateZ(var(--h))`} />)}
+          </div>
+
+          <!-- Lid / heat spreader, lifted highest: carries the marking -->
+          <div class="box lid" style="--i:4">
+            <i class="face side n"></i>
+            <i class="face side s"></i>
+            <i class="face side w"></i>
+            <i class="face side e"></i>
+            <div class="face top">
+              <svg viewBox="130 130 140 140">
+                <path d="M136 152 L152 136 H264 V264 H136 Z" class="ln thin"></path>
+                <circle cx="150" cy="150" r="3.6" class="pin1"></circle>
+                <text x="200" y="210" class="lid-text">{chipText}</text>
+                <text x="200" y="232" class="mark mid">U1 · NEPAL</text>
+              </svg>
+            </div>
+            {corners.map((c) => <span class="anchor corner" data-part="lid" style={`left:${c.split(" ")[0]};top:${c.split(" ")[1]};transform:translateZ(var(--h))`} />)}
           </div>
         </div>
       </div>
@@ -332,6 +367,7 @@ const holes = [
   <!-- Leader lines (label → pad), drawn by the script below -->
   <div class="wires" aria-hidden="true">
     <svg class="leaders">
+      {ITEMS.map((it) => <polyline class="bl-leader" data-part={it.k} points="" />)}
       {routes.map((r) => (
         <g class="leader" data-k={r.key}>
           <polyline points="" />
@@ -339,6 +375,12 @@ const holes = [
         </g>
       ))}
     </svg>
+    {ITEMS.map((it) => (
+      <span class="balloon" data-part={it.k}>
+        <b>{it.n}</b>
+        <span class="sr-only">{it.name}</span>
+      </span>
+    ))}
   </div>
 </div>
 </div>
@@ -475,7 +517,7 @@ const holes = [
   .tilt {
     position: absolute;
     left: 50%;
-    top: 52%;
+    top: 65%;
     width: 0;
     height: 0;
     transform-style: preserve-3d;
@@ -484,10 +526,10 @@ const holes = [
   }
   .board {
     position: absolute;
-    left: -60cqw;
-    top: -60cqw;
-    width: 120cqw;
-    height: 120cqw;
+    left: -49cqw;
+    top: -49cqw;
+    width: 98cqw;
+    height: 98cqw;
     transform-style: preserve-3d;
   }
   .layer {
@@ -625,7 +667,7 @@ const holes = [
      Boxes: package + die built from five faces each
      ================================================================= */
   .box {
-    --h: 4cqw; /* wall height */
+    --h: 2.4cqw; /* wall height */
     --lift: 1.8cqw; /* bottom of the box above the board */
     position: absolute;
     transform-style: preserve-3d;
@@ -638,6 +680,35 @@ const holes = [
     width: 35%;
     height: 35%;
   }
+  .lid {
+    --h: 1.1cqw;
+    --lift: 38cqw;
+    left: 32.5%;
+    top: 32.5%;
+    width: 35%;
+    height: 35%;
+    /* explodes out of the assembled stack once, then holds still so the
+       balloons stay attached */
+    animation: lift 1.9s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
+  }
+  .lid .top {
+    background: var(--bp-paper);
+    border: 1.4px solid var(--bp-ink);
+  }
+  .lid-text {
+    font-family: var(--bp-mono);
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 4px;
+    text-anchor: middle;
+    fill: var(--bp-ink);
+  }
+  .mark.mid { text-anchor: middle; }
+  .finger {
+    fill: none;
+    stroke: var(--bp-ink-2);
+    stroke-width: 0.7;
+  }
   .die {
     --h: 0.9cqw;
     --lift: 13cqw;
@@ -645,13 +716,9 @@ const holes = [
     top: 37.5%;
     width: 25%;
     height: 25%;
-    animation-name: lift, hover-float;
-    animation-duration: 1.7s, 6s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease-in-out;
-    animation-delay: 0.65s, 2.4s;
-    animation-iteration-count: 1, infinite;
-    animation-direction: normal, alternate;
-    animation-fill-mode: both, none;
+    /* explodes out of the assembled stack once, then holds still so the
+       balloons stay attached */
+    animation: lift 1.7s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
   }
   .face {
     position: absolute;
@@ -722,15 +789,67 @@ const holes = [
 
   /* Exploded-view guide lines */
   .explode {
-    --from: calc(1.8cqw + 4cqw);
+    --from: calc(1.8cqw + 2.4cqw); /* package top */
+    --to: 13cqw; /* die underside */
     position: absolute;
     width: 1px;
-    height: calc(13cqw - var(--from));
+    height: calc(var(--to) - var(--from));
     margin-left: -0.5px;
     transform-origin: 0 0;
     transform: translateZ(var(--from)) rotateX(90deg);
     background: repeating-linear-gradient(to bottom, var(--bp-ink-2) 0 4px, transparent 4px 7px);
     animation: fade 0.8s ease-out 1.3s both;
+  }
+
+  .explode--lid {
+    --to: 38cqw;
+    background: repeating-linear-gradient(to bottom, var(--bp-ink-3) 0 6px, transparent 6px 9px);
+  }
+
+  /* Item balloons: numbered circles with a part name, on a leader */
+  .bl-leader {
+    fill: none;
+    stroke: var(--bp-ink-2);
+    stroke-width: 1;
+  }
+  .balloon {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    font-family: var(--bp-letter);
+    font-size: clamp(9px, 1.15cqw, 12px);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bp-ink-2);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  .balloon.on { opacity: 1; }
+  .balloon b {
+    display: grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    border: 1px solid var(--bp-ink);
+    border-radius: 50%;
+    background: var(--bp-paper);
+    font-family: var(--bp-mono);
+    font-weight: 500;
+    color: var(--bp-ink);
+  }
+  .balloon[data-part="die"] b { border-color: var(--bp-red); color: var(--bp-red); }
+  .balloon.flip { flex-direction: row-reverse; }
+  .balloon .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   /* Die: the red part */
@@ -911,13 +1030,58 @@ const holes = [
         dot.setAttribute("cx", x2.toFixed(1));
         dot.setAttribute("cy", y2.toFixed(1));
       }
+      drawBalloons(box);
+    };
+
+    // Exploded-view balloons: find each part's corner that sticks out on
+    // the chosen side, then hang a numbered balloon off it.
+    const BALLOONS: Record<string, { side: "l" | "r" | "b"; dx: number; dy: number }> = {
+      lid: { side: "l", dx: -34, dy: -12 },
+      die: { side: "l", dx: -34, dy: -20 },
+      pkg: { side: "b", dx: 34, dy: 22 },
+      pcb: { side: "b", dx: -36, dy: 6 },
+    };
+    const balloons = Array.from(el.querySelectorAll<HTMLElement>(".balloon")).map((b) => ({
+      b,
+      k: b.dataset.part!,
+      line: el.querySelector<SVGPolylineElement>(`.bl-leader[data-part="${b.dataset.part}"]`),
+      corners: Array.from(el.querySelectorAll<HTMLElement>(`.corner[data-part="${b.dataset.part}"]`)),
+    }));
+    const drawBalloons = (box: DOMRect) => {
+      // the hero may scale this whole drawing (sheet 2); work in screen px,
+      // then convert back to the element's own px for the HTML balloons
+      const sc = box.width / ((el.firstElementChild as HTMLElement).offsetWidth || box.width) || 1;
+      for (const it of balloons) {
+        const cfg = BALLOONS[it.k];
+        if (!cfg || !it.line || !it.corners.length) continue;
+        const pts = it.corners.map((c) => {
+          const r = c.getBoundingClientRect();
+          return { x: r.left - box.left, y: r.top - box.top };
+        });
+        const pick = pts.reduce((a, c) =>
+          cfg.side === "l" ? (c.x < a.x ? c : a) : cfg.side === "r" ? (c.x > a.x ? c : a) : c.y > a.y ? c : a,
+        );
+        const bx = pick.x + cfg.dx * sc;
+        const by = pick.y + cfg.dy * sc;
+        const flip = cfg.dx < 0;
+        it.b.classList.toggle("flip", flip);
+        const circle = it.b.querySelector("b")!;
+        const rad = (circle.offsetWidth / 2) * sc;
+        const w = it.b.offsetWidth * sc;
+        const left = flip ? bx + rad - w : bx - rad;
+        const top = by - (it.b.offsetHeight * sc) / 2;
+        it.b.style.transform = `translate(${(left / sc).toFixed(1)}px, ${(top / sc).toFixed(1)}px)`;
+        const ex = bx + (flip ? rad : -rad);
+        it.line.setAttribute("points", `${pick.x.toFixed(1)},${pick.y.toFixed(1)} ${ex.toFixed(1)},${by.toFixed(1)}`);
+        it.b.classList.add("on");
+      }
     };
 
     // Follow the entrance animation (layers rise over ~2s), then settle.
     const t0 = performance.now();
     const follow = () => {
       draw();
-      if (performance.now() - t0 < 2600) requestAnimationFrame(follow);
+      if (performance.now() - t0 < 3000) requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);
     new ResizeObserver(draw).observe(el);

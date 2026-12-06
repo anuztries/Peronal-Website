@@ -39,6 +39,14 @@ const { navs, socials } = Astro.props;
 /* Standard LQFP-32 package outline (7 × 7 mm body, 0.8 mm pitch), drawn for
    the orthographic sub-views. These are datasheet dimensions, not claims. */
 const leadIdx = [0, 1, 2, 3, 4, 5, 6, 7];
+// Top view: 46 units = 7.00 mm body, so 1 mm = 6.57 units
+const MM = 46 / 7;
+const PITCH = 0.8 * MM;
+const leadW = 0.37 * MM;
+const leadL = 1 * MM; // 9.00 − 7.00 = 2 mm, 1 mm per side
+const lead0 = 85 - 3.5 * PITCH;
+// Side elevation: 9.00 mm overall = 120 units
+const SM = 120 / 9;
 const zones = [1, 2, 3, 4, 5, 6];
 const rows = ["A", "B", "C", "D"];
 ---
@@ -79,24 +87,16 @@ const rows = ["A", "B", "C", "D"];
         <!-- ============ Main view: exploded chip ============ -->
         <div class="bp-main">
           <div class="bp-chip">
+            <p class="bp-caption">Isometric exploded view · U1, LQFP-32 · items 1–4</p>
             <HeroHologram left={navs} right={socials} />
-            <p class="bp-caption">Isometric exploded view · U1, QFP-32</p>
           </div>
 
-          <!-- Status bar, bottom centre of the main view -->
-          <div class="bp-status">
-            <span class="bp-status__live" aria-hidden="true"></span>
-            <span>Chengdu <time class="bp-num" data-clock>--:--</time> UTC+8</span>
-            <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>From Nepal</span>
-            <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>B.Eng EIE, UESTC</span>
-          </div>
 
           <!-- ============ Sheet 2: the designer ============ -->
           <figure class="bp-portrait">
             <div class="pt-fig">
               <div class="pt-lines" role="img" aria-label="Blueprint-style drawing of Anuj Khatri"></div>
+              <img class="pt-color" src="/hero/portrait-color.webp" alt="" width="900" height="1180" loading="lazy" decoding="async" />
               <div class="pt-accent" aria-hidden="true"></div>
               <svg class="pt-dims" viewBox="0 0 100 131" preserveAspectRatio="none" aria-hidden="true">
                 <!-- centre lines through the head -->
@@ -108,14 +108,12 @@ const rows = ["A", "B", "C", "D"];
                 <path class="pt-lead" d="M42 16 L20 9 H-14" pathLength="1" />
                 <path class="pt-lead" d="M44 62 L84 84 H110" pathLength="1" />
                 <path class="pt-lead" d="M80 58 L94 34 H110" pathLength="1" />
-                <path class="pt-lead" d="M70 112 L94 108 H110" pathLength="1" />
               </svg>
               <span class="pt-dimtxt pt-dimtxt--h">H</span>
               <span class="pt-dimtxt pt-dimtxt--w">W</span>
               <dl class="pt-call pt-call--1"><dt>Origin</dt><dd>Nepal</dd></dl>
-              <dl class="pt-call pt-call--2"><dt>Program</dt><dd>B.Eng Electronic Information Engineering</dd></dl>
+              <dl class="pt-call pt-call--2"><dt>Program</dt><dd>Electronic Information Engineering</dd></dl>
               <dl class="pt-call pt-call--3"><dt>Based in</dt><dd>Chengdu · UESTC</dd></dl>
-              <dl class="pt-call pt-call--4"><dt>Local time</dt><dd><time class="bp-num" data-clock>--:--</time> UTC+8</dd></dl>
             </div>
             <figcaption class="bp-caption">Detail B · the designer, front elevation</figcaption>
           </figure>
@@ -123,6 +121,16 @@ const rows = ["A", "B", "C", "D"];
 
         <!-- ============ Notes ============ -->
         <aside class="bp-notes">
+          <table class="bp-parts">
+            <caption>Parts list</caption>
+            <thead><tr><th>Item</th><th>Part</th><th>Qty</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Lid, marked EIE</td><td>1</td></tr>
+              <tr class="red"><td>2</td><td>Silicon die</td><td>1</td></tr>
+              <tr><td>3</td><td>Lead frame, 32 leads</td><td>1</td></tr>
+              <tr><td>4</td><td>PCB, 34 × 34 mm</td><td>1</td></tr>
+            </tbody>
+          </table>
           <h2>Notes</h2>
           <ol>
             <li>Studying Electronic Information Engineering at UESTC, Chengdu.</li>
@@ -132,44 +140,77 @@ const rows = ["A", "B", "C", "D"];
           </ol>
         </aside>
 
+        <!-- Status bar: fixed in the centre of the sheet, above the sub-views -->
+        <div class="bp-status-row">
+          <div class="bp-status">
+            <span class="bp-status__live" aria-hidden="true"></span>
+            <span>Chengdu <time class="bp-num" data-clock>--:--</time> UTC+8</span>
+            <span class="bp-status__sep" aria-hidden="true"></span>
+            <span>From Nepal</span>
+            <span class="bp-status__sep" aria-hidden="true"></span>
+            <span>EIE, UESTC</span>
+          </div>
+        </div>
+
         <!-- ============ Orthographic sub-views ============ -->
         <div class="bp-views" aria-hidden="true">
           <figure class="bp-view">
-            <svg viewBox="0 0 170 100">
-              <path class="v-center" d="M85 8 V92 M35 50 H135" />
-              <rect class="v-body" x="65" y="30" width="40" height="40" />
-              {leadIdx.map((i) => (
-                <g>
-                  <rect class="v-lead" x={67.2 + i * 5} y="24" width="2.4" height="6" />
-                  <rect class="v-lead" x={67.2 + i * 5} y="70" width="2.4" height="6" />
-                  <rect class="v-lead" x="59" y={67.2 + i * 5} width="6" height="2.4" />
-                  <rect class="v-lead" x="105" y={67.2 + i * 5} width="6" height="2.4" />
-                </g>
-              ))}
-              <circle class="v-pin1" cx="70" cy="35" r="1.6" />
+            <svg viewBox="34 0 128 100">
+              <path class="v-center" d="M85 14 V86 M42 50 H128" />
+              {/* gull-wing leads, 8 per side, 0.8 mm pitch */}
+              {leadIdx.map((i) => {
+                const c = lead0 + i * PITCH;
+                return (
+                  <g>
+                    <rect class="v-lead" x={c - leadW / 2} y={27 - leadL} width={leadW} height={leadL} />
+                    <rect class="v-lead" x={c - leadW / 2} y="73" width={leadW} height={leadL} />
+                    <rect class="v-lead" x={62 - leadL} y={c - leadW / 2} width={leadL} height={leadW} />
+                    <rect class="v-lead" x="108" y={c - leadW / 2} width={leadL} height={leadW} />
+                  </g>
+                );
+              })}
+              {/* moulded body with the pin-1 bevel, mould dimples and marking */}
+              <path class="v-body" d="M66 27 H108 V73 H62 V31 Z" />
+              <path class="v-line" d="M69 31 H104 V69 H66 V34 Z" />
+              <circle class="v-pin1" cx="69.5" cy="35.5" r="1.7" />
+              <circle class="v-dimple" cx="103" cy="68" r="2.2" />
+              <text class="v-mark" x="85" y="51">EIE</text>
+              <text class="v-small mid" x="85" y="58">U1 · NEPAL</text>
+              <text class="v-pinno" x={lead0} y={27 - leadL - 2}>32</text>
+              <text class="v-pinno" x={62 - leadL - 3} y={lead0 + 2}>1</text>
+              <text class="v-pinno" x={62 - leadL - 3} y={lead0 + 7 * PITCH + 2}>8</text>
+              <text class="v-pinno" x={lead0} y={73 + leadL + 6}>9</text>
               <g class="v-dim">
-                <path d="M65 16 H105 M65 13 V24 M105 13 V24" />
-                <text x="85" y="13">7.00</text>
-                <path d="M59 86 H111 M59 78 V89 M111 78 V89" />
-                <text x="85" y="96">9.00</text>
-                <path d="M118 67.2 H126 M118 72.2 H126 M124 60 V67.2 M124 72.2 V80" />
-                <text x="128" y="72">0.80</text>
+                <path d="M62 10 H108 M62 7 V25 M108 7 V25" />
+                <text x="85" y="8">7.00</text>
+                <path d={`M${62 - leadL} 92 H${108 + leadL} M${62 - leadL} ${73 + leadL + 2} V95 M${108 + leadL} ${73 + leadL + 2} V95`} />
+                <text x="85" y="99">9.00</text>
+                <path d={`M${108 + leadL + 2} ${lead0 + 6 * PITCH} H${130} M${108 + leadL + 2} ${lead0 + 7 * PITCH} H${130} M127 ${lead0 + 6 * PITCH - 6} V${lead0 + 6 * PITCH} M127 ${lead0 + 7 * PITCH} V${lead0 + 7 * PITCH + 6}`} />
+                <text x="138" y={lead0 + 6.5 * PITCH + 2.5}>0.80</text>
               </g>
             </svg>
             <figcaption>Top view (plan)</figcaption>
           </figure>
           <figure class="bp-view">
-            <svg viewBox="0 0 170 100">
-              <path class="v-center" d="M85 30 V80" />
-              <path class="v-line" d="M30 66 H140" />
-              <rect class="v-body" x="57" y="50" width="56" height="10" />
-              <path class="v-leadp" d="M57 56 H52 L49 65 H44 M113 56 H118 L121 65 H126" />
-              <text class="v-small" x="30" y="76">SEATING PLANE</text>
+            <svg viewBox="6 28 162 72">
+              <path class="v-center" d="M85 30 V86" />
+              {/* seating plane = PCB surface */}
+              <path class="v-line" d="M14 72 H156" />
+              <path class="v-hatch" d="M14 72 l-4 5 M24 72 l-4 5 M34 72 l-4 5 M44 72 l-4 5 M54 72 l-4 5 M64 72 l-4 5 M74 72 l-4 5 M84 72 l-4 5 M94 72 l-4 5 M104 72 l-4 5 M114 72 l-4 5 M124 72 l-4 5 M134 72 l-4 5 M144 72 l-4 5 M154 72 l-4 5" />
+              {/* body: 7.00 wide, 1.40 thick, 0.10 standoff, slight mould draft */}
+              <path class="v-body" d={`M${85 - 3.5 * SM} ${72 - 0.1 * SM} L${85 - 3.5 * SM + 1.5} ${72 - 1.5 * SM} H${85 + 3.5 * SM - 1.5} L${85 + 3.5 * SM} ${72 - 0.1 * SM} Z`} />
+              <rect class="v-hidden" x={85 - 1.6 * SM} y={72 - 0.95 * SM} width={3.2 * SM} height={0.3 * SM} />
+              {/* gull-wing leads: leave the body mid-height, bend down, foot on the plane */}
+              <path class="v-leadp" d={`M${85 - 3.5 * SM} ${72 - 0.75 * SM} H${85 - 3.85 * SM} L${85 - 4.15 * SM} 72 H${85 - 4.5 * SM}`} />
+              <path class="v-leadp" d={`M${85 + 3.5 * SM} ${72 - 0.75 * SM} H${85 + 3.85 * SM} L${85 + 4.15 * SM} 72 H${85 + 4.5 * SM}`} />
+              <text class="v-small" x="16" y="86">SEATING PLANE</text>
               <g class="v-dim">
-                <path d="M134 50 H142 M134 66 H142 M139 38 V50 M139 66 V78" />
-                <text x="139" y="34">1.60</text>
-                <path d="M57 42 H113 M57 39 V48 M113 39 V48" />
-                <text x="85" y="38">7.00</text>
+                <path d={`M${85 - 3.5 * SM} 40 H${85 + 3.5 * SM} M${85 - 3.5 * SM} 37 V${72 - 1.5 * SM - 2} M${85 + 3.5 * SM} 37 V${72 - 1.5 * SM - 2}`} />
+                <text x="85" y="37">7.00</text>
+                <path d={`M${85 - 4.5 * SM} 94 H${85 + 4.5 * SM} M${85 - 4.5 * SM} 75 V97 M${85 + 4.5 * SM} 75 V97`} />
+                <text x="85" y="92">9.00</text>
+                <path d={`M${85 + 3.5 * SM + 4} ${72 - 1.5 * SM} H${163} M158 ${72 - 1.5 * SM - 8} V${72 - 1.5 * SM} M158 72 V80`} />
+                <text x="158" y={72 - 1.5 * SM - 10}>1.60</text>
               </g>
             </svg>
             <figcaption>Side elevation</figcaption>
@@ -446,11 +487,12 @@ const rows = ["A", "B", "C", "D"];
     inset: 28px;
     display: grid;
     grid-template-columns: clamp(250px, 22vw, 330px) minmax(0, 1fr) clamp(250px, 23vw, 330px);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "title main  main"
-      "notes main  main"
-      "views views block";
+      "title  main   main"
+      "notes  main   main"
+      "status status status"
+      "views  views  block";
     padding: 18px 22px 0;
     font-family: var(--bp-letter);
   }
@@ -557,6 +599,32 @@ const rows = ["A", "B", "C", "D"];
     font-size: 12px;
     padding-left: 0.2em;
   }
+  .bp-parts {
+    width: 100%;
+    margin: 0 0 18px;
+    border-collapse: collapse;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .bp-parts caption {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    padding-bottom: 6px;
+  }
+  .bp-parts th,
+  .bp-parts td {
+    border: 1px solid var(--bp-ink-2);
+    padding: 3px 7px;
+    text-align: left;
+    font-weight: 500;
+  }
+  .bp-parts th { font-size: 9px; color: var(--bp-ink-2); }
+  .bp-parts td:first-child,
+  .bp-parts td:last-child { font-family: var(--bp-mono); width: 1%; text-align: center; }
+  .bp-parts tr.red td { color: var(--bp-red); }
   .bp-notes li::marker {
     font-family: var(--bp-mono);
     color: var(--bp-ink-2);
@@ -574,7 +642,7 @@ const rows = ["A", "B", "C", "D"];
     min-height: 0;
   }
   .bp-chip {
-    width: min(100%, 880px, calc((100svh - 360px) * 1.6));
+    width: min(100%, 880px, calc((100svh - 300px) * 1.6));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -595,6 +663,12 @@ const rows = ["A", "B", "C", "D"];
     padding-bottom: 2px;
   }
 
+  .bp-status-row {
+    grid-area: status;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 12px;
+  }
   .bp-status {
     display: inline-flex;
     align-items: center;
@@ -612,8 +686,6 @@ const rows = ["A", "B", "C", "D"];
     border: 1px solid var(--bp-ink-2);
     background: var(--bp-paper);
     animation: plot 0.6s ease-out 1.5s both;
-    transform: translateX(calc(var(--t) * -18%));
-    opacity: calc(1 - var(--t) * 0.2);
   }
   .bp-status__sep {
     width: 1px;
@@ -669,6 +741,20 @@ const rows = ["A", "B", "C", "D"];
     background: var(--bp-red);
     opacity: clamp(0, calc(var(--d) * 3 - 1.2), 1);
   }
+  /* Light theme: a coloured ink-and-wash sketch instead of the engraving */
+  .pt-color {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    clip-path: inset(0 0 calc((1 - min(1, var(--d) * 1.6)) * 100%) 0);
+  }
+  .pt-lines,
+  .pt-accent { display: none; }
+  :global(html[data-theme="dark"]) .pt-lines,
+  :global(html[data-theme="dark"]) .pt-accent { display: block; }
+  :global(html[data-theme="dark"]) .pt-color { display: none; }
   .pt-dims {
     position: absolute;
     inset: 0;
@@ -736,7 +822,6 @@ const rows = ["A", "B", "C", "D"];
   .pt-call--2 dd { color: var(--bp-red); white-space: normal; width: 10.5em; }
   .bp-portrait .bp-caption { white-space: nowrap; }
   .pt-call--3 { left: 110%; top: calc(34 / 131 * 100%); translate: 0 -100%; }
-  .pt-call--4 { left: 110%; top: calc(108 / 131 * 100%); translate: 0 -100%; }
   /* the plotter head: a red scan line riding the edge of the drawing as it plots */
   .pt-fig::after {
     content: "";
@@ -754,7 +839,7 @@ const rows = ["A", "B", "C", "D"];
   .bp-views {
     grid-area: views;
     display: grid;
-    grid-template-columns: 1fr 1fr 1.25fr;
+    grid-template-columns: 1fr 1fr 1.2fr;
     border-top: 1px solid var(--bp-ink);
     animation: plot 0.7s ease-out 0.7s both;
     transform: translateY(calc(var(--t) * 6px));
@@ -774,7 +859,7 @@ const rows = ["A", "B", "C", "D"];
   .bp-view svg {
     display: block;
     width: 100%;
-    height: clamp(64px, 11vh, 104px);
+    height: clamp(72px, 13vh, 112px);
   }
   .bp-view figcaption {
     margin-top: 4px;
@@ -795,6 +880,12 @@ const rows = ["A", "B", "C", "D"];
   .v-small { font-family: var(--bp-letter); font-size: 6px; letter-spacing: 1px; fill: var(--bp-ink-2); }
   .v-dim path { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; }
   .v-dim text { font-family: var(--bp-mono); font-size: 7px; text-anchor: middle; fill: var(--bp-ink); }
+  .v-small.mid { text-anchor: middle; font-size: 4.6px; }
+  .v-mark { font-family: var(--bp-mono); font-weight: 700; font-size: 9px; letter-spacing: 1.5px; text-anchor: middle; fill: var(--bp-ink); }
+  .v-pinno { font-family: var(--bp-mono); font-size: 5px; text-anchor: middle; fill: var(--bp-ink-2); }
+  .v-dimple { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; }
+  .v-hidden { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; stroke-dasharray: 2 1.5; }
+  .v-hatch { fill: none; stroke: var(--bp-ink-3); stroke-width: 0.6; }
 
   /* ---------- Title block ---------- */
   .bp-block {
@@ -857,18 +948,15 @@ const rows = ["A", "B", "C", "D"];
 
   /* Short desktop screens: tighter sub-views */
   @media (min-width: 881px) and (max-height: 780px) {
-    .bp-views { grid-template-columns: 1fr 1.3fr; }
-    .bp-views > .bp-view:nth-child(2) { display: none; }
     .bp-notes li:nth-child(3) { display: none; }
+    .bp-status-row { padding: 6px 0 8px; }
     .bp-view svg { height: 60px; }
-    .bp-portrait { top: 44%; height: 64%; }
+    .bp-portrait { top: 48%; height: 80%; }
     .pt-call dd { font-size: 12px; line-height: 1.35; }
     .pt-call dt { font-size: 9px; }
   }
   @media (min-width: 881px) and (max-width: 1180px) {
     .bp-canvas { grid-template-columns: 230px minmax(0, 1fr) 250px; }
-    .bp-views > .bp-view:nth-child(2) { display: none; }
-    .bp-views { grid-template-columns: 1fr 1.3fr; }
     .pt-dimtxt--h { display: none; }
   }
 
@@ -887,10 +975,10 @@ const rows = ["A", "B", "C", "D"];
       min-height: calc(100svh - 56px);
       grid-template-rows: auto minmax(560px, 1fr) auto auto;
       grid-template-areas:
-        "title main  main"
-        "notes main  main"
-        "views views block"
-        "pt    pt    pt";
+        "title  main   main"
+        "notes  main   main"
+        "status status status"
+        "views  views  block";
     }
     .bp-portrait {
       grid-area: pt;
@@ -920,6 +1008,7 @@ const rows = ["A", "B", "C", "D"];
       grid-template-areas:
         "title"
         "main"
+        "status"
         "notes"
         "views"
         "block";
@@ -931,8 +1020,8 @@ const rows = ["A", "B", "C", "D"];
     .bp-chip :global(.stage) { width: 88%; justify-self: center; }
     .bp-status { transform: none; opacity: 1; }
     .bp-notes { margin: 0; opacity: 1; }
-    .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
-    .bp-views > .bp-view:not(.bp-view--scope) { display: none; }
+    .bp-views { grid-template-columns: 1fr 1fr; transform: none; opacity: 1; }
+    .bp-view--scope { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--bp-ink-3); }
     .bp-portrait {
       position: relative;
       inset: auto;
@@ -957,11 +1046,10 @@ const rows = ["A", "B", "C", "D"];
     .pt-call--1 { top: calc(18 / 131 * 100%); }
     .pt-call--3 { top: calc(50 / 131 * 100%); }
     .pt-call--2 { top: calc(94 / 131 * 100%); }
-    .pt-call--4 { top: calc(124 / 131 * 100%); }
     .bp-portrait .bp-caption { white-space: normal; text-align: center; }
   }
   @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
-    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "main" "notes" "views" "block"; }
+    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "main" "status" "notes" "views" "block"; }
     .bp-portrait { height: auto; margin: 46px auto 10px; }
   }
 </style>
