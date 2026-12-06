@@ -1,10 +1,6 @@
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/ibm-plex-mono/700.css";
-
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
+/* Font files are imported in BaseLayout.astro, not here: when they were
+   @imported through Tailwind, their relative woff2 URLs were not rewritten
+   and every font 404'd in production builds. */
 
 @import "tailwindcss";
 

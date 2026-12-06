@@ -1,0 +1,160 @@
+---
+/**
+ * HeroScope.astro: a small oscilloscope trace for the hero's identity column.
+ *
+ * It sits in its own grid column, so it can never overlap the chip.
+ * One channel, one trace: a fundamental plus a little 3rd harmonic, scrolling
+ * left like a free-running scope. Pure SVG + CSS, theme-aware, paused under
+ * reduced motion.
+ */
+const W = 200; // one period, in viewBox units
+const pts: string[] = [];
+for (let x = 0; x <= W * 3; x += 2) {
+  const t = (x / W) * Math.PI * 2;
+  const y = 40 - (Math.sin(t) * 20 + Math.sin(3 * t) * 5);
+  pts.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
+}
+const trace = pts.join(" ");
+
+// Digital trace shown while a chip pin is being "probed" (hovered).
+const sq: string[] = ["M0 58"];
+for (let x = 0; x < W * 3; x += 50) sq.push(`H${x + 25} V22 H${x + 50} V58`);
+const square = sq.join(" ");
+---
+
+<figure class="scope" role="img" aria-label="Oscilloscope trace">
+  <div class="scope__screen">
+    <!-- No aria-hidden here: the sheet hides svg[aria-hidden] on mobile -->
+    <svg viewBox="0 0 400 80" preserveAspectRatio="none" focusable="false">
+      <g class="scope__grid">
+        {[50, 100, 150, 200, 250, 300, 350].map((x) => <line x1={x} y1="0" x2={x} y2="80" />)}
+        {[20, 60].map((y) => <line x1="0" y1={y} x2="400" y2={y} />)}
+        <line x1="0" y1="40" x2="400" y2="40" class="axis" />
+      </g>
+      <g class="scope__run scope__run--analog">
+        <path d={trace} class="scope__glow" />
+        <path d={trace} class="scope__trace" />
+      </g>
+      <g class="scope__run scope__run--digital">
+        <path d={square} class="scope__glow" />
+        <path d={square} class="scope__trace" />
+      </g>
+    </svg>
+    <span class="scope__ch">CH1<span class="scope__probe" data-probe-label></span></span>
+    <span class="scope__trig" aria-hidden="true"></span>
+  </div>
+</figure>
+
+<style>
+  .scope {
+    margin: 0;
+    width: 100%;
+    max-width: 420px;
+  }
+  .scope__screen {
+    position: relative;
+    height: 76px;
+    border: 1px solid color-mix(in srgb, var(--schematic-blue) 32%, transparent);
+    background: color-mix(in srgb, var(--schematic-blue) 4%, var(--paper));
+    overflow: hidden;
+  }
+  .scope__screen svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .scope__grid line {
+    stroke: color-mix(in srgb, var(--schematic-blue) 14%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .scope__grid .axis {
+    stroke: color-mix(in srgb, var(--schematic-blue) 26%, transparent);
+    stroke-dasharray: none;
+  }
+  .scope__trace,
+  .scope__glow {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  .scope__trace {
+    stroke: var(--schematic-blue-light);
+    stroke-width: 1.6;
+  }
+  .scope__glow {
+    stroke: color-mix(in srgb, var(--schematic-blue) 40%, transparent);
+    stroke-width: 5;
+    filter: blur(2px);
+  }
+  .scope__run {
+    animation: scope-run 4s linear infinite;
+    transition: opacity 0.25s ease;
+  }
+  .scope__run--digital {
+    opacity: 0;
+    animation-duration: 2s;
+  }
+  /* Probing a chip pin: the trace switches to a digital signal */
+  .scope[data-probing] .scope__run--analog {
+    opacity: 0;
+  }
+  .scope[data-probing] .scope__run--digital {
+    opacity: 1;
+  }
+  .scope[data-probing] .scope__trace {
+    stroke: var(--drawing-red);
+  }
+  .scope[data-probing] .scope__glow {
+    stroke: color-mix(in srgb, var(--drawing-red) 40%, transparent);
+  }
+  .scope__probe {
+    margin-left: 0.8em;
+    color: var(--drawing-red);
+  }
+  .scope__ch {
+    position: absolute;
+    left: 8px;
+    top: 5px;
+    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--schematic-blue);
+    line-height: 1;
+  }
+  /* Trigger-level marker on the right edge, as on a real scope */
+  .scope__trig {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 0;
+    height: 0;
+    margin-top: -4px;
+    border: 4px solid transparent;
+    border-right-color: var(--drawing-red);
+  }
+  @keyframes scope-run {
+    to {
+      transform: translateX(-200px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scope__run {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // The hologram announces which pin is hovered; show that pin's signal.
+  document.addEventListener("holo:probe", (e) => {
+    const detail = (e as CustomEvent<{ pin: string; label: string } | null>).detail;
+    document.querySelectorAll<HTMLElement>(".scope").forEach((scope) => {
+      scope.toggleAttribute("data-probing", !!detail);
+      const out = scope.querySelector("[data-probe-label]");
+      if (out) out.textContent = detail ? `PIN ${detail.pin} ${detail.label}` : "";
+    });
+  });
+</script>

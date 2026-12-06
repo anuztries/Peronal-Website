@@ -5,6 +5,9 @@ import RecentBlogs from "../components/RecentBlogs.astro";
 import { getCollection } from "astro:content";
 import Schematic from "../components/Schematic.astro";
 import HeroHologram from "../components/HeroHologram.astro";
+import HeroScope from "../components/HeroScope.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import "@fontsource/noto-sans-devanagari/devanagari-500.css";
 
 const allProjects = await getCollection("projects");
 const allPosts = await getCollection("blog");
@@ -20,10 +23,10 @@ const publishedPosts = allPosts
   .slice(0, 4);
 
 const socials = [
-  { label: "GITHUB",    href: "https://github.com/anujkhatri",      side: "r" as const },
-  { label: "LINKEDIN",  href: "https://linkedin.com/in/anujkhatri",  side: "r" as const },
-  { label: "EMAIL",     href: "mailto:anuj@example.com",             side: "r" as const },
-  { label: "INSTAGRAM", href: "https://instagram.com/anujkhatri",    side: "r" as const },
+  { label: "GITHUB",    href: "https://github.com/anujkhatri",     external: true },
+  { label: "LINKEDIN",  href: "https://linkedin.com/in/anujkhatri", external: true },
+  { label: "EMAIL",     href: "mailto:anuj@example.com" },
+  { label: "INSTAGRAM", href: "https://instagram.com/anujkhatri",   external: true },
 ];
 
 const navs = [
@@ -34,96 +37,43 @@ const navs = [
 ];
 ---
 
-<BaseLayout title="ANUJ KHATRI | Hardware Engineer">
+<BaseLayout title="Anuj Khatri | Electronic Information Engineering" showThemeToggle={false}>
 
-  <!-- ===================== HERO: HOLOGRAPHIC WORKBENCH ===================== -->
+  <!-- ===================== HERO: HOLOGRAPHIC BENCH =====================
+       A hologram projected onto an engineering drawing. Printed ink (the
+       name, the sheet) on the left; light (the chip) on the right. The
+       site's links are wired to the chip's pins like a datasheet pinout. -->
   <Schematic>
-    <div class="ar-lab">
+    <div class="hero">
 
-      {/*
-        ============================================================
-        PROJECTION BEAMS — SVG lines from hologram center to overlays
-        ============================================================
-      */}
-      <svg class="ar-beams" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <!-- Top: name -->
-        <line x1="50" y1="50" x2="50" y2="12" class="beam" style="--d:0s" />
-        <!-- Left: nav panels -->
-        <line x1="50" y1="50" x2="12" y2="28" class="beam" style="--d:-0.3s" />
-        <line x1="50" y1="50" x2="12" y2="42" class="beam" style="--d:-0.6s" />
-        <line x1="50" y1="50" x2="12" y2="56" class="beam" style="--d:-0.9s" />
-        <line x1="50" y1="50" x2="12" y2="70" class="beam" style="--d:-1.2s" />
-        <!-- Right: social panels -->
-        <line x1="50" y1="50" x2="88" y2="28" class="beam" style="--d:-0.2s" />
-        <line x1="50" y1="50" x2="88" y2="42" class="beam" style="--d:-0.5s" />
-        <line x1="50" y1="50" x2="88" y2="56" class="beam" style="--d:-0.8s" />
-        <line x1="50" y1="50" x2="88" y2="70" class="beam" style="--d:-1.1s" />
-        <!-- Bottom: status -->
-        <line x1="50" y1="50" x2="50" y2="88" class="beam" style="--d:-0.4s" />
-      </svg>
-
-      {/*
-        ============================================================
-        CORE: THE HOLOGRAM — scaled to dominate the workspace
-        ============================================================
-      */}
-      <div class="ar-core">
-        <HeroHologram
-          label="SYS.00 · CORE MATRIX"
-          subtitle="UESTC · ELECTRONIC INFO ENG."
-        />
+      <!-- Theme switch lives inside the sheet's inner border -->
+      <div class="hero-toggle">
+        <ThemeToggle variant="holo" />
       </div>
 
-      {/*
-        ============================================================
-        TOP: NAME IDENTITY — floating HUD above the hologram
-        ============================================================
-      */}
-      <div class="ar-hud-top">
-        <a href="/" class="ar-name">ANUJ KHATRI</a>
-        <span class="ar-role">HARDWARE ENGINEER</span>
-      </div>
+      <!-- Identity: printed on the drawing -->
+      <header class="hero-id">
+        <h1 class="hero-name">Anuj Khatri</h1>
+        <p class="hero-name-np" lang="ne">अनुज खत्री</p>
+        <p class="hero-lede">
+          I study Electronic Information Engineering at UESTC, exploring where
+          electronics, computing and software meet.
+        </p>
+        <HeroScope />
+      </header>
 
-      {/*
-        ============================================================
-        LEFT: NAVIGATION — projected panels branching left
-        ============================================================
-      */}
-      <nav class="ar-nav ar-left">
-        {
-          navs.map(({ label, href }) => (
-            <a href={href} class="ar-panel">{label}</a>
-          ))
-        }
-      </nav>
+      <!-- The bench: hologram + status bar -->
+      <div class="hero-bench">
+        <HeroHologram left={navs} right={socials} />
 
-      {/*
-        ============================================================
-        RIGHT: SOCIALS + INFO — projected panels branching right
-        ============================================================
-      */}
-      <div class="ar-nav ar-right">
-        {
-          socials.map(({ label, href }) => (
-            <a href={href} class="ar-panel" target="_blank" rel="noopener noreferrer">{label}</a>
-          ))
-        }
-      </div>
-
-      {/*
-        ============================================================
-        BOTTOM: STATUS READOUT — like a scope/telemetry strip
-        ============================================================
-      */}
-      <div class="ar-status">
-        <span class="ar-dot-live"></span>
-        <span>STATUS: ONLINE</span>
-        <span class="ar-sep">|</span>
-        <span>TEMP 37°C</span>
-        <span class="ar-sep">|</span>
-        <span>UESTC · EIE 26'</span>
-        <span class="ar-sep">|</span>
-        <span>NEPAL · CN</span>
+        <div class="hero-status">
+          <span class="hero-status__live" aria-hidden="true"></span>
+          <span>CHENGDU <time class="hero-status__clock" data-clock>--:--</time> UTC+8</span>
+          <span class="hero-status__sep" aria-hidden="true">|</span>
+          <span>FROM NEPAL</span>
+          <span class="hero-status__sep" aria-hidden="true">|</span>
+          <span>B.ENG EIE, UESTC</span>
+        </div>
       </div>
 
     </div>
@@ -135,259 +85,184 @@ const navs = [
 
 </BaseLayout>
 
+<script>
+  // Live local time in Chengdu for the status bar.
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Shanghai",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const tick = () => {
+    document.querySelectorAll<HTMLTimeElement>("[data-clock]").forEach((t) => {
+      t.textContent = fmt.format(new Date());
+    });
+  };
+  tick();
+  setInterval(tick, 15_000);
+</script>
+
 <style>
-  /* ── AR Laboratory Scene ── */
-  .ar-lab {
+  /* ================================================================
+     Hero layout: two columns inside the sheet.
+     Left  = identity (printed ink).  Right = the bench (light).
+     ================================================================ */
+  .hero {
     position: relative;
     width: 100%;
     height: 100%;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
     align-items: center;
+    gap: clamp(16px, 2.5vw, 48px);
+    padding: clamp(24px, 3vh, 48px) clamp(20px, 3vw, 56px);
+    box-sizing: border-box;
+  }
+
+  .hero-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+  }
+
+  /* ---------- Identity ---------- */
+  .hero-id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 30rem;
+    animation: ink-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+  }
+  .hero-name {
+    margin: 0;
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(44px, 5.4vw, 92px);
+    font-weight: 600;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  .hero-name-np {
+    margin: 0.55em 0 0;
+    font-family: "Noto Sans Devanagari", "Inter", sans-serif;
+    font-size: clamp(18px, 1.7vw, 26px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--drawing-red);
+  }
+  .hero-lede {
+    margin: 1.5rem 0 2rem;
+    max-width: 34ch;
+    font-size: clamp(16px, 1.2vw, 19px);
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Bench ---------- */
+  .hero-bench {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 1.5vh, 18px);
+    /* keep the chip a sensible size on very wide but short screens */
+    width: min(100%, calc((100vh - 200px) * 1.75));
+    justify-self: center;
+  }
+
+  /* ---------- Status bar (below the chip) ---------- */
+  .hero-status {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
     justify-content: center;
-    overflow: hidden;
-  }
-
-  /* ── Projection Beam SVG ── */
-  .ar-beams {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 1;
-  }
-  .beam {
-    stroke: color-mix(in srgb, var(--schematic-blue) 22%, transparent);
-    stroke-width: 0.2;
-    stroke-dasharray: 0.5 2.5;
-    vector-effect: non-scaling-stroke;
-    animation: beam-flow 2.4s linear var(--d,0s) infinite;
-  }
-
-  /* ── Core hologram — take up most of the workspace ── */
-  .ar-core {
-    position: relative;
-    z-index: 2;
-    width: min(70vw, 62vh);
-    max-width: 700px;
-  }
-
-  /* ── Name HUD top ── */
-  .ar-hud-top {
-    position: absolute;
-    top: 3%;
-    left: 50%;
-    translate: -50% 0;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    text-align: center;
-  }
-  .ar-name {
+    gap: 0.4em 1.1em;
+    padding: 0.55em 1.2em;
     font-family: var(--drawing-font), ui-monospace, monospace;
-    font-size: clamp(18px, 3.6cqw, 36px);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--schematic-blue);
-    text-decoration: none;
-    text-shadow: 0 0 24px color-mix(in srgb, var(--schematic-blue) 50%, transparent),
-                 0 0 48px color-mix(in srgb, var(--schematic-blue) 30%, transparent);
-    transition: text-shadow 0.4s;
+    font-size: clamp(9px, 0.8vw, 11px);
+    letter-spacing: 0.14em;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--schematic-blue) 22%, transparent);
+    border-left: 2px solid var(--drawing-red);
+    animation: ink-in 0.6s ease-out 1.6s both;
   }
-  .ar-name:hover {
-    text-shadow: 0 0 36px color-mix(in srgb, var(--schematic-blue) 70%, transparent),
-                 0 0 72px color-mix(in srgb, var(--schematic-blue) 45%, transparent);
-  }
-  .ar-role {
-    font-family: var(--drawing-font), ui-monospace, monospace;
-    font-size: clamp(9px, 1.6cqw, 14px);
+  .hero-status__clock {
+    color: var(--ink);
     font-weight: 500;
-    letter-spacing: 0.18em;
-    color: color-mix(in srgb, var(--schematic-blue) 55%, transparent);
+    font-variant-numeric: tabular-nums;
   }
-
-  /* ── Navigation / Social panels (left + right) ── */
-  .ar-nav {
-    position: absolute;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(6px, 1.2vh, 14px);
+  .hero-status__sep {
+    color: color-mix(in srgb, var(--schematic-blue) 30%, transparent);
   }
-  .ar-left  { left:  3%; top: 50%; translate: 0 -50%; }
-  .ar-right { right: 3%; top: 50%; translate: 0 -50%; }
-
-  .ar-panel {
-    display: block;
-    font-family: var(--drawing-font), ui-monospace, monospace;
-    font-size: clamp(9px, 1.45cqw, 13px);
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-decoration: none;
-    white-space: nowrap;
-    padding: 0.45em 1em;
-    color: var(--schematic-blue);
-    background: color-mix(in srgb, var(--schematic-blue) 6%, transparent);
-    border: 1px solid color-mix(in srgb, var(--schematic-blue) 28%, transparent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--schematic-blue) 12%, transparent),
-                inset 0 0 8px color-mix(in srgb, var(--schematic-blue) 4%, transparent);
-    transform: perspective(600px) rotateY(-6deg);
-    transition: all 0.3s ease;
-    position: relative;
-  }
-  .ar-right .ar-panel {
-    transform: perspective(600px) rotateY(6deg);
-  }
-  .ar-panel::before {
-    content: "";
-    position: absolute;
-    left: var(--beam-side, auto);
-    right: var(--beam-side-r, auto);
-    top: 50%;
-    translate: 0 -50%;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--drawing-red);
-    box-shadow: 0 0 6px var(--drawing-red);
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .ar-left  .ar-panel { --beam-side: -12px; }
-  .ar-right .ar-panel { --beam-side-r: -12px; }
-
-  .ar-panel:hover {
-    background: color-mix(in srgb, var(--schematic-blue) 14%, transparent);
-    border-color: var(--schematic-blue-light);
-    box-shadow: 0 0 22px color-mix(in srgb, var(--schematic-blue) 30%, transparent),
-                inset 0 0 14px color-mix(in srgb, var(--schematic-blue) 8%, transparent);
-    transform: perspective(600px) rotateY(0deg);
-    color: var(--schematic-blue-light);
-  }
-  .ar-panel:hover::before {
-    opacity: 1;
-  }
-
-  /* ── Bottom status strip ── */
-  .ar-status {
-    position: absolute;
-    bottom: 3%;
-    left: 50%;
-    translate: -50% 0;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: clamp(6px, 1.5cqw, 14px);
-    font-family: var(--drawing-font), ui-monospace, monospace;
-    font-size: clamp(7px, 1.2cqw, 11px);
-    letter-spacing: 0.1em;
-    color: color-mix(in srgb, var(--sheet-muted) 100%, var(--schematic-blue) 30%);
-    padding: 0.35em 1.2em;
-    background: color-mix(in srgb, var(--schematic-blue) 4%, transparent);
-    border: 1px solid color-mix(in srgb, var(--schematic-blue) 18%, transparent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--schematic-blue) 8%, transparent);
-  }
-  .ar-status .ar-sep {
-    color: color-mix(in srgb, var(--schematic-blue) 20%, transparent);
-  }
-  .ar-dot-live {
-    display: inline-block;
+  .hero-status__live {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--drawing-red);
-    box-shadow: 0 0 8px var(--drawing-red), 0 0 16px var(--drawing-red);
-    animation: dot-pulse 2s ease-in-out infinite;
+    box-shadow: 0 0 8px var(--drawing-red);
+    animation: live 2s ease-in-out infinite;
   }
 
-  /* ── Keyframes ── */
-  @keyframes beam-flow {
-    0%   { stroke-dashoffset: 0; }
-    100% { stroke-dashoffset: -3; }
+  @keyframes live {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
   }
-  @keyframes dot-pulse {
-    0%, 100% { box-shadow: 0 0 6px var(--drawing-red), 0 0 12px var(--drawing-red); }
-    50%      { box-shadow: 0 0 14px var(--drawing-red), 0 0 28px var(--drawing-red); }
+  @keyframes ink-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
   }
 
-  /* ── Entrance animation ── */
-  @keyframes ar-reveal {
-    from { opacity: 0; filter: blur(4px); }
-    to   { opacity: 1; filter: blur(0); }
-  }
-  .ar-hud-top { animation: ar-reveal 0.9s ease-out 0.2s both; }
-  .ar-left    { animation: ar-reveal 0.8s ease-out 0.4s both; }
-  .ar-right   { animation: ar-reveal 0.8s ease-out 0.5s both; }
-  .ar-status  { animation: ar-reveal 0.8s ease-out 0.6s both; }
-
-  /* ── Reduced motion ── */
   @media (prefers-reduced-motion: reduce) {
-    .beam { animation: none !important; }
-    .ar-dot-live { animation: none !important; }
-    .ar-hud-top, .ar-left, .ar-right, .ar-status {
-      animation: none !important;
-      opacity: 1 !important;
+    .hero-id, .hero-status, .hero-status__live { animation: none; }
+  }
+
+  /* ---------- Medium: tighter identity column ---------- */
+  @media (max-width: 1180px) and (min-width: 881px) {
+    .hero {
+      grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
     }
   }
 
-  /* ── Pause beams when scrolled off-screen ── */
-  @media not (prefers-reduced-motion: reduce) {
-    .ar-beams { animation-play-state: running; }
-    @supports (animation-timeline: view()) {
-      .ar-beams {
-        animation: none; /* handled by each line */
-      }
-    }
-  }
-
-  /* ── Mobile: vertical stack, smaller hologram ── */
+  /* ---------- Small: stack in normal flow ---------- */
   @media (max-width: 880px) {
-    .ar-lab {
-      flex-direction: column;
-      gap: 1rem;
-      padding: 50px 16px 20px;
-      overflow: visible;
+    /* The sheet's borders sit 16–32px in; keep content clear of them. */
+    .hero {
+      height: auto;
+      min-height: calc(100svh - 32px);
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 32px;
+      padding: 96px 24px 40px;
+      overflow-x: clip; /* the hologram's outer ring may spill past the edge */
     }
-    .ar-core {
-      width: min(88vw, 50vh);
-      max-width: 400px;
-      flex-shrink: 0;
-      order: 0;
+    .hero-toggle {
+      top: 28px;
+      right: 24px;
     }
-    .ar-beams { display: none; }
-    .ar-hud-top {
-      position: relative;
-      inset: auto;
-      translate: none;
-      order: -1;
+    .hero-id {
+      max-width: none;
     }
-    .ar-nav {
-      position: relative;
-      inset: auto;
-      translate: none;
-      flex-direction: row;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
+    .hero-lede {
+      margin-bottom: 1.5rem;
     }
-    .ar-left  { order: 1; }
-    .ar-right { order: 2; }
-    .ar-panel {
-      transform: none !important;
-      font-size: 11px;
-      padding: 0.35em 0.8em;
+    .hero-bench {
+      width: 100%;
     }
-    .ar-panel::before { display: none; }
-    .ar-status {
-      position: relative;
-      inset: auto;
-      translate: none;
-      order: 3;
-      flex-wrap: wrap;
-      justify-content: center;
-      font-size: 9px;
+  }
+
+  /* Phones: the scope's probe interaction needs hover, so drop it and
+     bring the chip closer to the name. */
+  @media (max-width: 560px) {
+    .hero-id :global(.scope) {
+      display: none;
+    }
+    .hero-lede {
+      margin-bottom: 0;
+    }
+    .hero-status__sep {
+      display: none;
     }
   }
 </style>
