@@ -1,211 +1,142 @@
 ---
 /**
- * HeroScope.astro: a small holographic oscilloscope panel for the hero.
+ * HeroScope.astro: the "CH1 signal" view on the blueprint sheet, drawn as a
+ * plotted graph (axes, ticks, grid), not as a glowing screen.
  *
- * Idle: CH1 shows an analog trace (fundamental + a little 3rd harmonic)
- * scrolling like a free-running scope. When a pin on the hologram chip is
- * hovered or focused, HeroHologram fires a "holo:probe" event and the panel
- * switches to that pin's digital (square-wave) signal and names the pin.
- *
- * Pure SVG + CSS, theme-aware, frozen under reduced motion.
+ * Idle: an analog trace (fundamental + a little 3rd harmonic) scrolls by.
+ * When a chip pin is hovered/focused, HeroHologram fires "holo:probe"; the
+ * graph switches to that pin's digital square wave, in the sheet's red, and
+ * names the pin. Frozen under reduced motion.
  */
 const W = 200; // one period, in viewBox units
 const pts: string[] = [];
 for (let x = 0; x <= W * 3; x += 2) {
   const t = (x / W) * Math.PI * 2;
-  const y = 40 - (Math.sin(t) * 20 + Math.sin(3 * t) * 5);
+  const y = 40 - (Math.sin(t) * 22 + Math.sin(3 * t) * 5);
   pts.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
 }
 const trace = pts.join(" ");
-
-// Digital trace shown while a chip pin is being "probed".
-const sq: string[] = ["M0 60"];
-for (let x = 0; x < W * 3; x += 50) sq.push(`H${x + 25} V20 H${x + 50} V60`);
+const sq: string[] = ["M0 64"];
+for (let x = 0; x < W * 3; x += 50) sq.push(`H${x + 25} V16 H${x + 50} V64`);
 const square = sq.join(" ");
-
-const ticks = Array.from({ length: 41 }, (_, i) => i);
 ---
 
-<figure class="scope" role="img" aria-label="Oscilloscope trace">
-  <!-- Corner brackets: the panel is "projected", not boxed -->
-  <i class="scope__corner tl"></i><i class="scope__corner tr"></i>
-  <i class="scope__corner bl"></i><i class="scope__corner br"></i>
-
-  <header class="scope__head">
-    <span class="scope__ch">CH1</span>
-    <span class="scope__probe" data-probe-label>PROBE · HOVER A PIN</span>
-  </header>
-
-  <div class="scope__screen">
+<figure class="scope" role="img" aria-label="Signal graph. Hover a chip pin to probe it.">
+  <div class="scope__plot">
+    <span class="scope__axis-y" aria-hidden="true">V</span>
     <!-- No aria-hidden here: the sheet hides svg[aria-hidden] on mobile -->
     <svg viewBox="0 0 400 80" preserveAspectRatio="none" focusable="false">
       <g class="scope__grid">
         {[50, 100, 150, 200, 250, 300, 350].map((x) => <line x1={x} y1="0" x2={x} y2="80" />)}
-        {[20, 60].map((y) => <line x1="0" y1={y} x2="400" y2={y} />)}
+        {[16, 64].map((y) => <line x1="0" y1={y} x2="400" y2={y} />)}
       </g>
-      <g class="scope__axis">
+      <g class="scope__axes">
+        <line x1="0" y1="0" x2="0" y2="80" />
         <line x1="0" y1="40" x2="400" y2="40" />
-        {ticks.map((i) => <line x1={i * 10} y1={i % 5 ? 38 : 36} x2={i * 10} y2={i % 5 ? 42 : 44} />)}
       </g>
-      <g class="scope__run scope__run--analog">
-        <path d={trace} class="scope__glow" />
-        <path d={trace} class="scope__trace" />
-      </g>
-      <g class="scope__run scope__run--digital">
-        <path d={square} class="scope__glow" />
-        <path d={square} class="scope__trace" />
-      </g>
+      <g class="scope__run scope__run--analog"><path d={trace} class="scope__trace" /></g>
+      <g class="scope__run scope__run--digital"><path d={square} class="scope__trace" /></g>
     </svg>
-    <span class="scope__trig" aria-hidden="true"></span>
-    <span class="scope__sweep" aria-hidden="true"></span>
+    <span class="scope__axis-x" aria-hidden="true">t</span>
   </div>
+  <figcaption class="scope__cap">
+    <span>CH1 · SIGNAL</span>
+    <span class="scope__probe" data-probe-label>HOVER A PIN TO PROBE</span>
+  </figcaption>
 </figure>
 
 <style>
   .scope {
-    --c: var(--schematic-blue);
-    position: relative;
     margin: 0;
     width: 100%;
-    padding: 8px 10px 10px;
-    box-sizing: border-box;
-    background:
-      radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%),
-      color-mix(in srgb, var(--c) 3%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c) 18%, transparent);
-    box-shadow:
-      0 0 18px color-mix(in srgb, var(--c) 10%, transparent),
-      inset 0 0 18px color-mix(in srgb, var(--c) 6%, transparent);
-    backdrop-filter: blur(2px);
-    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-family: var(--bp-letter);
   }
-
-  .scope__corner {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 0 solid var(--c);
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 70%, transparent));
-  }
-  .scope__corner.tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
-  .scope__corner.tr { right: -1px; top: -1px; border-right-width: 2px; border-top-width: 2px; }
-  .scope__corner.bl { left: -1px; bottom: -1px; border-left-width: 2px; border-bottom-width: 2px; }
-  .scope__corner.br { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
-
-  .scope__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 6px;
-    font-size: 9.5px;
-    letter-spacing: 0.14em;
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .scope__ch {
-    font-weight: 700;
-    color: var(--schematic-blue-light);
-    text-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent);
-  }
-  .scope__probe {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: color-mix(in srgb, var(--c) 55%, transparent);
-  }
-
-  .scope__screen {
+  .scope__plot {
     position: relative;
-    height: 64px;
-    overflow: hidden;
+    height: 70px;
+    margin-left: 12px;
   }
-  .scope__screen svg {
+  .scope__plot svg {
     display: block;
     width: 100%;
     height: 100%;
+    overflow: hidden;
   }
   .scope__grid line {
-    stroke: color-mix(in srgb, var(--c) 16%, transparent);
+    stroke: var(--bp-ink-3);
     stroke-width: 1;
-    stroke-dasharray: 1 3;
+    stroke-dasharray: 2 3;
     vector-effect: non-scaling-stroke;
   }
-  .scope__axis line {
-    stroke: color-mix(in srgb, var(--c) 35%, transparent);
+  .scope__axes line {
+    stroke: var(--bp-ink-2);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
-  }
-  .scope__trace,
-  .scope__glow {
-    fill: none;
-    vector-effect: non-scaling-stroke;
-    stroke-linejoin: round;
-    transition: stroke 0.25s ease;
   }
   .scope__trace {
-    stroke: var(--schematic-blue-light);
+    fill: none;
+    stroke: var(--bp-ink);
     stroke-width: 1.5;
-  }
-  .scope__glow {
-    stroke: color-mix(in srgb, var(--c) 45%, transparent);
-    stroke-width: 6;
-    filter: blur(2.5px);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.2s ease;
   }
   .scope__run {
     animation: scope-run 4s linear infinite;
-    transition: opacity 0.25s ease;
+    transition: opacity 0.2s ease;
   }
   .scope__run--digital {
     opacity: 0;
     animation-duration: 2s;
   }
-  .scope__trig {
+  .scope__axis-y,
+  .scope__axis-x {
     position: absolute;
-    right: 0;
-    top: 50%;
-    margin-top: -4px;
-    border: 4px solid transparent;
-    border-right-color: var(--drawing-red);
+    font-family: var(--bp-mono);
+    font-size: 9px;
+    color: var(--bp-ink-2);
+    line-height: 1;
   }
-  /* Phosphor sweep: a soft vertical band moving left to right */
-  .scope__sweep {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 22%;
-    pointer-events: none;
-    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 12%, transparent), transparent);
-    animation: scope-sweep 3.2s linear infinite;
+  .scope__axis-y { left: -11px; top: 0; }
+  .scope__axis-x { right: 0; top: calc(50% + 3px); }
+  .scope__cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: var(--bp-ink);
+    white-space: nowrap;
+  }
+  .scope__probe {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--bp-ink-2);
   }
 
-  /* Probing a chip pin: the trace becomes that pin's digital signal */
   .scope[data-probing] .scope__run--analog { opacity: 0; }
   .scope[data-probing] .scope__run--digital { opacity: 1; }
-  .scope[data-probing] .scope__trace { stroke: var(--drawing-red); }
-  .scope[data-probing] .scope__glow { stroke: color-mix(in srgb, var(--drawing-red) 45%, transparent); }
-  .scope[data-probing] .scope__probe { color: var(--drawing-red); }
+  .scope[data-probing] .scope__trace { stroke: var(--bp-red); }
+  .scope[data-probing] .scope__probe { color: var(--bp-red); }
 
   @keyframes scope-run {
     to { transform: translateX(-200px); }
   }
-  @keyframes scope-sweep {
-    from { transform: translateX(-100%); }
-    to   { transform: translateX(480%); }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .scope__run, .scope__sweep { animation: none; }
+    .scope__run { animation: none; }
   }
 </style>
 
 <script>
-  // The hologram announces which pin is hovered; show that pin's signal.
+  // The chip announces which pin is hovered; plot that pin's signal.
   document.addEventListener("holo:probe", (e) => {
     const detail = (e as CustomEvent<{ pin: string; label: string } | null>).detail;
     document.querySelectorAll<HTMLElement>(".scope").forEach((scope) => {
       scope.toggleAttribute("data-probing", !!detail);
       const out = scope.querySelector("[data-probe-label]");
-      if (out) out.textContent = detail ? `PIN ${detail.pin} · ${detail.label}` : "PROBE · HOVER A PIN";
+      if (out) out.textContent = detail ? `PIN ${detail.pin} · ${detail.label}` : "HOVER A PIN TO PROBE";
     });
   });
 </script>
