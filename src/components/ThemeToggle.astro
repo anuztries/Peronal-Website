@@ -17,7 +17,16 @@ const { variant = "fixed" } = Astro.props;
   aria-pressed="false"
   aria-label="Switch to dark theme"
 >
-  <span class="toggle-label" aria-hidden="true">THEME</span>
+  {
+    variant === "holo" ? (
+      <span class="toggle-label" aria-hidden="true">
+        <span class="lbl-light">LIGHT</span>
+        <span class="lbl-dark">DARK</span>
+      </span>
+    ) : (
+      <span class="toggle-label" aria-hidden="true">THEME</span>
+    )
+  }
   <span class="theme-track" aria-hidden="true">
     <span class="theme-option">
       <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -99,16 +108,107 @@ const { variant = "fixed" } = Astro.props;
   }
 
   /* Dashboard-integrated control — positioned by the hero's parent grid */
+  /* Dashboard-integrated control (hero): a small holographic HUD switch.
+     Corner brackets instead of a box, the current mode spelled out, and a
+     glowing knob. */
   .theme-toggle--holo {
+    --c: var(--schematic-blue);
     position: relative;
     z-index: 4;
-    padding: 6px 8px 7px;
-    background: color-mix(in srgb, var(--bg-card) 55%, transparent);
-    border: 1px solid color-mix(in srgb, var(--schematic-blue) 26%, transparent);
-    box-shadow: 0 0 16px color-mix(in srgb, var(--schematic-blue) 10%, transparent);
+    flex-direction: row;
+    gap: 10px;
+    padding: 7px 8px 7px 12px;
+    background: color-mix(in srgb, var(--c) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 18%, transparent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 10%, transparent);
+    backdrop-filter: blur(3px);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .theme-toggle--holo::before,
+  .theme-toggle--holo::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 0 solid var(--c);
+    filter: drop-shadow(0 0 3px var(--c));
+    pointer-events: none;
+  }
+  .theme-toggle--holo::before {
+    left: -1px;
+    top: -1px;
+    border-left-width: 2px;
+    border-top-width: 2px;
+  }
+  .theme-toggle--holo::after {
+    right: -1px;
+    bottom: -1px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
   }
   .theme-toggle--holo:hover {
-    border-color: color-mix(in srgb, var(--schematic-blue) 55%, transparent);
+    border-color: color-mix(in srgb, var(--c) 45%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  .theme-toggle--holo .toggle-label {
+    min-width: 5ch;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-align: left;
+    color: var(--schematic-blue-light);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  .theme-toggle--holo .lbl-dark,
+  :global(html[data-theme="dark"]) .theme-toggle--holo .lbl-light {
+    display: none;
+  }
+  :global(html[data-theme="dark"]) .theme-toggle--holo .lbl-dark {
+    display: inline;
+  }
+  :global(html:not([data-theme="dark"])) .theme-toggle--holo .toggle-label {
+    color: var(--schematic-blue);
+    text-shadow: none;
+  }
+  .theme-toggle--holo .theme-track {
+    width: 56px;
+    height: 22px;
+    border-radius: 0;
+    border-color: color-mix(in srgb, var(--c) 40%, transparent);
+    background: color-mix(in srgb, var(--c) 6%, transparent);
+  }
+  .theme-toggle--holo:hover .theme-track {
+    border-color: var(--c);
+  }
+  .theme-toggle--holo .theme-option {
+    width: 28px;
+  }
+  .theme-toggle--holo .sun-icon,
+  .theme-toggle--holo .moon-icon {
+    width: 12px;
+    height: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .theme-toggle--holo .theme-knob {
+    top: 2px;
+    left: 2px;
+    width: 24px;
+    height: 16px;
+    border-radius: 0;
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 28%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  :global(html[data-theme="dark"]) .theme-toggle--holo .theme-knob {
+    transform: translateX(28px);
+  }
+  :global(html[data-theme="dark"]) .theme-toggle--holo .moon-icon,
+  .theme-toggle--holo .sun-icon {
+    color: var(--schematic-blue-light);
+  }
+  :global(html:not([data-theme="dark"])) .theme-toggle--holo .sun-icon {
+    color: var(--schematic-blue);
   }
 
   .toggle-label {
@@ -118,10 +218,6 @@ const { variant = "fixed" } = Astro.props;
     color: var(--text-secondary);
     line-height: 1;
     text-align: center;
-  }
-  .theme-toggle--holo .toggle-label {
-    color: color-mix(in srgb, var(--schematic-blue) 80%, transparent);
-    letter-spacing: 0.2em;
   }
 
   .theme-track {
