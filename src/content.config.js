@@ -11,16 +11,22 @@ const blog = defineCollection({
   }),
 });
 
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
+    thumbnail: z.string().optional(),
     date: z.coerce.date(),
     draft: z.boolean().default(false),
     tech: z.array(z.string()).optional(),
     github: z.string().optional(),
     demo: z.string().optional(),
+    status: z
+      .enum(["in progress", "completed", "planned", "archived"])
+      .default("planned"),
+    designator: z.string().optional(),
   }),
 });
 

@@ -1,0 +1,100 @@
+---
+import BlogCard from "./BlogCard.astro";
+
+const { publishedPosts } = Astro.props;
+---
+
+<section class="section-shell">
+  <div class="section-header">
+    <div class="section-title-block">
+      <span class="section-designator">SEC-02 // DATA STREAM</span>
+      <h2 class="section-title">TECHNICAL DOCUMENTATION</h2>
+    </div>
+    <a href="/writing" class="view-all-link">[READ ALL] →</a>
+  </div>
+
+  <div class="blogs-stacked-grid">
+    {
+      publishedPosts.map((post, index) => (
+        <BlogCard
+          title={post.data.title}
+          description={post.data.description}
+          date={post.data.date}
+          url={`/writing/${post.id}`}
+          docNumber={`DOC-${String(index + 1).padStart(3, "0")}`}
+        />
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .section-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 24px 24px;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 36px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .section-designator {
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+  }
+
+  .section-title {
+    font-family: var(--drawing-font);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .view-all-link {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    color: var(--drawing-red);
+    text-decoration: none;
+    padding: 0;
+    border: none;
+    letter-spacing: 0.05em;
+    transition: color 0.15s ease;
+  }
+
+  .view-all-link:hover {
+    color: var(--drawing-red-light);
+    background: none;
+  }
+
+  .blogs-stacked-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 640px) {
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+  }
+</style>

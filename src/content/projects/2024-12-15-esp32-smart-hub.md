@@ -11,9 +11,11 @@ demo: "https://demo.example.com"
 # ESP32 Smart Home Hub
 
 ## Overview
+
 This project is a complete smart home hub solution built around the ESP32 microcontroller. It features real-time device monitoring, MQTT-based communication, and a responsive web interface for control.
 
 ## Features
+
 - WiFi connectivity with automatic reconnection
 - MQTT broker integration for IoT messaging
 - Web-based control panel accessible from any device
@@ -22,6 +24,7 @@ This project is a complete smart home hub solution built around the ESP32 microc
 - Low-power sleep modes
 
 ## Hardware
+
 - ESP32-WROOM-32 module
 - Custom 2-layer PCB designed in KiCad
 - 5V relay module for AC device control
@@ -29,6 +32,7 @@ This project is a complete smart home hub solution built around the ESP32 microc
 - PIR motion sensor
 
 ## Software Architecture
+
 The firmware is written in C++ using the Arduino framework. The web interface is served directly from the ESP32's flash memory.
 
 ```cpp
@@ -40,13 +44,16 @@ void setup() {
 ```
 
 ## PCB Design
+
 The custom PCB includes:
+
 - 3.3V LDO regulator
 - USB-to-serial programming interface
 - Terminal blocks for sensor connections
 - Status LEDs for debugging
 
 ## Future Improvements
+
 - Add Bluetooth provisioning
 - Implement Home Assistant integration
 - Design enclosure with 3D printing

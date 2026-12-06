@@ -1,0 +1,104 @@
+---
+import ProjectCard from "./ProjectCard.astro";
+
+const { publishedProjects } = Astro.props;
+---
+
+<section class="section-shell">
+  <div class="section-header">
+    <div class="section-title-block">
+      <span class="section-designator">SEC-01 // COMPONENT LIBRARY</span>
+      <h2 class="section-title">FEATURED PROJECTS</h2>
+    </div>
+    <a href="/projects" class="view-all-link">[VIEW ALL] →</a>
+  </div>
+
+  <div class="projects-grid">
+    {
+      publishedProjects.map((project, index) => (
+        <ProjectCard
+          url={`/projects/${project.id}`}
+          title={project.data.title}
+          description={project.data.description}
+          thumbnail={project.data.thumbnail}
+          date={project.data.date}
+          tech={project.data.tech}
+          status={project.data.status}
+          designator={`PRJ-${String(index + 1).padStart(2, "0")}`}
+        />
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .section-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 24px 24px;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 36px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .section-designator {
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+  }
+
+  .section-title {
+    font-family: var(--drawing-font);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .view-all-link {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    color: var(--drawing-red);
+    text-decoration: none;
+    padding: 0;
+    border: none;
+    letter-spacing: 0.05em;
+    transition: color 0.15s ease;
+  }
+
+  .view-all-link:hover {
+    color: var(--drawing-red-light);
+    background: none;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 22px;
+  }
+
+  @media (max-width: 640px) {
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .projects-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

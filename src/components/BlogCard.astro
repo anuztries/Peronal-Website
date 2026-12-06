@@ -1,6 +1,4 @@
 ---
-import FocusCroners from "./FocusCroners.astro";
-
 const { title, description, date, url, docNumber = "DOC-001" } = Astro.props;
 
 const dateStr = new Date(date).toLocaleDateString("en-US", {
@@ -10,56 +8,56 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
 });
 ---
 
-<FocusCroners>
-  <a
-    href={url}
-    class="blog-card-link crosshair-mask block no-decoration"
-  >
-    <div class="blog-card">
-      <!-- Technical drawing header -->
-      <div class="blog-header">
-        <span class="doc-number">{docNumber}</span>
-        <div class="revision-badge">REV A</div>
-      </div>
-      
-      <div class="blog-content">
-        <h3 class="blog-title">{title}</h3>
-        <p class="blog-description">{description}</p>
-        
-        <div class="blog-footer">
-          <div class="date-block">
-            <span class="date-label">DATE:</span>
-            <span class="date-value">{dateStr}</span>
-          </div>
-          <span class="read-more">[ READ DOCUMENTATION ]</span>
+<a href={url} class="blog-card-link crosshair-mask block no-decoration">
+  <div class="blog-card">
+    <!-- Technical Drawing Header -->
+    <div class="blog-header">
+      <span class="doc-number">{docNumber}</span>
+      <div class="revision-badge">REV A</div>
+    </div>
+
+    <!-- Blog Content -->
+    <div class="blog-content">
+      <h3 class="blog-title">{title}</h3>
+
+      <p class="blog-description">{description}</p>
+
+      <div class="blog-footer">
+        <div class="date-block">
+          <span class="date-label">DATE:</span>
+          <span class="date-value">{dateStr}</span>
         </div>
+
+        <span class="read-more">[ READ DOCUMENTATION ]</span>
       </div>
     </div>
-  </a>
-</FocusCroners>
+  </div>
+</a>
 
 <style>
   .blog-card-link {
     text-decoration: none;
     color: inherit;
+    display: block;
+    width: 100%;
   }
-  
+
   .blog-card {
     position: relative;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    padding: 20px;
+    padding: 24px;
     transition: all 0.3s ease;
     aspect-ratio: auto;
     height: auto;
   }
-  
+
   .blog-card:hover {
     border-color: var(--drawing-red);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     transform: translateY(-2px);
   }
-  
+
   .blog-header {
     display: flex;
     justify-content: space-between;
@@ -68,14 +66,14 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     padding-bottom: 12px;
     border-bottom: 1px dashed var(--border-color);
   }
-  
+
   .doc-number {
     font-family: var(--drawing-font);
     font-size: 9px;
     color: var(--text-secondary);
     letter-spacing: 0.08em;
   }
-  
+
   .revision-badge {
     font-family: var(--drawing-font);
     font-size: 8px;
@@ -85,13 +83,13 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     border: 1px solid rgba(185, 28, 28, 0.2);
     letter-spacing: 0.05em;
   }
-  
+
   .blog-content {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  
+
   .blog-title {
     font-family: var(--drawing-font);
     font-size: 15px;
@@ -100,7 +98,7 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     margin: 0;
     line-height: 1.4;
   }
-  
+
   .blog-description {
     font-family: "Inter", sans-serif;
     font-size: 13px;
@@ -112,7 +110,7 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  
+
   .blog-footer {
     display: flex;
     justify-content: space-between;
@@ -121,26 +119,26 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     padding-top: 12px;
     border-top: 1px solid var(--border-color);
   }
-  
+
   .date-block {
     display: flex;
     gap: 6px;
     align-items: center;
   }
-  
+
   .date-label {
     font-family: var(--drawing-font);
     font-size: 9px;
     color: var(--text-secondary);
     letter-spacing: 0.05em;
   }
-  
+
   .date-value {
     font-family: var(--drawing-font);
     font-size: 10px;
     color: var(--text-primary);
   }
-  
+
   .read-more {
     font-family: var(--drawing-font);
     font-size: 9px;
@@ -148,7 +146,7 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     letter-spacing: 0.05em;
     transition: color 0.2s ease;
   }
-  
+
   .blog-card:hover .read-more {
     color: var(--drawing-red-light);
   }

@@ -24,66 +24,95 @@ const {
   tolerance = "±0 KNOWN BUGS",
   status = "IN DEVELOPMENT",
 } = Astro.props;
+
+const row1 = [
+  { label: "TITLE", value: title, span: 4 },
+  { label: "DRAWN BY", value: drawnBy, span: 3 },
+  { label: "MATERIAL", value: material, span: 3 },
+  { label: "FINISH", value: finish, span: 2 },
+];
+
+const row2 = [
+  { label: "SCALE", value: scale, span: 2 },
+  { label: "REV", value: revision, span: 2 },
+  { label: "SHEET", value: sheet, span: 2 },
+  { label: "DATE", value: date, span: 2 },
+  { label: "TOLERANCE", value: tolerance, span: 2 },
+  { label: "STATUS", value: status, span: 2 },
+];
+
+const colCount = 12;
 ---
 
-<!-- Wrapped in overflow-x-auto on purpose: a real drawing sheet doesn't
-     reflow for screen size, it just gets viewed at a different scale. -->
-<div
-  class="w-full font-mono text-red-700 overflow-x-auto"
->
-  <div class="grid grid-cols-4 min-w-[640px] border-t border-red-600">
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">TITLE</div>
-      <div class="text-xs mt-0.5">{title}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">
-        DRAWN BY
-      </div>
-      <div class="text-xs mt-0.5">{drawnBy}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">
-        MATERIAL
-      </div>
-      <div class="text-xs mt-0.5">{material}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">
-        FINISH
-      </div>
-      <div class="text-xs mt-0.5">{finish}</div>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-6 min-w-[640px]">
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">SCALE</div>
-      <div class="text-xs mt-0.5">{scale}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">REV</div>
-      <div class="text-xs mt-0.5">{revision}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">SHEET</div>
-      <div class="text-xs mt-0.5">{sheet}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">DATE</div>
-      <div class="text-xs mt-0.5">{date}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">
-        TOLERANCE
-      </div>
-      <div class="text-xs mt-0.5">{tolerance}</div>
-    </div>
-    <div class="px-3 py-1">
-      <div class="text-[9px] text-red-400 tracking-widest uppercase">
-        STATUS
-      </div>
-      <div class="text-xs mt-0.5">{status}</div>
-    </div>
-  </div>
+<div class="titleblock-scroll">
+  <table class="titleblock">
+    <colgroup>
+      {Array(colCount).fill(0).map(() => <col />)}
+    </colgroup>
+    <tbody>
+      <tr>
+        {
+          row1.map((c) => (
+            <td colspan={c.span} class="tb-cell">
+              <span class="tb-label">{c.label}</span>
+              <span class="tb-value">{c.value}</span>
+            </td>
+          ))
+        }
+      </tr>
+      <tr>
+        {
+          row2.map((c) => (
+            <td colspan={c.span} class="tb-cell">
+              <span class="tb-label">{c.label}</span>
+              <span class="tb-value">{c.value}</span>
+            </td>
+          ))
+        }
+      </tr>
+    </tbody>
+  </table>
 </div>
+
+<style>
+  .titleblock-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .titleblock {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 2px solid var(--drawing-red);
+    font-family: var(--drawing-font);
+    color: var(--drawing-red);
+  }
+
+  .titleblock td {
+    border: 1px solid var(--drawing-red);
+    padding: 7px 10px;
+    vertical-align: top;
+  }
+
+  .tb-label {
+    display: block;
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--drawing-red);
+    opacity: 0.6;
+    margin-bottom: 3px;
+  }
+
+  .tb-value {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

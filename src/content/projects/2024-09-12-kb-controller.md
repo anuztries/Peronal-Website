@@ -3,7 +3,9 @@ title: "Custom Mechanical Keyboard Controller"
 description: "A programmable keyboard controller built with RP2040, featuring QMK/VIA support and custom PCB design for a 75% layout."
 date: 2024-09-12
 draft: false
+status: "in progress"
 tech: ["RP2040", "KiCad", "QMK", "C++", "USB HID"]
+demo: "https://yourprojectlink.com"
 github: "https://github.com/yourusername/kb-controller"
 ---
 

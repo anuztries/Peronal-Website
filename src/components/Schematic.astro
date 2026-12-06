@@ -1,0 +1,222 @@
+---
+// Schematic.astro — full-viewport engineering sheet frame (single-color line-work)
+---
+
+<section
+  class="schematic-sheet relative w-full h-screen overflow-hidden font-mono"
+  style="background-color: var(--paper);"
+>
+  <!-- 10px minor grid (body already has it, but we ensure it inside the sheet too) -->
+  <div
+    class="absolute inset-0 pointer-events-none"
+    style="
+      background-image:
+        linear-gradient(var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+      background-size: 10px 10px;
+      background-position: 0 0;
+    "
+  ></div>
+
+  <!-- OUTER BORDER: 2px red, inset 16px -->
+  <div
+    class="absolute pointer-events-none z-0"
+    style="
+      inset: 16px;
+      border: 2px solid var(--drawing-red);
+    "
+  ></div>
+
+  <!-- INNER BORDER: 1px red, inset 32px -->
+  <div
+    class="absolute pointer-events-none z-0"
+    style="
+      inset: 32px;
+      border: 1px solid var(--drawing-red);
+    "
+  ></div>
+
+  <!-- ========================= -->
+  <!-- ZONE/COORDINATE STRIPS    -->
+  <!-- ========================= -->
+
+  <!-- Top zone strip: columns 1–6, between outer (16px) and inner (32px) -->
+  <div
+    class="absolute left-[32px] right-[32px] font-mono text-[11px] z-20 pointer-events-none flex"
+    style="top: 16px; height: 16px; color: var(--drawing-red);"
+  >
+    {
+      [1, 2, 3, 4, 5, 6].map((n) => (
+        <div
+          class="flex-1 flex justify-center items-center"
+          style="border-right: 1px solid var(--drawing-red); border-left: 1px solid var(--drawing-red);"
+        >
+          {n}
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Bottom zone strip: columns 1–6 -->
+  <div
+    class="absolute left-[32px] right-[32px] font-mono text-[11px] z-20 pointer-events-none flex"
+    style="bottom: 16px; height: 16px; color: var(--drawing-red);"
+  >
+    {
+      [1, 2, 3, 4, 5, 6].map((n) => (
+        <div
+          class="flex-1 flex justify-center items-center"
+          style="border-right: 1px solid var(--drawing-red); border-left: 1px solid var(--drawing-red);"
+        >
+          {n}
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Left zone strip: rows A–D -->
+  <div
+    class="absolute top-[32px] bottom-[32px] font-mono text-[11px] z-20 pointer-events-none flex flex-col"
+    style="left: 16px; width: 16px; color: var(--drawing-red);"
+  >
+    {
+      ["A", "B", "C", "D"].map((c) => (
+        <div
+          class="flex-1 flex items-center justify-center"
+          style="border-top: 1px solid var(--drawing-red); border-bottom: 1px solid var(--drawing-red);"
+        >
+          {c}
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Right zone strip: rows A–D -->
+  <div
+    class="absolute top-[32px] bottom-[32px] font-mono text-[11px] z-20 pointer-events-none flex flex-col"
+    style="right: 16px; width: 16px; color: var(--drawing-red);"
+  >
+    {
+      ["A", "B", "C", "D"].map((c) => (
+        <div
+          class="flex-1 flex items-center justify-center"
+          style="border-top: 1px solid var(--drawing-red); border-bottom: 1px solid var(--drawing-red);"
+        >
+          {c}
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- ========================= -->
+  <!-- ENGINEERING TITLE BLOCK   -->
+  <!-- ========================= -->
+  <div
+    class="sheet-titleblock absolute z-20 pointer-events-none font-mono select-none"
+    style="
+      right: 16px;
+      bottom: 16px;
+      width: 220px;
+      color: var(--drawing-red);
+      font-size: 8px;
+      line-height: 1.5;
+      letter-spacing: 0.06em;
+    "
+  >
+    <!-- Title block cells: 1px red grid -->
+    <div style="border: 1px solid var(--drawing-red); overflow: hidden;">
+      <!-- Row 1: TITLE -->
+      <div class="flex" style="border-bottom: 1px solid var(--drawing-red);">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">TITLE</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 8px;">ANUJ KHATRI — PORTFOLIO</div>
+      </div>
+      <!-- Row 2: DRAWN BY -->
+      <div class="flex" style="border-bottom: 1px solid var(--drawing-red);">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">DRAWN BY</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 8px;">ANUJ KHATRI</div>
+      </div>
+      <!-- Row 3: MATERIAL · SCALE · REV -->
+      <div class="flex" style="border-bottom: 1px solid var(--drawing-red);">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">MATERIAL</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 7px;">ASTRO · REACT · TAILWIND</div>
+      </div>
+      <!-- Row 4: SCALE -->
+      <div class="flex" style="border-bottom: 1px solid var(--drawing-red);">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">SCALE</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 8px;">1:1</div>
+      </div>
+      <!-- Row 5: REV · DATE · SHEET -->
+      <div class="flex" style="border-bottom: 1px solid var(--drawing-red);">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">REV</div>
+        <div class="px-1.5 py-0.5 text-[8px]" style="color: var(--ink); border-right: 1px solid var(--drawing-red);">A</div>
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="border-right: 1px solid var(--drawing-red);">DATE</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 7px;">2026-12-01</div>
+      </div>
+      <!-- Row 6: SHEET -->
+      <div class="flex">
+        <div class="px-1.5 py-0.5 font-bold text-[9px]" style="min-width: 52px; border-right: 1px solid var(--drawing-red);">SHEET</div>
+        <div class="px-1.5 py-0.5 flex-1" style="color: var(--ink); font-size: 8px;">1/1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================= -->
+  <!-- CONTENT CANVAS (inset 40px) -->
+  <!-- ========================= -->
+  <div class="schematic-canvas absolute z-10" style="inset: 40px;">
+    <slot />
+  </div>
+</section>
+
+<style is:global>
+  /* Responsive: under 880px, let components stack with normal flow */
+  @media (max-width: 880px) {
+    .schematic-sheet {
+      height: auto !important;
+      min-height: 100svh;
+      overflow: visible !important;
+    }
+    .schematic-canvas {
+      position: relative !important;
+      inset: auto !important;
+      padding: 16px;
+    }
+    .schematic-canvas div[data-wire] {
+      position: relative !important;
+      inset: auto !important;
+      top: auto !important;
+      left: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      transform: none !important;
+      translate: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-bottom: 1rem;
+    }
+    /* The footer already carries a title block; hide the sheet's on mobile
+       so it can't overlap the stacked components. */
+    .sheet-titleblock {
+      display: none !important;
+    }
+    .schematic-canvas div[data-wire="nav"],
+    .schematic-canvas div[data-wire="social"] {
+      display: flex !important;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    .schematic-canvas div[data-wire="nav"] a,
+    .schematic-canvas div[data-wire="social"] a {
+      min-width: 120px;
+      flex: 0 0 auto;
+      width: auto !important;
+      max-width: 160px !important;
+    }
+    /* Hide wire overlay on small screens */
+    .schematic-canvas svg[aria-hidden="true"] {
+      display: none !important;
+    }
+  }
+</style>

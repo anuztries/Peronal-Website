@@ -14,52 +14,68 @@ const posts = allPosts
   });
 ---
 
-<BaseLayout>
-  <div class="max-w-2xl mx-auto py-12 px-8 flex flex-col gap-10">
+<BaseLayout title="WRITING | Anuj Khatri">
+  <div class="page-container">
     <!-- Page Header -->
-    <div class="flex flex-col gap-4">
-      <h1 class="font-mono font-bold text-4xl tracking-tight">[ MY WRITING ]</h1>
-      <p class="font-sans text-base text-gray-600 leading-relaxed">
-        I can't quite call it a blog due to no expectation of frequency, but
-        sometimes I write things, and sometimes I do a good job. You may find
-        enjoyment in one of these posts.
-        <br />
-        <span class="text-gray-400">— Anuj</span>
-      </p>
-    </div>
+    <div class="page-header">
+      <div class="title-block">
+        <span class="page-designator">DWG-002</span>
 
-    <!-- Newsletter Signup -->
-    <div class="flex flex-col gap-3">
-      <p class="font-mono text-sm text-gray-500">
-        Sign up to be notified when I write stuff:
-      </p>
-      <div class="flex flex-row gap-2">
-        <input
-          type="email"
-          placeholder="your@email.com"
-          class="font-sans text-sm border border-gray-300 rounded px-3 py-2 flex-1 bg-white focus:outline-none focus:border-gray-500 transition-colors"
-        />
-        <button
-          class="font-mono text-sm border border-gray-300 bg-gray-100 px-4 py-2 rounded hover:bg-gray-200 hover:border-gray-500 transition-colors"
-        >
-          [ SUBMIT ]
-        </button>
+        <h1 class="page-title">MY WRITING</h1>
+
+        <p class="page-subtitle">
+          Occasional essays and notes. No schedule, no promises.
+        </p>
+      </div>
+
+      <div class="specs-block">
+        <div class="spec-item">
+          <span class="spec-label">TOTAL POSTS:</span>
+          <span class="spec-value">{posts.length}</span>
+        </div>
+
+        <div class="spec-item">
+          <span class="spec-label">LATEST REV:</span>
+          <span class="spec-value">
+            {posts[0]?.data?.date
+              ? new Date(posts[0].data.date).toLocaleDateString()
+              : "N/A"}
+          </span>
+        </div>
       </div>
     </div>
 
-    <!-- Divider -->
-    <hr class="border-gray-200" />
+    <!-- Main Content -->
+    <div class="w-full mx-auto px-4 flex flex-col gap-10">
+      <!-- Newsletter Signup -->
+      <div class="flex flex-col gap-3">
+        <p class="font-mono text-sm text-gray-500">
+          Sign up to be notified when I write stuff:
+        </p>
 
-    <!-- Posts List -->
-    <div class="flex flex-col gap-4">
-      {
-        posts.length === 0 && (
+        <div class="flex flex-row gap-2">
+          <input
+            type="email"
+            placeholder="your@email.com"
+            class="font-sans text-sm border border-gray-300 rounded px-3 py-2 flex-1 bg-white focus:outline-none focus:border-gray-500 transition-colors"
+          />
+
+          <button class="font-mono text-sm border border-gray-300 bg-gray-100 px-4 py-2 rounded hover:bg-gray-200 hover:border-gray-500 transition-colors">
+            [ SUBMIT ]
+          </button>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-gray-200" />
+
+      <!-- Posts Grid: Two Columns -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+        {posts.length === 0 && (
           <p class="font-mono text-sm text-gray-400">[ no posts yet ]</p>
-        )
-      }
+        )}
 
-      {
-        posts.map(function (post) {
+        {posts.map(function (post) {
           return (
             <BlogCard
               title={post.data.title}
@@ -68,16 +84,104 @@ const posts = allPosts
               url={"/writing/" + post.id}
             />
           );
-        })
-      }
-    </div>
+        })}
+      </div>
 
-    <!-- Back link -->
-    <a
-      href="/"
-      class="font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
-    >
-      [ ← BACK TO HOMEPAGE ]
-    </a>
+      <!-- Back Link -->
+      <a
+        href="/"
+        class="font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
+      >
+        [ ← BACK TO HOMEPAGE ]
+      </a>
+    </div>
   </div>
 </BaseLayout>
+
+<style>
+  .page-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 72px 20px 40px;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 60px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid var(--border-color);
+  }
+
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-designator {
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    color: var(--text-secondary);
+    letter-spacing: 0.15em;
+  }
+
+  .page-title {
+    font-family: var(--drawing-font);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.05em;
+  }
+
+  .page-subtitle {
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+    max-width: 500px;
+    line-height: 1.6;
+  }
+
+  .specs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px;
+    background: rgba(125, 125, 125, 0.03);
+    border: 1px solid var(--border-color);
+  }
+
+  .spec-item {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .spec-label {
+    font-family: var(--drawing-font);
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+  }
+
+  .spec-value {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .page-title {
+      font-size: 24px;
+    }
+  }
+</style>

@@ -1,0 +1,57 @@
+---
+// DataSheetTable.astro — vertical "Student Characteristics" datasheet (left rail)
+// Extra rows sourced from the site's engineering-focus / resume skill list.
+const rows: Array<[string, string, string, boolean?]> = [
+  ["IDENTIFIER", "ID", "ANUJ KHATRI", true],
+  ["ORIGIN", "GPS", "NEPAL"],
+  ["LOCATION", "LOC", "CHENGDU, CN"],
+  ["INSTITUTION", "INST", "UESTC"],
+  ["PROGRAM", "DEG", "B.ENG EIE"],
+  ["FOCUS", "HW", "PCB · EMBEDDED"],
+  ["CORES", "MCU", "ESP32 · STM32"],
+  ["LOGIC", "HDL", "VERILOG · VHDL"],
+  ["COFFEE", "mL", "≥ 2 CUPS/DAY"],
+  ["SLEEP", "HR", "< 6 HRS"],
+  ["DEBUGGING", "STATE", "INFINITE_LOOP"],
+  ["STATUS", "BOOL", "ACTIVE", true],
+];
+---
+<div
+  class="w-full mx-auto font-mono text-[10px] select-none"
+  style="border: 1px solid var(--sheet-line); background-color: transparent;"
+>
+  <!-- Header -->
+  <div
+    class="px-2.5 py-2"
+    style="border-bottom: 1px solid var(--sheet-line);"
+  >
+    <span class="font-bold tracking-[0.12em] uppercase text-[11px] block" style="color: var(--sheet-line);">
+      STUDENT CHARACTERISTICS
+    </span>
+    <span class="text-[8px] tracking-[0.08em]" style="color: var(--sheet-muted);">
+      DOC: UESTC-EIE-26 · REV 1.0
+    </span>
+  </div>
+
+  <!-- Vertical rows -->
+  <table class="w-full text-left border-collapse">
+    <tbody>
+      {rows.map(([key, unit, value, accent], i) => (
+        <tr style={i < rows.length - 1 ? "border-bottom: 1px solid var(--border-color);" : ""}>
+          <td class="px-2.5 py-1 font-bold" style="border-right: 1px solid var(--border-color); width: 38%; color: var(--sheet-line);">{key}</td>
+          <td class="px-2 py-1" style="border-right: 1px solid var(--border-color); width: 16%; color: var(--sheet-muted); font-size: 8px;">{unit}</td>
+          <td class="px-2.5 py-1 font-bold" style={`width: 46%; color: ${accent ? "var(--schematic-blue)" : "var(--sheet-line)"};${accent ? " text-decoration: underline; text-underline-offset: 3px;" : ""}`}>{value}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <!-- Footnote -->
+  <div
+    class="px-2.5 py-1 text-[8px]"
+    style="border-top: 1px solid var(--sheet-line); color: var(--sheet-muted);"
+  >
+    <span>* Subject to change without notice.</span><br />
+    <span>TEMP: 37&deg;C (NOMINAL)</span>
+  </div>
+</div>

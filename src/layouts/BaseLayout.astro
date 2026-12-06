@@ -5,7 +5,8 @@ import Footer from "../components/Footer.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Navigation from "../components/Navigation.astro";
 
-const { title = "Anuj Khatri | Hardware Engineer", showNav = true } = Astro.props;
+const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
+  Astro.props;
 ---
 
 <!doctype html>
@@ -16,12 +17,26 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true } = Astro.prop
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="description" content="Computer/Electronics Hardware Engineer portfolio - PCB design, embedded systems, FPGA development" />
+    <meta
+      name="description"
+      content="Computer/Electronics Hardware Engineer portfolio - PCB design, embedded systems, FPGA development"
+    />
     <title>{title}</title>
+    <script is:inline>
+      // Restore saved theme before first paint (no flash of wrong theme).
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
-    <ThemeToggle client:load />
-    {showNav && <Navigation />}
+    {showThemeToggle && <ThemeToggle />}
+    <!-- {showNav && <Navigation />} -->
     <Crosshair client:load />
     <slot />
     <Footer />
@@ -32,6 +47,5 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true } = Astro.prop
   body {
     margin: 0;
     width: 100%;
-    padding-top: 48px; /* Account for fixed nav bar height */
   }
 </style>

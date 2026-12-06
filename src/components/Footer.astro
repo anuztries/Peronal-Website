@@ -2,93 +2,82 @@
 import TitleBlockFooter from "./TitleBlockFooter.astro";
 
 const year = new Date().getFullYear();
+
+const socials = [
+  { href: "https://github.com/yourusername", label: "GITHUB" },
+  { href: "https://linkedin.com/in/yourprofile", label: "LINKEDIN" },
+  { href: "https://instagram.com/in/yourprofile", label: "INSTAGRAM" },
+  { href: "mailto:you@email.com", label: "EMAIL" },
+];
 ---
 
-<footer class="relative px-8 md:px-20 py-3">
-  <!-- Title block now sits full-width on its own row -->
+<footer class="footer">
   <TitleBlockFooter />
 
-  <!-- Footer content in table layout -->
-  <div class="footer-table-container mt-4">
-    <table class="footer-table">
-      <tbody>
-        <tr>
-          <td class="footer-copyright">
-            <span class="copyright-text">© {year} ANUJ KHATRI · ALL DIMENSIONS IN PIXELS UNLESS OTHERWISE NOTED</span>
-          </td>
-          <td class="footer-social">
-            <div
-              class="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wide justify-end"
-            >
-              <a
-                href="https://github.com/yourusername"
-                class="text-gray-600 hover:text-red-700 transition-colors">[GITHUB]</a
-              >
-              <a
-                href="https://linkedin.com/in/yourprofile"
-                class="text-gray-600 hover:text-red-700 transition-colors">[LINKEDIN]</a
-              >
-              <a
-                href="https://instagram.com/yourprofile"
-                class="text-gray-600 hover:text-red-700 transition-colors"
-                >[INSTAGRAM]</a
-              >
-              <a
-                href="mailto:you@email.com"
-                class="text-gray-600 hover:text-red-700 transition-colors">[EMAIL]</a
-              >
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="footer-meta">
+    <span class="copyright-text"
+      >© {year} ANUJ KHATRI · ALL DIMENSIONS IN PIXELS UNLESS OTHERWISE
+      NOTED</span
+    >
+    <div class="footer-social">
+      {
+        socials.map((s) => (
+          <a href={s.href} class="footer-social-link">[{s.label}]</a>
+        ))
+      }
+    </div>
   </div>
 </footer>
 
 <style>
-  .footer-table-container {
-    width: 100%;
+  .footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 28px;
   }
-  
-  .footer-table {
-    width: 100%;
-    border-collapse: collapse;
+
+  .footer-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 14px;
   }
-  
-  .footer-table td {
-    padding: 8px 0;
-    vertical-align: middle;
-  }
-  
-  .footer-copyright {
-    text-align: left;
-  }
-  
+
   .copyright-text {
     font-family: var(--drawing-font);
     font-size: 10px;
-    color: #9ca3af;
+    color: var(--text-secondary);
     letter-spacing: 0.05em;
   }
-  
+
   .footer-social {
-    text-align: right;
+    display: flex;
+    gap: 18px;
   }
-  
-  @media (max-width: 768px) {
-    .footer-table tbody tr {
-      display: flex;
+
+  .footer-social-link {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 0;
+    border: none;
+    letter-spacing: 0.05em;
+    transition: color 0.15s ease;
+  }
+
+  .footer-social-link:hover {
+    color: var(--drawing-red);
+    background: none;
+  }
+
+  @media (max-width: 640px) {
+    .footer-meta {
       flex-direction: column;
-      gap: 12px;
-    }
-    
-    .footer-copyright,
-    .footer-social {
-      text-align: center;
-    }
-    
-    .footer-social div {
-      justify-content: center !important;
+      align-items: flex-start;
+      gap: 10px;
     }
   }
 </style>

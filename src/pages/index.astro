@@ -1,394 +1,393 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import SchematicPhoto from "../components/SchematicPhoto.astro";
-import ProjectCard from "../components/ProjectCard.astro";
-import BlogCard from "../components/BlogCard.astro";
+import FeaturedProjects from "../components/FeaturedProjects.astro";
+import RecentBlogs from "../components/RecentBlogs.astro";
 import { getCollection } from "astro:content";
+import Schematic from "../components/Schematic.astro";
+import HeroHologram from "../components/HeroHologram.astro";
 
 const allProjects = await getCollection("projects");
 const allPosts = await getCollection("blog");
 
 const publishedProjects = allProjects
-  .filter((post) => !post.data.draft)
+  .filter((p) => !p.data.draft)
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 3);
 
 const publishedPosts = allPosts
-  .filter((post) => !post.data.draft)
+  .filter((p) => !p.data.draft)
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 4);
+
+const socials = [
+  { label: "GITHUB",    href: "https://github.com/anujkhatri",      side: "r" as const },
+  { label: "LINKEDIN",  href: "https://linkedin.com/in/anujkhatri",  side: "r" as const },
+  { label: "EMAIL",     href: "mailto:anuj@example.com",             side: "r" as const },
+  { label: "INSTAGRAM", href: "https://instagram.com/anujkhatri",    side: "r" as const },
+];
+
+const navs = [
+  { label: "PROJECTS", href: "/projects" },
+  { label: "WRITING",  href: "/writing" },
+  { label: "CONTACT",  href: "/contact" },
+  { label: "RESUME",   href: "/resume.pdf" },
+];
 ---
 
 <BaseLayout title="ANUJ KHATRI | Hardware Engineer">
-  <!-- HERO SECTION with Schematic Border -->
-  <section class="hero-schematic-wrapper">
-    <!-- INNER BORDER ONLY - removed outer red box -->
-    <div class="absolute inset-8 border border-red-600 pointer-events-none"></div>
-    
-    <!-- TOP COORDINATES -->
-    <div class="absolute top-3 left-8 right-8 h-5 flex font-mono text-[11px] text-red-700">
-      {[1, 2, 3, 4].map((n) => (
-        <div class="flex-1 border-r border-red-600 first:border-l flex justify-center">
-          {n}
-        </div>
-      ))}
-    </div>
-    
-    <!-- BOTTOM COORDINATES -->
-    <div class="absolute bottom-3 left-8 right-8 h-5 flex font-mono text-[11px] text-red-700">
-      {[1, 2, 3, 4].map((n) => (
-        <div class="flex-1 border-r border-red-600 first:border-l flex justify-center">
-          {n}
-        </div>
-      ))}
-    </div>
-    
-    <!-- LEFT COORDINATES -->
-    <div class="absolute left-3 top-8 bottom-8 w-5 flex flex-col font-mono text-[11px] text-red-700">
-      {["A", "B", "C", "D"].map((c) => (
-        <div class="flex-1 border-b border-red-600 first:border-t flex items-center justify-center">
-          {c}
-        </div>
-      ))}
-    </div>
-    
-    <!-- RIGHT COORDINATES -->
-    <div class="absolute right-3 top-8 bottom-8 w-5 flex flex-col font-mono text-[11px] text-red-700">
-      {["A", "B", "C", "D"].map((c) => (
-        <div class="flex-1 border-b border-red-600 first:border-t flex items-center justify-center">
-          {c}
-        </div>
-      ))}
-    </div>
-    
-    <!-- Hero Content -->
-    <div class="relative z-10 px-20 py-20">
-      <section class="hero-grid">
-        <!-- LEFT -->
-        <div class="flex flex-col gap-6 max-w-xl">
-          <!-- Terminal/Coding Box with Glassmorphism -->
-          <div class="terminal-box">
-            <div class="terminal-header">
-              <div class="terminal-buttons">
-                <span class="terminal-btn close"></span>
-                <span class="terminal-btn minimize"></span>
-                <span class="terminal-btn maximize"></span>
-              </div>
-              <span class="terminal-title">bash — anuj@portfolio</span>
-            </div>
-            <div class="terminal-body">
-              <p class="terminal-line"><span class="prompt">$</span> init_system(HARDWARE_ENGINEER);</p>
-              <p class="terminal-line"><span class="prompt">$</span> load_module(EMBEDDED_SYSTEMS);</p>
-              <p class="terminal-line"><span class="prompt">$</span> compile_skills(PCB_DESIGN + FPGA + FIRMWARE);</p>
-              <p class="terminal-line"><span class="prompt">$</span> status: READY_FOR_CHALLENGES;</p>
-              <p class="terminal-line"><span class="prompt">$</span> <span class="cursor">_</span></p>
-            </div>
-          </div>
 
-          <div class="space-y-4">
-            <p class="font-mono text-sm connect-label">// CONNECT_TO_NODE:</p>
+  <!-- ===================== HERO: HOLOGRAPHIC WORKBENCH ===================== -->
+  <Schematic>
+    <div class="ar-lab">
 
-            <div
-              class="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wide"
-            >
-              <a
-                href="https://github.com/yourusername"
-                class="hover:text-blue-700 transition-colors"
-                style="color: var(--schematic-blue);"
-                >[GITHUB]</a
-              >
-              <a
-                href="https://linkedin.com/in/yourprofile"
-                class="hover:text-blue-700 transition-colors"
-                style="color: var(--schematic-blue);"
-                >[LINKEDIN]</a
-              >
-              <a
-                href="https://instagram.com/yourprofile"
-                class="hover:text-blue-700 transition-colors"
-                style="color: var(--schematic-blue);"
-                >[INSTAGRAM]</a
-              >
-              <a
-                href="/resume.pdf"
-                class="crosshair-mask hover:text-blue-700 transition-colors"
-                style="color: var(--schematic-blue);"
-                >[RESUME.PDF]</a
-              >
-            </div>
-          </div>
-        </div>
+      {/*
+        ============================================================
+        PROJECTION BEAMS — SVG lines from hologram center to overlays
+        ============================================================
+      */}
+      <svg class="ar-beams" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Top: name -->
+        <line x1="50" y1="50" x2="50" y2="12" class="beam" style="--d:0s" />
+        <!-- Left: nav panels -->
+        <line x1="50" y1="50" x2="12" y2="28" class="beam" style="--d:-0.3s" />
+        <line x1="50" y1="50" x2="12" y2="42" class="beam" style="--d:-0.6s" />
+        <line x1="50" y1="50" x2="12" y2="56" class="beam" style="--d:-0.9s" />
+        <line x1="50" y1="50" x2="12" y2="70" class="beam" style="--d:-1.2s" />
+        <!-- Right: social panels -->
+        <line x1="50" y1="50" x2="88" y2="28" class="beam" style="--d:-0.2s" />
+        <line x1="50" y1="50" x2="88" y2="42" class="beam" style="--d:-0.5s" />
+        <line x1="50" y1="50" x2="88" y2="56" class="beam" style="--d:-0.8s" />
+        <line x1="50" y1="50" x2="88" y2="70" class="beam" style="--d:-1.1s" />
+        <!-- Bottom: status -->
+        <line x1="50" y1="50" x2="50" y2="88" class="beam" style="--d:-0.4s" />
+      </svg>
 
-        <!-- RIGHT -->
-        <div>
-          <SchematicPhoto
-            src="/profilepic.jpg"
-            alt="Anuj Khatri"
-            designator="U1"
-            category="HUMAN"
-            name="ANUJ KHATRI"
-            status="ACTIVE"
-            specialty="COMPUTER ENGINEERING"
-            revision="2.0"
-          />
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <!-- PROJECTS SECTION (no schematic border) -->
-  <section class="section-container projects-section-centered">
-    <div class="section-header">
-      <div class="section-title-block">
-        <span class="section-designator">SEC-01</span>
-        <h2 class="section-title">FEATURED PROJECTS</h2>
+      {/*
+        ============================================================
+        CORE: THE HOLOGRAM — scaled to dominate the workspace
+        ============================================================
+      */}
+      <div class="ar-core">
+        <HeroHologram
+          label="SYS.00 · CORE MATRIX"
+          subtitle="UESTC · ELECTRONIC INFO ENG."
+        />
       </div>
-      <a href="/projects" class="view-all-link">
-        [VIEW ALL PROJECTS]
-      </a>
-    </div>
-    
-    <div class="projects-grid">
-      {
-        publishedProjects.map((project, index) => (
-          <ProjectCard
-            title={project.data.title}
-            description={project.data.description}
-            date={project.data.date}
-            tech={project.data.tech}
-            url={`/projects/${project.id}`}
-            designator={`PRJ-${String(index + 1).padStart(3, '0')}`}
-          />
-        ))
-      }
-    </div>
-  </section>
 
-  <!-- BLOG SECTION (no schematic border) -->
-  <section class="section-container blogs-section-stacked">
-    <div class="section-header">
-      <div class="section-title-block">
-        <span class="section-designator">SEC-02</span>
-        <h2 class="section-title">TECHNICAL DOCUMENTATION</h2>
+      {/*
+        ============================================================
+        TOP: NAME IDENTITY — floating HUD above the hologram
+        ============================================================
+      */}
+      <div class="ar-hud-top">
+        <a href="/" class="ar-name">ANUJ KHATRI</a>
+        <span class="ar-role">HARDWARE ENGINEER</span>
       </div>
-      <a href="/writing" class="view-all-link">
-        [READ ALL DOCUMENTATION]
-      </a>
+
+      {/*
+        ============================================================
+        LEFT: NAVIGATION — projected panels branching left
+        ============================================================
+      */}
+      <nav class="ar-nav ar-left">
+        {
+          navs.map(({ label, href }) => (
+            <a href={href} class="ar-panel">{label}</a>
+          ))
+        }
+      </nav>
+
+      {/*
+        ============================================================
+        RIGHT: SOCIALS + INFO — projected panels branching right
+        ============================================================
+      */}
+      <div class="ar-nav ar-right">
+        {
+          socials.map(({ label, href }) => (
+            <a href={href} class="ar-panel" target="_blank" rel="noopener noreferrer">{label}</a>
+          ))
+        }
+      </div>
+
+      {/*
+        ============================================================
+        BOTTOM: STATUS READOUT — like a scope/telemetry strip
+        ============================================================
+      */}
+      <div class="ar-status">
+        <span class="ar-dot-live"></span>
+        <span>STATUS: ONLINE</span>
+        <span class="ar-sep">|</span>
+        <span>TEMP 37°C</span>
+        <span class="ar-sep">|</span>
+        <span>UESTC · EIE 26'</span>
+        <span class="ar-sep">|</span>
+        <span>NEPAL · CN</span>
+      </div>
+
     </div>
-    
-    <div class="blogs-stacked-grid">
-      {
-        publishedPosts.map((post, index) => (
-          <BlogCard
-            title={post.data.title}
-            description={post.data.description}
-            date={post.data.date}
-            url={`/writing/${post.id}`}
-            docNumber={`DOC-${String(index + 1).padStart(3, '0')}`}
-          />
-        ))
-      }
-    </div>
-  </section>
+  </Schematic>
+
+  <!-- ===================== BELOW THE FOLD ===================== -->
+  <FeaturedProjects publishedProjects={publishedProjects} />
+  <RecentBlogs publishedPosts={publishedPosts} />
+
 </BaseLayout>
 
 <style>
-  .terminal-line {
-    font-family: var(--drawing-font);
-    font-size: 13px;
-    color: #4ade80;
-    margin: 0 0 6px 0;
-    line-height: 1.6;
-  }
-  
-  .terminal-line .prompt {
-    color: #f87171;
-    margin-right: 8px;
-  }
-  
-  .terminal-line .cursor {
-    animation: blink 1s step-end infinite;
-  }
-  
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-  
-  /* Terminal Box with Glassmorphism */
-  .terminal-box {
-    background: rgba(31, 41, 55, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 
-      0 8px 32px rgba(0, 0, 0, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    overflow: hidden;
-    margin-bottom: 16px;
-  }
-  
-  .terminal-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  
-  .terminal-buttons {
-    display: flex;
-    gap: 8px;
-  }
-  
-  .terminal-btn {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-  }
-  
-  .terminal-btn.close {
-    background: #ff5f56;
-  }
-  
-  .terminal-btn.minimize {
-    background: #ffbd2e;
-  }
-  
-  .terminal-btn.maximize {
-    background: #27ca40;
-  }
-  
-  .terminal-title {
-    font-family: var(--drawing-font);
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.6);
-  }
-  
-  .terminal-body {
-    padding: 16px;
-    font-family: 'IBM Plex Mono', monospace;
-  }
-  
-  .connect-label {
-    color: var(--text-secondary);
-  }
-  
-  /* Hero Schematic Wrapper - Only for homepage hero section */
-  .hero-schematic-wrapper {
+  /* ── AR Laboratory Scene ── */
+  .ar-lab {
     position: relative;
-    border: none;
-    margin: 0;
-    background: var(--drawing-paper);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
   }
-  
-  /* Remove extra red line after schematic border */
-  .hero-schematic-wrapper + * {
-    border-top: none !important;
+
+  /* ── Projection Beam SVG ── */
+  .ar-beams {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
   }
-  
-  .section-container {
-    margin-top: 80px;
-    padding-top: 60px;
+  .beam {
+    stroke: color-mix(in srgb, var(--schematic-blue) 22%, transparent);
+    stroke-width: 0.2;
+    stroke-dasharray: 0.5 2.5;
+    vector-effect: non-scaling-stroke;
+    animation: beam-flow 2.4s linear var(--d,0s) infinite;
   }
-  
-  /* Projects section centered */
-  .projects-section-centered {
+
+  /* ── Core hologram — take up most of the workspace ── */
+  .ar-core {
+    position: relative;
+    z-index: 2;
+    width: min(70vw, 62vh);
+    max-width: 700px;
+  }
+
+  /* ── Name HUD top ── */
+  .ar-hud-top {
+    position: absolute;
+    top: 3%;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 2px;
+    text-align: center;
   }
-  
-  .projects-section-centered .section-header {
-    width: 100%;
-    max-width: 1400px;
-  }
-  
-  .projects-section-centered .projects-grid {
-    width: 100%;
-    max-width: 1200px;
-  }
-  
-  /* Blogs section stacked */
-  .blogs-section-stacked .blogs-stacked-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    max-width: 800px;
-    margin: 0 auto;
-    width: 100%;
-  }
-  
-  .blogs-section-stacked .blogs-stacked-grid > * {
-    width: 100%;
-  }
-  
-  .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 40px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border-color);
-  }
-  
-  .section-title-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .section-designator {
-    font-family: var(--drawing-font);
-    font-size: 9px;
-    color: var(--text-secondary);
-    letter-spacing: 0.1em;
-  }
-  
-  .section-title {
-    font-family: var(--drawing-font);
-    font-size: 20px;
+  .ar-name {
+    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-size: clamp(18px, 3.6cqw, 36px);
     font-weight: 700;
-    color: var(--text-primary);
-    margin: 0;
-    letter-spacing: 0.05em;
-  }
-  
-  .view-all-link {
-    font-family: var(--drawing-font);
-    font-size: 10px;
-    color: var(--drawing-red);
+    letter-spacing: 0.12em;
+    color: var(--schematic-blue);
     text-decoration: none;
-    letter-spacing: 0.05em;
-    transition: color 0.2s ease;
+    text-shadow: 0 0 24px color-mix(in srgb, var(--schematic-blue) 50%, transparent),
+                 0 0 48px color-mix(in srgb, var(--schematic-blue) 30%, transparent);
+    transition: text-shadow 0.4s;
   }
-  
-  .view-all-link:hover {
-    color: var(--drawing-red-light);
+  .ar-name:hover {
+    text-shadow: 0 0 36px color-mix(in srgb, var(--schematic-blue) 70%, transparent),
+                 0 0 72px color-mix(in srgb, var(--schematic-blue) 45%, transparent);
   }
-  
-  .projects-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 24px;
+  .ar-role {
+    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-size: clamp(9px, 1.6cqw, 14px);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: color-mix(in srgb, var(--schematic-blue) 55%, transparent);
   }
-  
-  @media (max-width: 768px) {
-    .hero-grid {
-      grid-template-columns: 1fr !important;
-      gap: 3rem !important;
+
+  /* ── Navigation / Social panels (left + right) ── */
+  .ar-nav {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1.2vh, 14px);
+  }
+  .ar-left  { left:  3%; top: 50%; translate: 0 -50%; }
+  .ar-right { right: 3%; top: 50%; translate: 0 -50%; }
+
+  .ar-panel {
+    display: block;
+    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-size: clamp(9px, 1.45cqw, 13px);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 0.45em 1em;
+    color: var(--schematic-blue);
+    background: color-mix(in srgb, var(--schematic-blue) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--schematic-blue) 28%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--schematic-blue) 12%, transparent),
+                inset 0 0 8px color-mix(in srgb, var(--schematic-blue) 4%, transparent);
+    transform: perspective(600px) rotateY(-6deg);
+    transition: all 0.3s ease;
+    position: relative;
+  }
+  .ar-right .ar-panel {
+    transform: perspective(600px) rotateY(6deg);
+  }
+  .ar-panel::before {
+    content: "";
+    position: absolute;
+    left: var(--beam-side, auto);
+    right: var(--beam-side-r, auto);
+    top: 50%;
+    translate: 0 -50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--drawing-red);
+    box-shadow: 0 0 6px var(--drawing-red);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .ar-left  .ar-panel { --beam-side: -12px; }
+  .ar-right .ar-panel { --beam-side-r: -12px; }
+
+  .ar-panel:hover {
+    background: color-mix(in srgb, var(--schematic-blue) 14%, transparent);
+    border-color: var(--schematic-blue-light);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--schematic-blue) 30%, transparent),
+                inset 0 0 14px color-mix(in srgb, var(--schematic-blue) 8%, transparent);
+    transform: perspective(600px) rotateY(0deg);
+    color: var(--schematic-blue-light);
+  }
+  .ar-panel:hover::before {
+    opacity: 1;
+  }
+
+  /* ── Bottom status strip ── */
+  .ar-status {
+    position: absolute;
+    bottom: 3%;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1.5cqw, 14px);
+    font-family: var(--drawing-font), ui-monospace, monospace;
+    font-size: clamp(7px, 1.2cqw, 11px);
+    letter-spacing: 0.1em;
+    color: color-mix(in srgb, var(--sheet-muted) 100%, var(--schematic-blue) 30%);
+    padding: 0.35em 1.2em;
+    background: color-mix(in srgb, var(--schematic-blue) 4%, transparent);
+    border: 1px solid color-mix(in srgb, var(--schematic-blue) 18%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--schematic-blue) 8%, transparent);
+  }
+  .ar-status .ar-sep {
+    color: color-mix(in srgb, var(--schematic-blue) 20%, transparent);
+  }
+  .ar-dot-live {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--drawing-red);
+    box-shadow: 0 0 8px var(--drawing-red), 0 0 16px var(--drawing-red);
+    animation: dot-pulse 2s ease-in-out infinite;
+  }
+
+  /* ── Keyframes ── */
+  @keyframes beam-flow {
+    0%   { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -3; }
+  }
+  @keyframes dot-pulse {
+    0%, 100% { box-shadow: 0 0 6px var(--drawing-red), 0 0 12px var(--drawing-red); }
+    50%      { box-shadow: 0 0 14px var(--drawing-red), 0 0 28px var(--drawing-red); }
+  }
+
+  /* ── Entrance animation ── */
+  @keyframes ar-reveal {
+    from { opacity: 0; filter: blur(4px); }
+    to   { opacity: 1; filter: blur(0); }
+  }
+  .ar-hud-top { animation: ar-reveal 0.9s ease-out 0.2s both; }
+  .ar-left    { animation: ar-reveal 0.8s ease-out 0.4s both; }
+  .ar-right   { animation: ar-reveal 0.8s ease-out 0.5s both; }
+  .ar-status  { animation: ar-reveal 0.8s ease-out 0.6s both; }
+
+  /* ── Reduced motion ── */
+  @media (prefers-reduced-motion: reduce) {
+    .beam { animation: none !important; }
+    .ar-dot-live { animation: none !important; }
+    .ar-hud-top, .ar-left, .ar-right, .ar-status {
+      animation: none !important;
+      opacity: 1 !important;
     }
-    
-    .section-header {
+  }
+
+  /* ── Pause beams when scrolled off-screen ── */
+  @media not (prefers-reduced-motion: reduce) {
+    .ar-beams { animation-play-state: running; }
+    @supports (animation-timeline: view()) {
+      .ar-beams {
+        animation: none; /* handled by each line */
+      }
+    }
+  }
+
+  /* ── Mobile: vertical stack, smaller hologram ── */
+  @media (max-width: 880px) {
+    .ar-lab {
       flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
+      gap: 1rem;
+      padding: 50px 16px 20px;
+      overflow: visible;
     }
-    
-    .projects-grid {
-      grid-template-columns: 1fr;
+    .ar-core {
+      width: min(88vw, 50vh);
+      max-width: 400px;
+      flex-shrink: 0;
+      order: 0;
+    }
+    .ar-beams { display: none; }
+    .ar-hud-top {
+      position: relative;
+      inset: auto;
+      translate: none;
+      order: -1;
+    }
+    .ar-nav {
+      position: relative;
+      inset: auto;
+      translate: none;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .ar-left  { order: 1; }
+    .ar-right { order: 2; }
+    .ar-panel {
+      transform: none !important;
+      font-size: 11px;
+      padding: 0.35em 0.8em;
+    }
+    .ar-panel::before { display: none; }
+    .ar-status {
+      position: relative;
+      inset: auto;
+      translate: none;
+      order: 3;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 9px;
     }
   }
 </style>
