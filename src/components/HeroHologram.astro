@@ -150,6 +150,12 @@ const passives = [
   { x: 308, y: 96, d: "R3", r: 0 },
   { x: 92, y: 304, d: "C2", r: 0 },
 ];
+// Extra board furniture so the PCB reads as a real board, kept to the edges
+// so the chip keeps its breathing room.
+const header = [0, 1, 2, 3, 4, 5].map((i) => 158 + i * 17); // J1, 1×6 at 2.54 mm
+const stitch = Array.from({ length: 14 }, (_, i) => 60 + i * 21.5); // via stitching
+const cellRows = Array.from({ length: 10 }, (_, i) => 188.5 + i * 2.6);
+const sramCols = Array.from({ length: 13 }, (_, i) => 213.5 + i * 2);
 const holes = [
   [52, 52],
   [348, 52],
@@ -204,6 +210,31 @@ const holes = [
                   <text x="0" y="-10" class="ref">{p.d}</text>
                 </g>
               ))}
+              <!-- J1: programming header on the left edge -->
+              <g>
+                {header.map((y, i) => (
+                  i === 0
+                    ? <rect x="40" y={y - 5} width="10" height="10" class="ln thin" />
+                    : <circle cx="45" cy={y} r="5" class="ln thin" />
+                ))}
+                {header.map((y) => <circle cx="45" cy={y} r="2" class="ln thin" />)}
+                <text x="45" y={header[0] - 10} class="ref">J1</text>
+              </g>
+              <!-- D1 + R1/R2 on the right edge -->
+              <g>
+                <rect x="345" y="150" width="8" height="18" class="ln thin" />
+                <rect x="345" y="232" width="8" height="18" class="ln thin" />
+                <path d="M343 192 h12 l-6 9 Z M343 201 h12" class="ln thin" />
+                <text x="362" y="162" class="ref">R1</text>
+                <text x="362" y="200" class="ref">D1</text>
+                <text x="362" y="244" class="ref">R2</text>
+              </g>
+              <!-- via stitching along the top and bottom edges -->
+              {stitch.map((x) => <circle cx={x} cy="40" r="1.6" class="via" />)}
+              {stitch.map((x) => <circle cx={x} cy="360" r="1.6" class="via" />)}
+              <!-- silkscreen: board name and revision -->
+              <text x="200" y="352" class="ref silk">EIE-01 · REV C</text>
+              <text x="126" y="118" class="ref">U1</text>
               <!-- crystal -->
               <g transform="translate(308 304)">
                 <rect x="-16" y="-7" width="32" height="14" rx="7" class="ln thin" />
@@ -286,13 +317,16 @@ const holes = [
           </div>
 
           <!-- Exploded-view guide lines (package lid → die) -->
+          <!-- Assembly lines stay anchored on the package and stretch as the parts separate -->
           {[37.5, 62.5].flatMap((x) => [37.5, 62.5].map((y) => (
             <span class="explode explode--die" style={`left:${x}%;top:${y}%`}></span>
           )))}
           {[32.5, 67.5].flatMap((x) => [32.5, 67.5].map((y) => (
             <span class="explode explode--lid" style={`left:${x}%;top:${y}%`}></span>
           )))}
-
+          <!-- Scroll-explode wrappers: --e (0…1, from the hero's scroll timeline)
+               pushes each part further up its assembly axis -->
+          <div class="xp" style="--xz:4cqw">
           <!-- Silicon die, lifted out: the sheet's one red part -->
           <div class="box die" style="--i:3">
             <i class="face side n"></i>
@@ -318,12 +352,20 @@ const holes = [
                     {padXs.map((x) => <rect x={x - 2} y="152" width="4" height="4" class="die-pad" />)}
                   </g>
                 ))}
+                <!-- core: rows of standard cells -->
                 <rect x="176" y="186" width="48" height="28" class="die-ln"></rect>
-                <path d="M176 200 H224 M200 186 V214" class="die-ln faint"></path>
+                {cellRows.map((y) => <line x1="178" y1={y} x2="222" y2={y} class="die-ln faint" />)}
+                <!-- SRAM array: fine bit lines -->
+                {sramCols.map((x) => <line x1={x} y1="161" x2={x} y2="174" class="die-ln faint" />)}
+                <!-- bond-pad ring -->
+                <rect x="153.5" y="153.5" width="93" height="93" class="die-ln faint"></rect>
               </svg>
             </div>
             {corners.map((c) => <span class="anchor corner" data-part="die" style={`left:${c.split(" ")[0]};top:${c.split(" ")[1]};transform:translateZ(var(--h))`} />)}
           </div>
+
+          </div>
+          <div class="xp" style="--xz:9cqw">
 
           <!-- Lid / heat spreader, lifted highest: carries the marking -->
           <div class="box lid" style="--i:4">
@@ -340,6 +382,7 @@ const holes = [
               </svg>
             </div>
             {corners.map((c) => <span class="anchor corner" data-part="lid" style={`left:${c.split(" ")[0]};top:${c.split(" ")[1]};transform:translateZ(var(--h))`} />)}
+          </div>
           </div>
         </div>
       </div>
@@ -522,7 +565,8 @@ const holes = [
     height: 0;
     transform-style: preserve-3d;
     /* three-quarter view so two package walls face you; --mx/--my from JS */
-    transform: rotateX(calc(58deg - var(--my, 0) * 4deg)) rotateZ(calc(-22deg - var(--mx, 0) * 6deg));
+    transform: rotateX(calc(58deg - var(--my, 0) * 4deg - var(--e, 0) * 4deg))
+      rotateZ(calc(-22deg - var(--mx, 0) * 6deg + var(--spin, 0deg)));
   }
   .board {
     position: absolute;
@@ -574,6 +618,7 @@ const holes = [
   .center {
     stroke-dasharray: 10 3 2 3; /* centre line: long dash, short dash */
   }
+  .ref.silk { font-size: 7px; letter-spacing: 1.2px; }
   .ref {
     font-family: var(--bp-mono);
     font-size: 8px;
@@ -666,6 +711,13 @@ const holes = [
   /* =================================================================
      Boxes: package + die built from five faces each
      ================================================================= */
+  .xp {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--e, 0) * var(--xz)));
+    pointer-events: none;
+  }
   .box {
     --h: 2.4cqw; /* wall height */
     --lift: 1.8cqw; /* bottom of the box above the board */
@@ -790,7 +842,7 @@ const holes = [
   /* Exploded-view guide lines */
   .explode {
     --from: calc(1.8cqw + 2.4cqw); /* package top */
-    --to: 13cqw; /* die underside */
+    --to: calc(13cqw + var(--e, 0) * 4cqw); /* die underside */
     position: absolute;
     width: 1px;
     height: calc(var(--to) - var(--from));
@@ -802,7 +854,7 @@ const holes = [
   }
 
   .explode--lid {
-    --to: 38cqw;
+    --to: calc(38cqw + var(--e, 0) * 9cqw);
     background: repeating-linear-gradient(to bottom, var(--bp-ink-3) 0 6px, transparent 6px 9px);
   }
 
@@ -1085,6 +1137,11 @@ const holes = [
     };
     requestAnimationFrame(follow);
     new ResizeObserver(draw).observe(el);
+    // The hero's scroll timeline moves the parts; redraw once per frame.
+    let pending = 0;
+    document.addEventListener("holo:redraw", () => {
+      if (!pending) pending = requestAnimationFrame(() => ((pending = 0), draw()));
+    });
     document.fonts?.ready.then(draw);
 
     // Hover / focus → light up the matching route + leader.

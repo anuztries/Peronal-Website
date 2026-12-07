@@ -98,9 +98,12 @@ repo's `scripts/blueprint-portrait.py` for a working pipeline.
 ## 6. Scroll reveals
 
 For a "second sheet" reveal: a tall section (about 240vh) with a sticky
-100vh child. Map scroll progress to CSS custom properties (`--t` for the
-transition, `--d` for dimension plotting) with a lerped value in one
-`requestAnimationFrame` loop, and let CSS do the rest with `calc()`.
+100vh child. Drive one scroll-scrubbed timeline (anime.js `createTimeline` with
+`autoplay: onScroll({ target, enter, leave, sync: 0.5 })`, about 22 KB gzipped)
+that tweens a plain state object and writes CSS custom properties
+(`--e` explode, `--t` transition, `--d` dimension plotting); CSS does the rest
+with `calc()`. Skip three.js for line-drawing styles: ~130 KB gzipped plus
+WebGL for a look CSS 3D already gives.
 Respect `prefers-reduced-motion` by dropping the pin and showing the final
 state statically. On phones, drop pinning and reveal by viewport position.
 

@@ -77,9 +77,10 @@ const rows = ["A", "B", "C", "D"];
             </span>
           </h1>
           <p class="bp-role">Electronic Information Engineering student</p>
+          <p class="bp-intro">Exploring where electronics, computing and software meet.</p>
           <dl class="bp-meta">
             <div><dt>Drawing</dt><dd>Orthographic blueprint</dd></div>
-            <div><dt>Scale</dt><dd>10 : 1</dd></div>
+            <div><dt>Scale</dt><dd>NTS</dd></div>
             <div><dt>Units</dt><dd>mm</dd></div>
           </dl>
         </header>
@@ -123,20 +124,19 @@ const rows = ["A", "B", "C", "D"];
         <aside class="bp-notes">
           <table class="bp-parts">
             <caption>Parts list</caption>
-            <thead><tr><th>Item</th><th>Part</th><th>Qty</th></tr></thead>
+            <thead><tr><th>Item</th><th>Part</th></tr></thead>
             <tbody>
-              <tr><td>1</td><td>Lid, marked EIE</td><td>1</td></tr>
-              <tr class="red"><td>2</td><td>Silicon die</td><td>1</td></tr>
-              <tr><td>3</td><td>Lead frame, 32 leads</td><td>1</td></tr>
-              <tr><td>4</td><td>PCB, 34 × 34 mm</td><td>1</td></tr>
+              <tr><td>1</td><td>Lid, marked EIE</td></tr>
+              <tr class="red"><td>2</td><td>Silicon die</td></tr>
+              <tr><td>3</td><td>Lead frame, 32 leads</td></tr>
+              <tr><td>4</td><td>PCB, 34 × 34 mm</td></tr>
             </tbody>
           </table>
           <h2>Notes</h2>
           <ol>
             <li>Studying Electronic Information Engineering at UESTC, Chengdu.</li>
             <li>Originally from Nepal.</li>
-            <li>Exploring where electronics, computing and software meet.</li>
-            <li>Hover a pin to probe its signal. Scroll for sheet 2.</li>
+            <li>Every pin is a link. Hover one to probe its signal below.</li>
           </ol>
         </aside>
 
@@ -150,6 +150,10 @@ const rows = ["A", "B", "C", "D"];
             <span class="bp-status__sep" aria-hidden="true"></span>
             <span>EIE, UESTC</span>
           </div>
+          <button class="bp-next" type="button" data-next>
+            <span class="s1">Continued on sheet 2</span><span class="s2">Back to sheet 1</span>
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" /></svg>
+          </button>
         </div>
 
         <!-- ============ Orthographic sub-views ============ -->
@@ -243,53 +247,89 @@ const rows = ["A", "B", "C", "D"];
 </section>
 
 <script>
-  /* ---------------- Scroll: sheet 1 → sheet 2 ----------------
-   * Desktop: the section is pinned (position: sticky) for its extra height;
-   * scroll progress p (0…1) is smoothed and turned into
-   *   --t  the sheet-2 transition (chip slides aside, portrait slides in)
-   *   --d  dimension lines and callouts plotting on the portrait
-   * Mobile: no pinning; the portrait reveals as it scrolls into view.
-   * Reduced motion: no pinning or parallax; CSS shows the final state.
+  /* ---------------- Scroll choreography (anime.js) ----------------
+   * Desktop: the section is pinned (position: sticky) for its extra height.
+   * One anime.js timeline is scrubbed by scroll (onScroll + sync smoothing)
+   * and writes four CSS variables on the section:
+   *   --e     0→1  the chip assembly explodes further along its axis
+   *   --spin       …and turns, so you see the stack from a new angle
+   *   --t     0→1  sheet 2: the chip slides aside, the portrait slides in
+   *   --d     0→1  the portrait plots in, then its dimensions and callouts
+   * CSS does all the drawing with calc(); the chip redraws its leader lines
+   * on "holo:redraw". Phones: no pinning, the portrait reveals as it scrolls
+   * into view. Reduced motion: no timeline at all; CSS shows the end state.
    */
+  import { createTimeline, onScroll } from "animejs";
+
   const sec = document.querySelector<HTMLElement>("[data-bp]");
   if (sec) {
     const desktop = matchMedia("(min-width: 881px)");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const portrait = sec.querySelector<HTMLElement>(".bp-portrait")!;
-    const clamp = (v: number) => Math.min(1, Math.max(0, v));
-    const smooth = (v: number) => v * v * (3 - 2 * v);
-    let target = 0,
-      cur = 0,
-      raf = 0;
+    const state = { e: 0, spin: 0, t: 0, d: 0 };
+    const write = () => {
+      sec.style.setProperty("--e", state.e.toFixed(4));
+      sec.style.setProperty("--spin", `${state.spin.toFixed(3)}deg`);
+      sec.style.setProperty("--t", state.t.toFixed(4));
+      sec.style.setProperty("--d", state.d.toFixed(4));
+      sec.classList.toggle("is-s2", state.t > 0.5);
+      document.dispatchEvent(new Event("holo:redraw"));
+    };
+    let tl: ReturnType<typeof createTimeline> | null = null;
 
-    const measure = () => {
+    const build = () => {
+      tl?.revert();
+      tl = null;
+      Object.assign(state, { e: 0, spin: 0, t: 0, d: 0 });
       if (reduce.matches) return;
       if (desktop.matches) {
-        const r = sec.getBoundingClientRect();
-        const total = sec.offsetHeight - innerHeight;
-        target = total > 0 ? clamp(-r.top / total) : 0;
+        tl = createTimeline({
+          defaults: { ease: "inOutSine" },
+          onUpdate: write,
+          autoplay: onScroll({
+            target: sec,
+            enter: { container: "top", target: "top" },
+            leave: { container: "bottom", target: "bottom" },
+            sync: 0.5, // eased catch-up, so wheel steps glide
+          }),
+        })
+          // 1. inspect the assembly: parts separate and the stack turns
+          .add(state, { e: 1, spin: -12, duration: 340 }, 0)
+          // 2. turn to sheet 2
+          .add(state, { t: 1, duration: 420, ease: "inOutQuad" }, 300)
+          // 3. the drawing of the designer plots in
+          .add(state, { d: 1, duration: 360, ease: "linear" }, 520)
+          .add(state, { e: 1, duration: 120 }, 880); // hold at the end
       } else {
-        const r = portrait.getBoundingClientRect();
-        target = clamp((innerHeight - r.top) / (innerHeight * 0.85));
+        tl = createTimeline({
+          defaults: { ease: "linear" },
+          onUpdate: write,
+          autoplay: onScroll({
+            target: portrait,
+            enter: { container: "bottom", target: "top" },
+            leave: { container: "center", target: "center" },
+            sync: 0.5,
+          }),
+        })
+          .add(state, { t: 1, duration: 600, ease: "outQuad" }, 0)
+          .add(state, { d: 1, duration: 750 }, 250);
       }
-      if (!raf) raf = requestAnimationFrame(step);
+      write();
     };
-    const apply = (p: number) => {
-      const t = desktop.matches ? smooth(clamp((p - 0.1) / 0.5)) : smooth(clamp(p / 0.6));
-      const d = desktop.matches ? clamp((p - 0.38) / 0.42) : clamp((p - 0.25) / 0.6);
-      sec.style.setProperty("--t", t.toFixed(4));
-      sec.style.setProperty("--d", d.toFixed(4));
-      sec.classList.toggle("is-s2", t > 0.5);
-    };
-    const step = () => {
-      cur += (target - cur) * 0.14;
-      if (Math.abs(target - cur) < 0.0005) cur = target;
-      apply(cur);
-      raf = cur !== target ? requestAnimationFrame(step) : 0;
-    };
-    addEventListener("scroll", measure, { passive: true });
-    addEventListener("resize", measure);
-    measure();
+    build();
+    desktop.addEventListener("change", build);
+    reduce.addEventListener("change", build);
+
+    // "Continued on sheet 2" / "Back to sheet 1"
+    sec.querySelector("[data-next]")?.addEventListener("click", () => {
+      const top = sec.getBoundingClientRect().top + scrollY;
+      const toEnd = !sec.classList.contains("is-s2");
+      if (!desktop.matches) {
+        portrait.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
+    });
   }
 
   /* ---------------- Live Chengdu clock ---------------- */
@@ -352,13 +392,15 @@ const rows = ["A", "B", "C", "D"];
     --bp-ink-3: rgb(27 74 166 / 0.24);
     --bp-grid: rgb(27 74 166 / 0.06);
     --bp-grid-major: rgb(27 74 166 / 0.13);
-    --bp-red: #d3302a;
+    --bp-red: #c8372d;
     --bp-letter: "IBM Plex Sans Condensed", "Inter", ui-sans-serif, sans-serif;
     --bp-mono: "IBM Plex Mono", ui-monospace, monospace;
     --t: 0;
     --d: 0;
+    --e: 0;
+    --spin: 0deg;
     position: relative;
-    height: 240vh; /* extra height = the scroll distance while pinned */
+    height: 320vh; /* extra height = the scroll distance while pinned */
     color: var(--bp-ink);
     background: var(--bp-paper);
   }
@@ -368,9 +410,9 @@ const rows = ["A", "B", "C", "D"];
     --bp-ink: #eef4ff;
     --bp-ink-2: rgb(238 244 255 / 0.62);
     --bp-ink-3: rgb(238 244 255 / 0.25);
-    --bp-grid: rgb(255 255 255 / 0.055);
-    --bp-grid-major: rgb(255 255 255 / 0.12);
-    --bp-red: #ff5d52;
+    --bp-grid: rgb(255 255 255 / 0.04);
+    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-red: #f2705a;
   }
 
   .sr-only {
@@ -533,9 +575,19 @@ const rows = ["A", "B", "C", "D"];
     background: var(--bp-red);
     animation: caret 1s steps(1) infinite;
   }
+  .bp-intro {
+    margin: 0;
+    padding: 0 16px 14px;
+    max-width: 30ch;
+    font-family: var(--bp-letter);
+    font-size: 15px;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    color: var(--bp-ink);
+  }
   .bp-role {
     margin: 0;
-    padding: 0 16px 12px;
+    padding: 0 16px 8px;
     font-family: var(--bp-letter);
     font-size: 13px;
     font-weight: 500;
@@ -575,15 +627,15 @@ const rows = ["A", "B", "C", "D"];
     grid-area: notes;
     align-self: end;
     margin-bottom: 18px;
-    font-size: 12px;
-    line-height: 1.55;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 13.5px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
     animation: plot 0.7s ease-out 0.5s both;
     opacity: calc(1 - var(--t) * 0.15);
   }
   .bp-notes h2 {
     margin: 0 0 6px;
+    text-transform: uppercase;
     font-family: var(--bp-letter);
     font-size: 12px;
     font-weight: 600;
@@ -603,27 +655,29 @@ const rows = ["A", "B", "C", "D"];
     width: 100%;
     margin: 0 0 18px;
     border-collapse: collapse;
-    font-size: 10.5px;
+    font-size: 9.5px;
+    color: var(--bp-ink-2);
+    opacity: calc(1 - var(--t));
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
   .bp-parts caption {
     text-align: left;
-    font-size: 11px;
+    color: var(--bp-ink);
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.16em;
     padding-bottom: 6px;
   }
   .bp-parts th,
   .bp-parts td {
-    border: 1px solid var(--bp-ink-2);
-    padding: 3px 7px;
+    border: 1px solid var(--bp-ink-3);
+    padding: 2px 6px;
     text-align: left;
     font-weight: 500;
   }
   .bp-parts th { font-size: 9px; color: var(--bp-ink-2); }
-  .bp-parts td:first-child,
-  .bp-parts td:last-child { font-family: var(--bp-mono); width: 1%; text-align: center; }
+  .bp-parts td:first-child { font-family: var(--bp-mono); width: 1%; text-align: center; }
   .bp-parts tr.red td { color: var(--bp-red); }
   .bp-notes li::marker {
     font-family: var(--bp-mono);
@@ -652,6 +706,10 @@ const rows = ["A", "B", "C", "D"];
     will-change: transform;
   }
   .bp-caption {
+    position: relative;
+    z-index: 4; /* a knock-out label: sits over the linework */
+    background: var(--bp-paper);
+    padding-inline: 4px;
     margin: 2px 0 0;
     font-family: var(--bp-letter);
     font-size: 11px;
@@ -663,9 +721,42 @@ const rows = ["A", "B", "C", "D"];
     padding-bottom: 2px;
   }
 
+  .bp-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.5em 0.2em;
+    border: 0;
+    border-bottom: 1px dashed var(--bp-ink-2);
+    background: none;
+    font: 500 11px/1.3 var(--bp-letter);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--bp-ink);
+    cursor: pointer;
+    animation: plot 0.6s ease-out 1.8s both;
+  }
+  .bp-next svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: var(--bp-red);
+    stroke-width: 1.5;
+    animation: nudge 1.6s ease-in-out infinite;
+  }
+  .bp.is-s2 .bp-next svg { rotate: 180deg; }
+  .bp-next:hover,
+  .bp-next:focus-visible { color: var(--bp-red); border-bottom-color: var(--bp-red); }
+  .bp-next:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: 3px; }
+  @keyframes nudge {
+    0%, 100% { translate: 0 -1px; }
+    50% { translate: 0 2px; }
+  }
   .bp-status-row {
     grid-area: status;
     display: flex;
+    align-items: center;
+    gap: 22px;
     justify-content: center;
     padding: 10px 0 12px;
   }
@@ -704,8 +795,8 @@ const rows = ["A", "B", "C", "D"];
   .bp-portrait {
     position: absolute;
     right: clamp(150px, 17%, 210px);
-    top: 47%;
-    height: min(70%, 560px);
+    top: 48%;
+    height: min(84%, 660px);
     aspect-ratio: 760 / 997;
     margin: 0;
     translate: 0 -50%;
@@ -948,10 +1039,13 @@ const rows = ["A", "B", "C", "D"];
 
   /* Short desktop screens: tighter sub-views */
   @media (min-width: 881px) and (max-height: 780px) {
-    .bp-notes li:nth-child(3) { display: none; }
     .bp-status-row { padding: 6px 0 8px; }
+    /* origin is already in the status bar; keep the column from colliding */
+    .bp-notes li:nth-child(2) { display: none; }
+    .bp-parts { margin-bottom: 10px; }
+    .bp-intro { font-size: 14px; padding-bottom: 10px; }
     .bp-view svg { height: 60px; }
-    .bp-portrait { top: 48%; height: 80%; }
+    .bp-portrait { top: 49%; height: 92%; }
     .pt-call dd { font-size: 12px; line-height: 1.35; }
     .pt-call dt { font-size: 9px; }
   }
@@ -967,18 +1061,20 @@ const rows = ["A", "B", "C", "D"];
   @media (prefers-reduced-motion: reduce) {
     .bp { height: auto; --t: 0; --d: 1; }
     .bp :global(*) { animation: none !important; }
+    .bp-next { display: none; }
     .bp-sticky { position: relative; height: auto; min-height: 100svh; overflow: visible; }
     .bp-canvas {
       position: relative;
       inset: auto;
       margin: 28px;
       min-height: calc(100svh - 56px);
-      grid-template-rows: auto minmax(560px, 1fr) auto auto;
+      grid-template-rows: auto auto auto auto auto;
       grid-template-areas:
         "title  main   main"
         "notes  main   main"
         "status status status"
-        "views  views  block";
+        "views  views  block"
+        "pt     pt     pt";
     }
     .bp-portrait {
       grid-area: pt;
@@ -988,7 +1084,8 @@ const rows = ["A", "B", "C", "D"];
       transform: none;
       opacity: 1;
       height: 560px;
-      margin: 40px auto;
+      /* the exploded board overhangs its box; clear it, and the W dimension */
+      margin: 150px auto 40px;
     }
   }
 
@@ -1019,6 +1116,7 @@ const rows = ["A", "B", "C", "D"];
     .bp-chip { width: 100%; transform: none; }
     .bp-chip :global(.stage) { width: 88%; justify-self: center; }
     .bp-status { transform: none; opacity: 1; }
+    .bp-next { display: none; }
     .bp-notes { margin: 0; opacity: 1; }
     .bp-views { grid-template-columns: 1fr 1fr; transform: none; opacity: 1; }
     .bp-view--scope { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--bp-ink-3); }
