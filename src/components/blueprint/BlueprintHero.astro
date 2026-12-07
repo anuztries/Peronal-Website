@@ -20,6 +20,7 @@
 import HeroHologram from "../HeroHologram.astro";
 import HeroScope from "../HeroScope.astro";
 import ThemeToggle from "../ThemeToggle.astro";
+import LifeCircuit from "./LifeCircuit.astro";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
 import "@fontsource/ibm-plex-sans-condensed/600.css";
@@ -36,17 +37,6 @@ interface Props {
 }
 const { navs, socials } = Astro.props;
 
-/* Standard LQFP-32 package outline (7 × 7 mm body, 0.8 mm pitch), drawn for
-   the orthographic sub-views. These are datasheet dimensions, not claims. */
-const leadIdx = [0, 1, 2, 3, 4, 5, 6, 7];
-// Top view: 46 units = 7.00 mm body, so 1 mm = 6.57 units
-const MM = 46 / 7;
-const PITCH = 0.8 * MM;
-const leadW = 0.37 * MM;
-const leadL = 1 * MM; // 9.00 − 7.00 = 2 mm, 1 mm per side
-const lead0 = 85 - 3.5 * PITCH;
-// Side elevation: 9.00 mm overall = 120 units
-const SM = 120 / 9;
 const zones = [1, 2, 3, 4, 5, 6];
 const rows = ["A", "B", "C", "D"];
 ---
@@ -67,6 +57,14 @@ const rows = ["A", "B", "C", "D"];
 
       <div class="bp-toggle"><ThemeToggle variant="blueprint" /></div>
 
+      <!-- Sheet tab on the bottom border: where you are, and the way on -->
+      <button class="bp-next" type="button" data-next aria-label="Go to the next drawing sheet">
+        <span class="bp-next__k">Sheet</span>
+        <span class="bp-next__n bp-num"><span class="s1">1</span><span class="s2">2</span> / 2</span>
+        <span class="bp-next__go"><span class="s1">Next</span><span class="s2">Back</span></span>
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" /></svg>
+      </button>
+
       <div class="bp-canvas">
         <!-- ============ Title box ============ -->
         <header class="bp-title">
@@ -77,12 +75,6 @@ const rows = ["A", "B", "C", "D"];
             </span>
           </h1>
           <p class="bp-role">Electronic Information Engineering student</p>
-          <p class="bp-intro">Exploring where electronics, computing and software meet.</p>
-          <dl class="bp-meta">
-            <div><dt>Drawing</dt><dd>Orthographic blueprint</dd></div>
-            <div><dt>Scale</dt><dd>NTS</dd></div>
-            <div><dt>Units</dt><dd>mm</dd></div>
-          </dl>
         </header>
 
         <!-- ============ Main view: exploded chip ============ -->
@@ -150,75 +142,18 @@ const rows = ["A", "B", "C", "D"];
             <span class="bp-status__sep" aria-hidden="true"></span>
             <span>EIE, UESTC</span>
           </div>
-          <button class="bp-next" type="button" data-next>
-            <span class="s1">Continued on sheet 2</span><span class="s2">Back to sheet 1</span>
-            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" /></svg>
-          </button>
         </div>
 
         <!-- ============ Orthographic sub-views ============ -->
-        <div class="bp-views" aria-hidden="true">
-          <figure class="bp-view">
-            <svg viewBox="34 0 128 100">
-              <path class="v-center" d="M85 14 V86 M42 50 H128" />
-              {/* gull-wing leads, 8 per side, 0.8 mm pitch */}
-              {leadIdx.map((i) => {
-                const c = lead0 + i * PITCH;
-                return (
-                  <g>
-                    <rect class="v-lead" x={c - leadW / 2} y={27 - leadL} width={leadW} height={leadL} />
-                    <rect class="v-lead" x={c - leadW / 2} y="73" width={leadW} height={leadL} />
-                    <rect class="v-lead" x={62 - leadL} y={c - leadW / 2} width={leadL} height={leadW} />
-                    <rect class="v-lead" x="108" y={c - leadW / 2} width={leadL} height={leadW} />
-                  </g>
-                );
-              })}
-              {/* moulded body with the pin-1 bevel, mould dimples and marking */}
-              <path class="v-body" d="M66 27 H108 V73 H62 V31 Z" />
-              <path class="v-line" d="M69 31 H104 V69 H66 V34 Z" />
-              <circle class="v-pin1" cx="69.5" cy="35.5" r="1.7" />
-              <circle class="v-dimple" cx="103" cy="68" r="2.2" />
-              <text class="v-mark" x="85" y="51">EIE</text>
-              <text class="v-small mid" x="85" y="58">U1 · NEPAL</text>
-              <text class="v-pinno" x={lead0} y={27 - leadL - 2}>32</text>
-              <text class="v-pinno" x={62 - leadL - 3} y={lead0 + 2}>1</text>
-              <text class="v-pinno" x={62 - leadL - 3} y={lead0 + 7 * PITCH + 2}>8</text>
-              <text class="v-pinno" x={lead0} y={73 + leadL + 6}>9</text>
-              <g class="v-dim">
-                <path d="M62 10 H108 M62 7 V25 M108 7 V25" />
-                <text x="85" y="8">7.00</text>
-                <path d={`M${62 - leadL} 92 H${108 + leadL} M${62 - leadL} ${73 + leadL + 2} V95 M${108 + leadL} ${73 + leadL + 2} V95`} />
-                <text x="85" y="99">9.00</text>
-                <path d={`M${108 + leadL + 2} ${lead0 + 6 * PITCH} H${130} M${108 + leadL + 2} ${lead0 + 7 * PITCH} H${130} M127 ${lead0 + 6 * PITCH - 6} V${lead0 + 6 * PITCH} M127 ${lead0 + 7 * PITCH} V${lead0 + 7 * PITCH + 6}`} />
-                <text x="138" y={lead0 + 6.5 * PITCH + 2.5}>0.80</text>
-              </g>
-            </svg>
-            <figcaption>Top view (plan)</figcaption>
-          </figure>
-          <figure class="bp-view">
-            <svg viewBox="6 28 162 72">
-              <path class="v-center" d="M85 30 V86" />
-              {/* seating plane = PCB surface */}
-              <path class="v-line" d="M14 72 H156" />
-              <path class="v-hatch" d="M14 72 l-4 5 M24 72 l-4 5 M34 72 l-4 5 M44 72 l-4 5 M54 72 l-4 5 M64 72 l-4 5 M74 72 l-4 5 M84 72 l-4 5 M94 72 l-4 5 M104 72 l-4 5 M114 72 l-4 5 M124 72 l-4 5 M134 72 l-4 5 M144 72 l-4 5 M154 72 l-4 5" />
-              {/* body: 7.00 wide, 1.40 thick, 0.10 standoff, slight mould draft */}
-              <path class="v-body" d={`M${85 - 3.5 * SM} ${72 - 0.1 * SM} L${85 - 3.5 * SM + 1.5} ${72 - 1.5 * SM} H${85 + 3.5 * SM - 1.5} L${85 + 3.5 * SM} ${72 - 0.1 * SM} Z`} />
-              <rect class="v-hidden" x={85 - 1.6 * SM} y={72 - 0.95 * SM} width={3.2 * SM} height={0.3 * SM} />
-              {/* gull-wing leads: leave the body mid-height, bend down, foot on the plane */}
-              <path class="v-leadp" d={`M${85 - 3.5 * SM} ${72 - 0.75 * SM} H${85 - 3.85 * SM} L${85 - 4.15 * SM} 72 H${85 - 4.5 * SM}`} />
-              <path class="v-leadp" d={`M${85 + 3.5 * SM} ${72 - 0.75 * SM} H${85 + 3.85 * SM} L${85 + 4.15 * SM} 72 H${85 + 4.5 * SM}`} />
-              <text class="v-small" x="16" y="86">SEATING PLANE</text>
-              <g class="v-dim">
-                <path d={`M${85 - 3.5 * SM} 40 H${85 + 3.5 * SM} M${85 - 3.5 * SM} 37 V${72 - 1.5 * SM - 2} M${85 + 3.5 * SM} 37 V${72 - 1.5 * SM - 2}`} />
-                <text x="85" y="37">7.00</text>
-                <path d={`M${85 - 4.5 * SM} 94 H${85 + 4.5 * SM} M${85 - 4.5 * SM} 75 V97 M${85 + 4.5 * SM} 75 V97`} />
-                <text x="85" y="92">9.00</text>
-                <path d={`M${85 + 3.5 * SM + 4} ${72 - 1.5 * SM} H${163} M158 ${72 - 1.5 * SM - 8} V${72 - 1.5 * SM} M158 72 V80`} />
-                <text x="158" y={72 - 1.5 * SM - 10}>1.60</text>
-              </g>
-            </svg>
-            <figcaption>Side elevation</figcaption>
-          </figure>
+        <div class="bp-views">
+          <button class="bp-view bp-view--lc" type="button" data-lc-open aria-haspopup="dialog">
+            <span class="lc-thumb"><LifeCircuit mini /></span>
+            <span class="lc-cap">
+              <span class="lc-cap__t">Schematic · life circuit</span>
+              <span class="lc-cap__s">U1 in context: student life, drawn as a circuit</span>
+              <span class="lc-cap__go">Open drawing</span>
+            </span>
+          </button>
           <div class="bp-view bp-view--scope">
             <HeroScope />
           </div>
@@ -244,6 +179,19 @@ const rows = ["A", "B", "C", "D"];
       </div>
     </div>
   </div>
+
+  <!-- Sheet 3: the life circuit, as an overlay -->
+  <dialog class="lc" data-lc aria-labelledby="lc-title">
+    <div class="lc__sheet">
+      <header class="lc__head">
+        <h2 id="lc-title">Life circuit <span>· schematic, sheet 3 / 3</span></h2>
+        <button type="button" class="lc__close" data-lc-close>Close <span aria-hidden="true">✕</span></button>
+      </header>
+      <div class="lc__body">
+        <div class="lc__draw"><LifeCircuit navs={navs} socials={socials} /></div>
+      </div>
+    </div>
+  </dialog>
 </section>
 
 <script>
@@ -330,6 +278,39 @@ const rows = ["A", "B", "C", "D"];
       }
       scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
     });
+  }
+
+  /* ---------------- Sheet 3: the life-circuit overlay ----------------
+   * The footer thumbnail opens a modal <dialog>: Esc, the Close button or a
+   * click outside the sheet closes it, and focus returns to the thumbnail.
+   * Pointing at a bill-of-materials row lights its part in the drawing, and
+   * the other way round.
+   */
+  const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
+  if (lc) {
+    const opener = document.querySelector<HTMLElement>("[data-lc-open]");
+    opener?.addEventListener("click", () => lc.showModal());
+    lc.querySelector("[data-lc-close]")?.addEventListener("click", () => lc.close());
+    lc.addEventListener("click", (e) => {
+      if (e.target === lc) lc.close(); // the backdrop
+    });
+    lc.addEventListener("close", () => opener?.focus());
+
+    const parts = Array.from(lc.querySelectorAll<SVGGElement>(".lc-part"));
+    const rows = Array.from(lc.querySelectorAll<HTMLTableRowElement>("tr[data-refs]"));
+    const light = (refs: string[] | null) => {
+      for (const p of parts) p.classList.toggle("on", !!refs?.includes(p.dataset.ref!));
+      for (const r of rows) r.classList.toggle("on", !!refs?.some((x) => r.dataset.refs!.split(" ").includes(x)));
+    };
+    for (const r of rows) {
+      const refs = r.dataset.refs!.split(" ");
+      r.addEventListener("pointerenter", () => light(refs));
+      r.addEventListener("pointerleave", () => light(null));
+    }
+    for (const p of parts) {
+      p.addEventListener("pointerenter", () => light([p.dataset.ref!]));
+      p.addEventListener("pointerleave", () => light(null));
+    }
   }
 
   /* ---------------- Live Chengdu clock ---------------- */
@@ -528,7 +509,8 @@ const rows = ["A", "B", "C", "D"];
     position: absolute;
     inset: 28px;
     display: grid;
-    grid-template-columns: clamp(250px, 22vw, 330px) minmax(0, 1fr) clamp(250px, 23vw, 330px);
+    --col-l: clamp(250px, 22vw, 330px);
+    grid-template-columns: var(--col-l) minmax(0, 1fr) clamp(250px, 23vw, 330px);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       "title  main   main"
@@ -540,23 +522,27 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* ---------- Title box ---------- */
+  /* A drafted name label, not a card: a red tick, the name on a fixed-height
+     line (so English ↔ Nepali never changes its size), a rule, the role. */
   .bp-title {
     grid-area: title;
     align-self: start;
-    border: 1px solid var(--bp-ink);
+    position: relative;
+    padding: 2px 0 0 14px;
+    border-left: 2px solid var(--bp-red);
     animation: plot 0.7s ease-out 0.1s both;
   }
   .bp-name {
     margin: 0;
-    padding: 14px 16px 4px;
     line-height: 1;
   }
   .bp-name__line {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    height: 1.25em;
+    height: 1.45em; /* fits Devanagari's taller glyphs too */
+    overflow: hidden;
     font-family: var(--bp-letter);
-    font-size: clamp(26px, 2.5vw, 40px);
+    font-size: clamp(22px, 1.9vw, 30px);
     font-weight: 600;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -575,19 +561,11 @@ const rows = ["A", "B", "C", "D"];
     background: var(--bp-red);
     animation: caret 1s steps(1) infinite;
   }
-  .bp-intro {
-    margin: 0;
-    padding: 0 16px 14px;
-    max-width: 30ch;
-    font-family: var(--bp-letter);
-    font-size: 15px;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-    color: var(--bp-ink);
-  }
   .bp-role {
-    margin: 0;
-    padding: 0 16px 8px;
+    margin: 4px 0 0;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--bp-ink-3);
+    max-width: 26em;
     font-family: var(--bp-letter);
     font-size: 13px;
     font-weight: 500;
@@ -595,33 +573,6 @@ const rows = ["A", "B", "C", "D"];
     text-transform: uppercase;
     color: var(--bp-ink-2);
   }
-  .bp-meta {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr 0.8fr;
-    margin: 0;
-    border-top: 1px solid var(--bp-ink);
-  }
-  .bp-meta div {
-    padding: 6px 10px 7px;
-  }
-  .bp-meta div + div {
-    border-left: 1px solid var(--bp-ink);
-  }
-  .bp-meta dt {
-    font-size: 9px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--bp-ink-2);
-  }
-  .bp-meta dd {
-    margin: 2px 0 0;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
   /* ---------- Notes ---------- */
   .bp-notes {
     grid-area: notes;
@@ -688,6 +639,9 @@ const rows = ["A", "B", "C", "D"];
   .bp-main {
     grid-area: main;
     position: relative;
+    /* mirror the left column so the chip and the status bar share the
+       sheet's centre line */
+    padding-right: clamp(0px, calc(100% - 600px), var(--col-l)); /* never squeeze the chip into its narrow layout */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -696,7 +650,7 @@ const rows = ["A", "B", "C", "D"];
     min-height: 0;
   }
   .bp-chip {
-    width: min(100%, 880px, calc((100svh - 300px) * 1.6));
+    width: min(100%, 860px, calc((100svh - 330px) * 1.55));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -722,19 +676,31 @@ const rows = ["A", "B", "C", "D"];
   }
 
   .bp-next {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    z-index: 6;
+    translate: -50% 0;
     display: inline-flex;
     align-items: center;
-    gap: 0.5em;
-    padding: 0.5em 0.2em;
-    border: 0;
-    border-bottom: 1px dashed var(--bp-ink-2);
-    background: none;
-    font: 500 11px/1.3 var(--bp-letter);
+    gap: 0.7em;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--bp-ink);
+    background: var(--bp-paper);
+    font: 500 10.5px/1 var(--bp-letter);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--bp-ink);
     cursor: pointer;
     animation: plot 0.6s ease-out 1.8s both;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .bp-next__k { color: var(--bp-ink-2); font-size: 9px; }
+  .bp-next__n { font-family: var(--bp-mono); font-size: 11px; letter-spacing: 0.04em; }
+  .bp-next__go {
+    padding-left: 0.7em;
+    border-left: 1px solid var(--bp-ink-3);
   }
   .bp-next svg {
     width: 10px;
@@ -746,7 +712,7 @@ const rows = ["A", "B", "C", "D"];
   }
   .bp.is-s2 .bp-next svg { rotate: 180deg; }
   .bp-next:hover,
-  .bp-next:focus-visible { color: var(--bp-red); border-bottom-color: var(--bp-red); }
+  .bp-next:focus-visible { color: var(--bp-red); border-color: var(--bp-red); }
   .bp-next:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: 3px; }
   @keyframes nudge {
     0%, 100% { translate: 0 -1px; }
@@ -756,7 +722,6 @@ const rows = ["A", "B", "C", "D"];
     grid-area: status;
     display: flex;
     align-items: center;
-    gap: 22px;
     justify-content: center;
     padding: 10px 0 12px;
   }
@@ -930,7 +895,7 @@ const rows = ["A", "B", "C", "D"];
   .bp-views {
     grid-area: views;
     display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr;
+    grid-template-columns: 1.25fr 1fr;
     border-top: 1px solid var(--bp-ink);
     animation: plot 0.7s ease-out 0.7s both;
     transform: translateY(calc(var(--t) * 6px));
@@ -962,21 +927,164 @@ const rows = ["A", "B", "C", "D"];
   .bp-view--scope {
     justify-content: flex-end;
   }
-  .v-body { fill: var(--bp-paper-shade); stroke: var(--bp-ink); stroke-width: 1; }
-  .v-lead { fill: var(--bp-paper); stroke: var(--bp-ink); stroke-width: 0.6; }
-  .v-leadp { fill: none; stroke: var(--bp-ink); stroke-width: 1.2; }
-  .v-line { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.8; }
-  .v-center { fill: none; stroke: var(--bp-ink-3); stroke-width: 0.7; stroke-dasharray: 8 2 2 2; }
-  .v-pin1 { fill: var(--bp-ink); }
-  .v-small { font-family: var(--bp-letter); font-size: 6px; letter-spacing: 1px; fill: var(--bp-ink-2); }
-  .v-dim path { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; }
-  .v-dim text { font-family: var(--bp-mono); font-size: 7px; text-anchor: middle; fill: var(--bp-ink); }
-  .v-small.mid { text-anchor: middle; font-size: 4.6px; }
-  .v-mark { font-family: var(--bp-mono); font-weight: 700; font-size: 9px; letter-spacing: 1.5px; text-anchor: middle; fill: var(--bp-ink); }
-  .v-pinno { font-family: var(--bp-mono); font-size: 5px; text-anchor: middle; fill: var(--bp-ink-2); }
-  .v-dimple { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; }
-  .v-hidden { fill: none; stroke: var(--bp-ink-2); stroke-width: 0.6; stroke-dasharray: 2 1.5; }
-  .v-hatch { fill: none; stroke: var(--bp-ink-3); stroke-width: 0.6; }
+  .bp-view--lc {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 18px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: zoom-in;
+  }
+  .lc-thumb {
+    flex: none;
+    height: clamp(64px, 11vh, 100px);
+    aspect-ratio: 960 / 540;
+    padding: 4px;
+    border: 1px solid var(--bp-ink-3);
+    transition: border-color 0.15s ease;
+  }
+  .lc-cap {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .lc-cap__t {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .lc-cap__s {
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--bp-ink-2);
+  }
+  .lc-cap__go {
+    justify-self: start;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    border-bottom: 1px dashed var(--bp-ink-2);
+  }
+  .bp-view--lc:hover .lc-thumb,
+  .bp-view--lc:focus-visible .lc-thumb { border-color: var(--bp-red); }
+  .bp-view--lc:hover .lc-cap__go,
+  .bp-view--lc:focus-visible .lc-cap__go { color: var(--bp-red); border-color: var(--bp-red); }
+  .bp-view--lc:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: -4px; }
+
+  /* ---------- Sheet 3 overlay: the life circuit ---------- */
+  .lc {
+    width: min(1280px, calc(100vw - 32px));
+    max-width: none;
+    height: auto;
+    max-height: calc(100svh - 32px);
+    margin: auto; /* Tailwind's reset zeroes the UA centring */
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bp-ink);
+  }
+  .lc::backdrop {
+    background: color-mix(in srgb, var(--bp-paper) 55%, transparent);
+    backdrop-filter: blur(3px);
+  }
+  .lc__sheet {
+    max-height: calc(100svh - 32px);
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--bp-ink);
+    outline: 1px solid var(--bp-ink);
+    outline-offset: -10px;
+    background:
+      linear-gradient(var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      var(--bp-paper);
+    font-family: var(--bp-letter);
+  }
+  .lc[open] .lc__sheet { animation: lc-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .lc__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 10px 10px 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--bp-ink);
+  }
+  .lc__head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .lc__head h2 span { color: var(--bp-ink-2); font-weight: 500; }
+  .lc__close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 6px 10px;
+    border: 1px solid var(--bp-ink);
+    background: var(--bp-paper);
+    color: var(--bp-ink);
+    font: 500 11px/1 var(--bp-letter);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .lc__close:hover,
+  .lc__close:focus-visible { color: var(--bp-red); border-color: var(--bp-red); }
+  .lc__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    margin: 0 10px 10px;
+    padding: 16px 18px 18px;
+  }
+  .lc__draw {
+    display: grid;
+    grid-template-columns: minmax(560px, 1fr) minmax(260px, 330px);
+    gap: 28px;
+    align-items: start;
+  }
+  /* wires plot in when the sheet opens */
+  .lc[open] :global(.lc-svg .w) {
+    stroke-dasharray: 1;
+    animation: lc-draw 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.15s both;
+  }
+  .lc[open] :global(.lc-svg .lc-part),
+  .lc[open] :global(.lc-svg > path) {
+    animation: fade-in 0.5s ease-out 0.55s both;
+  }
+  @keyframes lc-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes lc-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (max-width: 880px) {
+    .lc__draw { grid-template-columns: minmax(0, 1fr); }
+    .lc__body { padding: 12px; }
+    .lc__draw :global(.lc-svg) { min-width: 640px; }
+    .lc__head h2 span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lc :global(*), .lc__sheet { animation: none !important; }
+  }
+  :global(html:has(dialog.lc[open])) { overflow: hidden; }
 
   /* ---------- Title block ---------- */
   .bp-block {
@@ -1043,14 +1151,13 @@ const rows = ["A", "B", "C", "D"];
     /* origin is already in the status bar; keep the column from colliding */
     .bp-notes li:nth-child(2) { display: none; }
     .bp-parts { margin-bottom: 10px; }
-    .bp-intro { font-size: 14px; padding-bottom: 10px; }
     .bp-view svg { height: 60px; }
     .bp-portrait { top: 49%; height: 92%; }
     .pt-call dd { font-size: 12px; line-height: 1.35; }
     .pt-call dt { font-size: 9px; }
   }
   @media (min-width: 881px) and (max-width: 1180px) {
-    .bp-canvas { grid-template-columns: 230px minmax(0, 1fr) 250px; }
+    .bp-canvas { --col-l: 230px; grid-template-columns: 230px minmax(0, 1fr) 250px; }
     .pt-dimtxt--h { display: none; }
   }
 
@@ -1118,8 +1225,9 @@ const rows = ["A", "B", "C", "D"];
     .bp-status { transform: none; opacity: 1; }
     .bp-next { display: none; }
     .bp-notes { margin: 0; opacity: 1; }
-    .bp-views { grid-template-columns: 1fr 1fr; transform: none; opacity: 1; }
-    .bp-view--scope { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--bp-ink-3); }
+    .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
+    .bp-view--scope { border-left: 0 !important; border-top: 1px solid var(--bp-ink-3); }
+    .bp-main { padding-right: 0; }
     .bp-portrait {
       position: relative;
       inset: auto;
