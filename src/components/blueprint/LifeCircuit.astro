@@ -26,7 +26,8 @@ const { mini = false, navs = [], socials = [] } = Astro.props;
 const SYM: Record<string, string> = {
   res: "M0 0 H15 l2.5 -6 l5 12 l5 -12 l5 12 l5 -12 l5 12 l2.5 -6 H60",
   pot: "M0 0 H15 l2.5 -6 l5 12 l5 -12 l5 12 l5 -12 l5 12 l2.5 -6 H60 M30 -22 V-9 M26 -14 L30 -8 L34 -14",
-  cap: "M0 0 H26 M26 -10 V10 M34 -10 V10 M34 0 H60",
+  /* small capacitor, 30 long: bypass, decoupling and load caps */
+  capS: "M0 0 H11 M11 -8 V8 M19 -8 V8 M19 0 H30",
   pcap: "M0 0 H26 M26 -10 V10 M37 -10 Q31 0 37 10 M33 0 H60 M18 -12 h6 M21 -15 v6",
   ind: "M0 0 H12 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H60",
   diode: "M0 0 H22 M22 -8 L38 0 L22 8 Z M38 -8 V8 M38 0 H60",
@@ -45,65 +46,92 @@ const SYM: Record<string, string> = {
   opamp: "M0 -15 H8 M0 15 H8 M8 -30 V30 L52 0 Z M52 0 H60 M12 -15 h7 M12 15 h7 M15.5 11.5 v7",
 };
 
+/*
+ * Electrical intent (a concept drawing, values plausible but not bench-tested):
+ *  - Supply: BT1 (9 V) → D1 (reverse-polarity) → F1 → U2 7805 with its
+ *    input/output bypass caps C2/C3 → L1 + C1 LC post-filter → +5 V rail.
+ *  - U1 gets +5 V on pin 31 with C4 decoupling, a 16 MHz crystal Y1 with
+ *    load caps C5/C6, and RST (active low, internal pull-up) pulled to GND
+ *    by SW1.
+ *  - U3 is a non-inverting amplifier: input on IN+, RG from IN− to GND, RF
+ *    from the output back to IN−, so gain = 1 + RF / RG. Its output
+ *    ("knowledge") goes to ADC0.
+ *  - PWM17 drives Q1's base through R10 (fixed limit) and RV1 (adjust); Q1
+ *    sinks the LED D2, whose current is set by R11 from +5 V.
+ *  - R1–R8 are series resistors on the I/O lines to the two connectors.
+ */
 type Part = {
   ref: string;
   sym: string;
   x: number;
   y: number;
   rot?: number;
-  name: string; // what it is
-  life: string; // what it stands for
+  life?: string; // what it stands for, printed under the reference
   tx: number; // label anchor
   ty: number;
   anchor?: "start" | "middle" | "end";
-  red?: boolean;
 };
 const parts: Part[] = [
-  { ref: "BT1", sym: "batt", x: 40, y: 60, rot: 90, name: "Battery", life: "Sleep", tx: 58, ty: 96 },
-  { ref: "D3", sym: "diode", x: 60, y: 60, name: "Diode", life: "Forward only", tx: 90, ty: 40, anchor: "middle" },
-  { ref: "F1", sym: "fuse", x: 130, y: 60, name: "Fuse", life: "Deadlines", tx: 160, ty: 82, anchor: "middle" },
-  { ref: "L1", sym: "ind", x: 270, y: 60, name: "Inductor", life: "Habits", tx: 300, ty: 40, anchor: "middle" },
-  { ref: "C1", sym: "pcap", x: 352, y: 60, rot: 90, name: "1000 µF capacitor", life: "Coffee", tx: 368, ty: 96 },
-  { ref: "Y1", sym: "xtal", x: 520, y: 120, name: "16 MHz crystal", life: "Timetable", tx: 550, ty: 88, anchor: "middle" },
-  { ref: "R1", sym: "res", x: 340, y: 200, name: "Resistor", life: "", tx: 370, ty: 190, anchor: "middle" },
-  { ref: "R2", sym: "res", x: 340, y: 230, name: "Resistor", life: "", tx: 370, ty: 220, anchor: "middle" },
-  { ref: "R3", sym: "res", x: 340, y: 260, name: "Resistor", life: "", tx: 370, ty: 250, anchor: "middle" },
-  { ref: "R4", sym: "res", x: 340, y: 290, name: "Resistor", life: "", tx: 370, ty: 280, anchor: "middle" },
-  { ref: "R5", sym: "res", x: 620, y: 200, name: "Resistor", life: "", tx: 650, ty: 190, anchor: "middle" },
-  { ref: "R6", sym: "res", x: 620, y: 230, name: "Resistor", life: "", tx: 650, ty: 220, anchor: "middle" },
-  { ref: "R7", sym: "res", x: 620, y: 260, name: "Resistor", life: "", tx: 650, ty: 250, anchor: "middle" },
-  { ref: "R8", sym: "res", x: 620, y: 290, name: "Resistor", life: "", tx: 650, ty: 280, anchor: "middle" },
-  { ref: "RV1", sym: "pot", x: 640, y: 370, name: "Potentiometer", life: "Focus", tx: 670, ty: 392, anchor: "middle" },
-  { ref: "Q1", sym: "npn", x: 880, y: 370, name: "NPN transistor", life: "Effort", tx: 900, ty: 374 },
-  { ref: "D2", sym: "led", x: 888, y: 260, rot: 90, name: "LED", life: "Results", tx: 914, ty: 292 },
-  { ref: "U3", sym: "opamp", x: 300, y: 460, name: "Op-amp", life: "Learning", tx: 326, ty: 504, anchor: "middle" },
-  { ref: "RF", sym: "res", x: 280, y: 410, name: "Feedback resistor", life: "Practice", tx: 310, ty: 384, anchor: "middle" },
-  { ref: "RG", sym: "res", x: 220, y: 410, name: "Gain resistor", life: "Mistakes", tx: 250, ty: 384, anchor: "middle" },
-  { ref: "R9", sym: "res", x: 170, y: 475, name: "Input resistor", life: "", tx: 200, ty: 465, anchor: "middle" },
-  { ref: "ANT1", sym: "ant", x: 150, y: 475, name: "Antenna", life: "Internet", tx: 138, ty: 440, anchor: "end" },
-  { ref: "SW1", sym: "sw", x: 580, y: 460, name: "Push button", life: "Weekend", tx: 610, ty: 486, anchor: "middle" },
+  { ref: "BT1 · 9 V", sym: "batt", x: 40, y: 60, rot: 90, life: "Sleep", tx: 56, ty: 96 },
+  { ref: "D1", sym: "diode", x: 60, y: 60, life: "Forward only", tx: 90, ty: 32, anchor: "middle" },
+  { ref: "F1", sym: "fuse", x: 130, y: 60, life: "Deadlines", tx: 156, ty: 82, anchor: "middle" },
+  { ref: "C2", sym: "capS", x: 208, y: 60, rot: 90, tx: 197, ty: 102, anchor: "end" },
+  { ref: "C3", sym: "capS", x: 290, y: 60, rot: 90, tx: 301, ty: 102 },
+  { ref: "L1", sym: "ind", x: 300, y: 60, life: "Habits", tx: 330, ty: 34, anchor: "middle" },
+  { ref: "C1", sym: "pcap", x: 380, y: 60, rot: 90, life: "Coffee", tx: 396, ty: 96 },
+  { ref: "C4", sym: "capS", x: 460, y: 140, rot: 180, tx: 445, ty: 131, anchor: "middle" },
+  { ref: "Y1 · 16 MHz", sym: "xtal", x: 520, y: 110, life: "Timetable", tx: 550, ty: 78, anchor: "middle" },
+  { ref: "C5", sym: "capS", x: 520, y: 140, rot: 180, tx: 505, ty: 131, anchor: "middle" },
+  { ref: "C6", sym: "capS", x: 580, y: 140, tx: 595, ty: 131, anchor: "middle" },
+  { ref: "R1", sym: "res", x: 340, y: 200, tx: 370, ty: 190, anchor: "middle" },
+  { ref: "R2", sym: "res", x: 340, y: 230, tx: 370, ty: 220, anchor: "middle" },
+  { ref: "R3", sym: "res", x: 340, y: 260, tx: 370, ty: 250, anchor: "middle" },
+  { ref: "R4", sym: "res", x: 340, y: 290, tx: 370, ty: 280, anchor: "middle" },
+  { ref: "R5", sym: "res", x: 620, y: 200, tx: 650, ty: 190, anchor: "middle" },
+  { ref: "R6", sym: "res", x: 620, y: 230, tx: 650, ty: 220, anchor: "middle" },
+  { ref: "R7", sym: "res", x: 620, y: 260, tx: 650, ty: 250, anchor: "middle" },
+  { ref: "R8", sym: "res", x: 620, y: 290, tx: 650, ty: 280, anchor: "middle" },
+  { ref: "R10", sym: "res", x: 630, y: 370, tx: 660, ty: 358, anchor: "middle" },
+  { ref: "RV1", sym: "pot", x: 700, y: 370, life: "Focus", tx: 730, ty: 392, anchor: "middle" },
+  { ref: "Q1", sym: "npn", x: 880, y: 370, life: "Effort", tx: 900, ty: 374 },
+  { ref: "R11", sym: "res", x: 888, y: 150, rot: 90, life: "Rest", tx: 902, ty: 178 },
+  { ref: "D2", sym: "led", x: 888, y: 240, rot: 90, life: "Results", tx: 912, ty: 274 },
+  { ref: "U3", sym: "opamp", x: 300, y: 460, life: "Learning", tx: 372, ty: 486 },
+  { ref: "RF", sym: "res", x: 280, y: 410, life: "Practice", tx: 310, ty: 384, anchor: "middle" },
+  { ref: "RG", sym: "res", x: 220, y: 410, life: "Mistakes", tx: 250, ty: 384, anchor: "middle" },
+  { ref: "R9", sym: "res", x: 170, y: 475, tx: 200, ty: 465, anchor: "middle" },
+  { ref: "ANT1", sym: "ant", x: 150, y: 475, life: "Internet", tx: 138, ty: 440, anchor: "end" },
+  { ref: "SW1", sym: "sw", x: 580, y: 460, life: "Weekend", tx: 610, ty: 486, anchor: "middle" },
 ];
+// the BOM / hover key: "BT1 · 9 V" → "BT1"
+const key = (ref: string) => ref.split(" ")[0];
 const grounds: [number, number][] = [
-  [40, 120], [230, 80], [352, 120], [220, 425], [470, 390], [640, 460], [888, 400],
+  [40, 120], [208, 90], [250, 80], [290, 90], [380, 120], [430, 140], [490, 140], [610, 140],
+  [470, 404], [640, 460], [888, 400], [220, 425], [326, 486],
 ];
 const wires = [
-  // power rail
-  "M40 60 H60", "M120 60 H130", "M190 60 H200", "M260 60 H270", "M330 60 H888",
-  "M480 60 V170", "M888 60 V260", "M888 320 V340",
+  // supply chain and +5 V rail
+  "M40 60 H60", "M120 60 H130", "M190 60 H220", "M280 60 H300", "M360 60 H888",
+  "M460 60 V170", "M888 60 V150", "M888 210 V240", "M888 300 V340",
   // clock
-  "M520 120 V170", "M580 120 V170",
-  // J1 (left) and J2 (right) outputs
+  "M520 110 V170", "M580 110 V170",
+  // J1 (left) and J2 (right) I/O
   ...[200, 230, 260, 290].flatMap((y) => [`M440 ${y} H400`, `M340 ${y} H266`, `M600 ${y} H620`, `M680 ${y} H734`]),
-  // Q1 drive
-  "M600 370 H640", "M700 370 H850", "M670 348 V340 H700 V370",
+  // Q1 drive: PWM17 → R10 → RV1 (wired as a variable resistor) → base
+  "M600 370 H630", "M690 370 H700", "M760 370 H850", "M730 348 V340 H760 V370",
   // learning amplifier
   "M300 445 H280 V410", "M340 410 H360 V460", "M360 460 H530 V390",
   "M220 410 V425", "M110 475 H170", "M230 475 H300",
+  // U3 supply pins: V+ to the +5 V net, V− to ground
+  "M326 442 V430", "M319 430 H333", "M326 478 V486",
   // reset
   "M580 390 V460",
+  // U1 ground pin
+  "M470 390 V404",
 ];
 const dots: [number, number][] = [
-  [352, 60], [480, 60], [280, 410], [360, 460], [150, 475],
+  [208, 60], [290, 60], [380, 60], [460, 60], [460, 140], [520, 140], [580, 140],
+  [280, 410], [360, 460], [150, 475],
 ];
 // J1 and J2: the hero's links, on the same pin numbers as the chip
 const leftPins = [2, 4, 5, 7];
@@ -112,22 +140,38 @@ const J1 = navs.slice(0, 4).map((l, i) => ({ ...l, y: 200 + i * 30, pin: leftPin
 const J2 = socials.slice(0, 4).map((l, i) => ({ ...l, y: 200 + i * 30, pin: rightPins[i] }));
 const pad = (n: number) => String(n).padStart(2, "0");
 const rot = (p: Part) => `translate(${p.x} ${p.y})${p.rot ? ` rotate(${p.rot})` : ""}`;
+const anchorCls = (a?: Part["anchor"]) => (a === "middle" ? "mid" : a === "end" ? "end" : "");
+// U1's other pins, numbered like the chip in the hero (QFP-32, pin 1 top left, anticlockwise)
+const u1Pins = [
+  { name: "VCC", no: 31, x: 460, side: "top" },
+  { name: "X1", no: 26, x: 520, side: "top" },
+  { name: "X2", no: 25, x: 580, side: "top" },
+  { name: "GND", no: 10, x: 470, side: "bottom" },
+  { name: "ADC0", no: 13, x: 530, side: "bottom" },
+  { name: "RST", no: 15, x: 580, side: "bottom" },
+];
+/* Bill of materials. Identical parts share a row, as on a real BOM; refs
+ * lists every designator the row covers (for the hover link). */
 const legend = [
-  { ref: "U1", what: "EIE-32 processor", life: "Me, in the middle of it all" },
-  { ref: "BT1", what: "Battery", life: "Sleep: recharges the whole system" },
-  { ref: "D3", what: "Diode", life: "Forward only: no going back" },
+  { ref: "U1", what: "EIE-32 MCU", life: "Me, in the middle of it all" },
+  { ref: "BT1", what: "9 V battery", life: "Sleep: recharges everything" },
+  { ref: "D1", what: "Diode", life: "Forward only: no going back" },
   { ref: "F1", what: "Fuse", life: "Deadlines: blow if overloaded" },
-  { ref: "U2", what: "7805 regulator", life: "Routine: a messy supply in, a steady 5 V out" },
+  { ref: "U2", what: "7805 regulator", life: "Routine: chaos in, 5 V out" },
   { ref: "L1", what: "Inductor", life: "Habits: resist sudden change" },
-  { ref: "C1", what: "1000 µF capacitor", life: "Coffee: stores energy, releases it in bursts" },
-  { ref: "Y1", what: "16 MHz crystal", life: "Timetable: the clock everything runs on" },
-  { ref: "U3", what: "Op-amp", life: "Learning: amplifies small signals" },
-  { ref: "RF RG", what: "Feedback pair", life: "Gain = 1 + Practice / Mistakes" },
-  { ref: "ANT1", what: "Antenna", life: "Internet: signal from everywhere (and noise)" },
+  { ref: "C1", what: "1000 µF cap", life: "Coffee: energy in bursts" },
+  { ref: "C2–C6", refs: "C2 C3 C4 C5 C6", what: "Small caps", life: "Little things: keep it stable" },
+  { ref: "Y1", what: "16 MHz crystal", life: "Timetable: keeps the beat" },
+  { ref: "U3", what: "Op-amp", life: "Learning: amplifies the input" },
+  { ref: "RF", what: "Resistor", life: "Practice: pushes the gain up" },
+  { ref: "RG", what: "Resistor", life: "Mistakes: keep the gain honest" },
+  { ref: "R1–R10", refs: "R1 R2 R3 R4 R5 R6 R7 R8 R9 R10", what: "1 kΩ × 10", life: "Boundaries: limit what flows" },
+  { ref: "R11", what: "330 Ω", life: "Rest: stops burnout" },
+  { ref: "ANT1", what: "Antenna", life: "Internet: signal (and noise)" },
   { ref: "SW1", what: "Push button", life: "Weekend: the reset button" },
-  { ref: "RV1", what: "Potentiometer", life: "Focus: adjustable, rarely at max" },
-  { ref: "Q1 D2", what: "Transistor + LED", life: "Effort switches on Results" },
-  { ref: "GND", what: "Ground", life: "Home, Nepal: what everything is measured from" },
+  { ref: "RV1", what: "Potentiometer", life: "Focus: rarely at max" },
+  { ref: "Q1", what: "NPN transistor", life: "Effort: switches it on" },
+  { ref: "D2", what: "LED", life: "Results: the visible part" },
 ];
 ---
 
@@ -159,32 +203,35 @@ const legend = [
       <text x="606" y={p.y - 3} class="pinno">{pad(p.pin)}</text>
     </>)}
     <text x="594" y="373" class="pinname end">PWM17</text>
-    <text x="480" y="184" class="pinname mid">VCC</text>
-    <text x="520" y="184" class="pinname mid">X1</text>
-    <text x="580" y="184" class="pinname mid">X2</text>
-    <text x="470" y="384" class="pinname mid">GND</text>
-    <text x="530" y="384" class="pinname mid">ADC0</text>
-    <text x="580" y="384" class="pinname mid">RST</text>
+    <text x="606" y="367" class="pinno">17</text>
+    {u1Pins.map((p) => (
+      <>
+        <text x={p.x} y={p.side === "top" ? 184 : 386} class="pinname mid">{p.name}</text>
+        <text x={p.x + 4} y={p.side === "top" ? 166 : 400} class="pinno">{p.no}</text>
+      </>
+    ))}
+    <!-- RST is active low: drawn with an overbar -->
+    <path d="M573 378.5 H587" class="bar" />
   </g>
 
   <!-- U2 regulator -->
   <g class="lc-part" data-ref="U2">
-    <rect x="200" y="42" width="60" height="38" class="sym box" />
-    <text x="230" y="58" class="pinname mid">7805</text>
-    <text x="230" y="72" class="pinname mid">IN · OUT</text>
-    <text x="230" y="30" class="ref mid">U2</text>
-    <text x="230" y="20" class="life mid">Routine</text>
+    <rect x="220" y="42" width="60" height="38" class="sym box" />
+    <text x="250" y="58" class="pinname mid">7805</text>
+    <text x="250" y="72" class="pinname mid">IN · OUT</text>
+    <text x="250" y="30" class="ref mid">U2</text>
+    <text x="250" y="20" class="life mid">Routine</text>
   </g>
 
   {parts.map((p) => (
-    <g class:list={["lc-part", { red: p.red }]} data-ref={p.ref}>
+    <g class="lc-part" data-ref={key(p.ref)}>
       <path d={SYM[p.sym]} transform={rot(p)} class="sym" />
-      <text x={p.tx} y={p.ty} class:list={["ref", p.anchor === "middle" ? "mid" : p.anchor === "end" ? "end" : ""]}>{p.ref}</text>
-      {p.life && <text x={p.tx} y={p.ty + 11} class:list={["life", p.anchor === "middle" ? "mid" : p.anchor === "end" ? "end" : ""]}>{p.life}</text>}
+      <text x={p.tx} y={p.ty} class:list={["ref", anchorCls(p.anchor)]}>{p.ref}</text>
+      {p.life && <text x={p.tx} y={p.ty + 11} class:list={["life", anchorCls(p.anchor)]}>{p.life}</text>}
     </g>
   ))}
 
-  {grounds.map(([x, y], i) => (
+  {grounds.map(([x, y]) => (
     <path d={SYM.gnd} transform={`translate(${x} ${y})`} class="sym gnd" />
   ))}
   <g class="lc-part" data-ref="GND">
@@ -198,31 +245,38 @@ const legend = [
   <circle cx="106" cy="475" r="4" class="term" />
   <text x="98" y="479" class="life end">Lectures</text>
 
-  <!-- supply label -->
-  <text x="420" y="52" class="life mid">+5 V · Motivation</text>
+  <!-- net names -->
+  <text x="560" y="52" class="life mid">+5 V · Motivation</text>
+  <text x="337" y="433" class="net">+5 V</text>
+  <text x="445" y="455" class="net mid">KNOWLEDGE</text>
 
-  <!-- J1 / J2: the hero's links -->
+  <!-- J1 / J2: the hero's links, drawn as 4-pin connectors -->
   <g class="lc-part" data-ref="J1">
-    <text x="262" y="182" class="ref end">J1 · this site</text>
+    <text x="268" y="182" class="ref end">J1 · this site</text>
+    <rect x="256" y="189" width="12" height="112" class="conn" />
     {J1.map((p) => (
       <a href={p.href} class="lc-link" tabindex={mini ? -1 : undefined}>
         <circle cx="262" cy={p.y} r="4" class="term" />
-        <text x="252" y={p.y + 3.5} class="link end">{p.label}</text>
+        <text x="250" y={p.y + 3.5} class="link end">{p.label}</text>
       </a>
     ))}
   </g>
   <g class="lc-part" data-ref="J2">
-    <text x="738" y="182" class="ref">J2 · elsewhere</text>
+    <text x="732" y="182" class="ref">J2 · elsewhere</text>
+    <rect x="732" y="189" width="12" height="112" class="conn" />
     {J2.map((p) => (
       <a href={p.href} class="lc-link" tabindex={mini ? -1 : undefined} {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
         <circle cx="738" cy={p.y} r="4" class="term" />
-        <text x="748" y={p.y + 3.5} class="link">{p.label}</text>
+        <text x="750" y={p.y + 3.5} class="link">{p.label}</text>
       </a>
     ))}
   </g>
 
   {!mini && (
-    <text x="40" y="528" class="note">NOTES: 1. RST HAS AN INTERNAL PULL-UP.  2. LEARNING GAIN = 1 + RF / RG.  3. ALL VOLTAGES REFERENCED TO HOME.</text>
+    <g class="note">
+      <text x="40" y="516">NOTES: 1. RST IS ACTIVE LOW WITH AN INTERNAL PULL-UP; SW1 PULLS IT TO GND.  2. LEARNING GAIN = 1 + RF / RG.  3. ALL VOLTAGES REFERENCED TO HOME.</text>
+      <text x="40" y="529">4. R1–R10 1 kΩ, R11 330 Ω, C2 0.33 µF, C3 C4 100 nF, C5 C6 22 pF.  5. A CONCEPT DRAWING: VALUES ARE PLAUSIBLE, NOT BENCH-TESTED.</text>
+    </g>
   )}
 </svg>
 
@@ -232,7 +286,7 @@ const legend = [
     <thead><tr><th>Ref</th><th>Part</th><th>In real life</th></tr></thead>
     <tbody>
       {legend.map((r) => (
-        <tr data-refs={r.ref}>
+        <tr data-refs={r.refs ?? r.ref}>
           <td class="mono">{r.ref}</td>
           <td>{r.what}</td>
           <td>{r.life}</td>
@@ -271,6 +325,22 @@ const legend = [
     stroke-width: 2;
   }
   .lc-svg .dot { fill: var(--bp-ink); }
+  .lc-svg .bar {
+    fill: none;
+    stroke: var(--bp-ink-2);
+    stroke-width: 0.8;
+  }
+  .lc-svg .conn {
+    fill: none;
+    stroke: var(--bp-ink);
+    stroke-width: 1;
+  }
+  .lc-svg .net {
+    font-family: var(--bp-mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    fill: var(--bp-ink-2);
+  }
   .lc-svg .term {
     fill: var(--bp-paper);
     stroke: var(--bp-ink);
@@ -322,7 +392,7 @@ const legend = [
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
-  .lc-svg .note {
+  .lc-svg .note text {
     font-size: 9px;
     letter-spacing: 0.1em;
     fill: var(--bp-ink-2);

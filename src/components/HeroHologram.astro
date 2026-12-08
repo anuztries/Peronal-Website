@@ -4,9 +4,20 @@
  * drawn as blueprint line art (white ink on cyanotype blue, or blue ink on
  * drafting paper in the light theme).
  *
- *   PCB (traces, vias, passives, dimensions)  →  package (a real CSS-3D box
+ *   PCB (traces, vias, parts, dimensions)  →  package (a real CSS-3D box
  *   with hidden-line faces)  →  silicon die, lifted out like an exploded
  *   assembly drawing and drawn in the sheet's single red accent.
+ *
+ * The board is the life circuit (LifeCircuit.astro, sheet 3) laid out as a
+ * PCB: the same parts, reference designators and U1 pin numbers, with
+ * traces following the schematic's nets. Supply chain along the back edge
+ * (BT1 → D1 → F1 → U2 + C2/C3 → L1 → C1 → +5 V to U1 pin 31 with C4),
+ * crystal Y1 + C5/C6 on pins 26/25, series resistors R1–R8 on every link
+ * route, the learning amplifier U3 (RF, RG, R9, ANT1 as a printed meander
+ * antenna) on ADC0 pin 13, SW1 on RST pin 15, and the PWM17 → R10 → RV1 →
+ * Q1 → D2/R11 indicator. Power and ground reach parts through vias to the
+ * inner planes, as on a real 4-layer board. It is an illustration drawn
+ * from the schematic, not an exported or verified PCB layout.
  *
  * The site's links are wired to real QFP pin numbers like a datasheet
  * pinout: pin 1 at the dotted corner, counting anticlockwise. Left side =
@@ -48,12 +59,19 @@ const pinPos = Array.from({ length: PINS }, (_, i) => C + (i - (PINS - 1) / 2) *
  * route ends on the board edge (y of the pad). */
 const WIRED = [1, 3, 4, 6];
 const PAD_Y = [134, 178, 222, 266];
-const PAD_X = 78;
+const PAD_X = 58;
+/* Each route passes through its series resistor (R1–R4 left, R5–R8 right),
+ * a 0805 footprint between x 101…113 (mirrored on the right). */
+const R_X = 107; // resistor centre
+const JOG = 98; // where the route starts its 45° run to the pad
 
 type Route = {
   key: string;
   side: "l" | "r";
   no: number;
+  y: number; // pin row
+  rx: number; // series resistor centre
+  ref: string;
   d: string;
   px: number;
   py: number;
@@ -66,13 +84,15 @@ const routes: Route[] = [];
 WIRED.forEach((pi, k) => {
   const y = pinPos[pi];
   const yt = PAD_Y[k];
-  const jog = 112 - Math.abs(yt - y);
   if (left[k]) {
     routes.push({
       key: `l${k}`,
       side: "l",
       no: pi + 1,
-      d: `M119 ${y} H112 L${n(jog)} ${yt} H${PAD_X}`,
+      y,
+      rx: R_X,
+      ref: `R${k + 1}`,
+      d: `M119 ${y} H${JOG} L${n(JOG - Math.abs(yt - y))} ${yt} H${PAD_X}`,
       px: PAD_X,
       py: yt,
       link: left[k],
@@ -85,7 +105,10 @@ WIRED.forEach((pi, k) => {
       key: `r${k}`,
       side: "r",
       no: 24 - pi,
-      d: `M281 ${y} H288 L${n(400 - jog)} ${yt} H${400 - PAD_X}`,
+      y,
+      rx: 400 - R_X,
+      ref: `R${k + 5}`,
+      d: `M281 ${y} H${400 - JOG} L${n(400 - JOG + Math.abs(yt - y))} ${yt} H${400 - PAD_X}`,
       px: 400 - PAD_X,
       py: yt,
       link: right[k],
@@ -96,39 +119,6 @@ WIRED.forEach((pi, k) => {
 });
 const leftRoutes = routes.filter((r) => r.side === "l");
 const rightRoutes = routes.filter((r) => r.side === "r");
-
-/* Unwired pins on the left/right edges get short stubs ending in a via. */
-const stubs = pinPos.flatMap((y, i) =>
-  WIRED.includes(i)
-    ? []
-    : [
-        { d: `M119 ${y} H${i % 2 ? 98 : 106}`, vx: i % 2 ? 95.5 : 103.5, vy: y },
-        { d: `M281 ${y} H${i % 2 ? 302 : 294}`, vx: i % 2 ? 304.5 : 296.5, vy: y },
-      ],
-);
-
-/* Top and bottom edges: quieter fan-out traces toward the back/front of the
- * board, drawn once for the top edge and rotated 180° for the bottom. */
-const fan = [0, 180].flatMap((rot, s) =>
-  pinPos.map((x, i) => {
-    const o = i - (PINS - 1) / 2;
-    const dx = o * 9;
-    const y1 = 119 - (10 + Math.abs(o) * 5);
-    const y2 = y1 - Math.abs(dx);
-    const yEnd = 44 + (i % 2) * 10;
-    const k = s * PINS + i;
-    return {
-      rot,
-      d: `M${n(x)} 119 V${n(y1)} L${n(x + dx)} ${n(y2)} V${yEnd}`,
-      vx: n(x + dx),
-      vy: yEnd,
-      pulse: k % 3 === 0,
-      dur: n(3.4 + ((k * 7) % 5) * 0.5),
-      delay: -n((k * 0.61) % 4),
-    };
-  }),
-);
-
 
 /* Silicon die floorplan (die spans 150…250). */
 const dieGrid = [1, 2, 3, 4, 5, 6, 7].map((k) => 150 + k * 12.5);
@@ -144,16 +134,61 @@ const ITEMS = [
 const corners = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
 
 
-/* Passive parts on the board, with reference designators (as on a PCB). */
-const passives = [
-  { x: 92, y: 96, d: "C1", r: 0 },
-  { x: 308, y: 96, d: "R3", r: 0 },
-  { x: 92, y: 304, d: "C2", r: 0 },
+/* ---------------- Life-circuit board furniture ----------------
+ * Coordinates are board units (400 × 400). Pin x positions follow the
+ * package: top pins 25…32 run right to left (pin 31 at x 165, 26 at 235,
+ * 25 at 249), bottom pins 9…16 left to right (10 at 165, 13 at 207, 15 at
+ * 235), right pin 17 at y 249. Lead tips sit at 117 / 283.
+ */
+const copper: string[] = [
+  // supply: BT1 → D1 → F1 → U2 → L1 → C1, then +5 V down to pin 31
+  "M40 72 H64", "M78 72 H89", "M101 72 H120", "M146 72 H160", "M178 72 H186",
+  "M196 82 V100 H165 V117",
+  // input / output bypass caps and C4 decoupling at pin 31
+  "M110 72 V78", "M110 90 V94", "M152 72 V78", "M152 90 V94", "M165 108 H171", "M183 108 H187",
+  // crystal Y1 on pins 26 / 25, load caps C5 / C6 above it
+  "M235 117 V100 H254 V88", "M249 117 V106 H286 V88", "M254 74 V70", "M286 74 V70",
+  // U1 ground pin 10
+  "M165 283 V292",
+  // learning amplifier U3: IN− node, RF to OUT, RG to GND, IN+ via R9 from ANT1 / input pad
+  "M106 310 H100 V296 H114", "M100 296 H90", "M78 296 H74",
+  "M126 296 H150 V316", "M140 316 H190 L207 299 V283",
+  "M106 316 H90", "M78 316 H56", "M66 316 V350", "M140 310 H143", "M106 322 H103 V329",
+  // ANT1: a printed meander antenna along the front edge
+  "M66 350 h6 v12 h6 v-12 h6 v12 h6 v-12 h6 v12 h6 v-12",
+  // reset: pin 15 → SW1, other side to GND
+  "M235 283 V292 H224 V300", "M248 328 V335",
+  // PWM17 → R10 → RV1 → Q1 base; Q1 sinks D2, R11 from +5 V
+  "M283 249 H290 V300", "M290 312 V318 H298", "M312 318 H316 V314 H322",
+  "M322 322 H318 V335", "M340 318 H358 V306", "M358 294 V291", "M358 279 V275",
 ];
-// Extra board furniture so the PCB reads as a real board, kept to the edges
-// so the chip keeps its breathing room.
-const header = [0, 1, 2, 3, 4, 5].map((i) => 158 + i * 17); // J1, 1×6 at 2.54 mm
-const stitch = Array.from({ length: 14 }, (_, i) => 60 + i * 21.5); // via stitching
+// vias down to the inner planes
+const gndVias: [number, number][] = [
+  [110, 96], [152, 96], [189, 108], [254, 68], [286, 68], [165, 294], [72, 296], [103, 331],
+  [248, 337], [318, 337],
+];
+const pwrVias: [number, number][] = [
+  [196, 100], [145, 310], [358, 273],
+];
+// small two-pad parts (0805 / 1206)
+type Chip = { x: number; y: number; v?: boolean; ref: string; tx: number; ty: number; a?: "start" | "end" };
+const chips: Chip[] = [
+  { x: 95, y: 72, ref: "F1", tx: 95, ty: 64 },
+  { x: 110, y: 84, v: true, ref: "C2", tx: 104, ty: 87, a: "end" },
+  { x: 152, y: 84, v: true, ref: "C3", tx: 158, ty: 87, a: "start" },
+  { x: 177, y: 108, ref: "C4", tx: 177, ty: 102 },
+  { x: 254, y: 64, v: true, ref: "", tx: 0, ty: 0 },
+  { x: 286, y: 64, v: true, ref: "", tx: 0, ty: 0 },
+  { x: 120, y: 296, ref: "RF", tx: 120, ty: 290 },
+  { x: 84, y: 296, ref: "RG", tx: 84, ty: 290 },
+  { x: 84, y: 316, ref: "R9", tx: 84, ty: 310 },
+  { x: 290, y: 306, v: true, ref: "R10", tx: 284, ty: 309, a: "end" },
+  { x: 358, y: 285, v: true, ref: "R11", tx: 352, ty: 288, a: "end" },
+];
+const chipPath = (c: Chip) =>
+  c.v
+    ? `M${c.x - 3} ${c.y - 6} h6 v3 h-6 Z M${c.x - 3} ${c.y + 3} h6 v3 h-6 Z M${c.x - 2.5} ${c.y - 3} V${c.y + 3} M${c.x + 2.5} ${c.y - 3} V${c.y + 3}`
+    : `M${c.x - 6} ${c.y - 3} v6 h3 v-6 Z M${c.x + 3} ${c.y - 3} v6 h3 v-6 Z M${c.x - 3} ${c.y - 2.5} H${c.x + 3} M${c.x - 3} ${c.y + 2.5} H${c.x + 3}`;
 const cellRows = Array.from({ length: 10 }, (_, i) => 188.5 + i * 2.6);
 const sramCols = Array.from({ length: 13 }, (_, i) => 213.5 + i * 2);
 const holes = [
@@ -188,12 +223,12 @@ const holes = [
   <div
     class="stage"
     role="img"
-    aria-label="Blueprint of a microchip in exploded view. Its pins are wired to the site's links."
+    aria-label="Blueprint of the life-circuit board with its processor in exploded view. Its pins are wired to the site's links."
   >
     <div class="persp">
       <div class="tilt">
         <div class="board">
-          <!-- PCB: outline, holes, passives, traces, routes, dimensions -->
+          <!-- PCB: outline, holes, life-circuit parts, traces, routes, dimensions -->
           <div class="layer" style="--i:0">
             <svg viewBox="0 0 400 400">
               <path d="M44 28 H356 L372 44 V372 H28 V44 Z" class="pcb"></path>
@@ -203,60 +238,81 @@ const holes = [
                   <circle cx={x} cy={y} r="5" class="ln thin" />
                 </g>
               ))}
-              {passives.map((p) => (
-                <g transform={`translate(${p.x} ${p.y})`}>
-                  <rect x="-13" y="-5" width="9" height="10" class="ln thin" />
-                  <rect x="4" y="-5" width="9" height="10" class="ln thin" />
-                  <text x="0" y="-10" class="ref">{p.d}</text>
-                </g>
-              ))}
-              <!-- J1: programming header on the left edge -->
-              <g>
-                {header.map((y, i) => (
-                  i === 0
-                    ? <rect x="40" y={y - 5} width="10" height="10" class="ln thin" />
-                    : <circle cx="45" cy={y} r="5" class="ln thin" />
-                ))}
-                {header.map((y) => <circle cx="45" cy={y} r="2" class="ln thin" />)}
-                <text x="45" y={header[0] - 10} class="ref">J1</text>
-              </g>
-              <!-- D1 + R1/R2 on the right edge -->
-              <g>
-                <rect x="345" y="150" width="8" height="18" class="ln thin" />
-                <rect x="345" y="232" width="8" height="18" class="ln thin" />
-                <path d="M343 192 h12 l-6 9 Z M343 201 h12" class="ln thin" />
-                <text x="362" y="162" class="ref">R1</text>
-                <text x="362" y="200" class="ref">D1</text>
-                <text x="362" y="244" class="ref">R2</text>
-              </g>
-              <!-- via stitching along the top and bottom edges -->
-              {stitch.map((x) => <circle cx={x} cy="40" r="1.6" class="via" />)}
-              {stitch.map((x) => <circle cx={x} cy="360" r="1.6" class="via" />)}
               <!-- silkscreen: board name and revision -->
-              <text x="200" y="352" class="ref silk">EIE-01 · REV C</text>
+              <text x="200" y="352" class="ref silk">LC-01 · REV C</text>
               <text x="126" y="118" class="ref">U1</text>
-              <!-- crystal -->
-              <g transform="translate(308 304)">
-                <rect x="-16" y="-7" width="32" height="14" rx="7" class="ln thin" />
-                <text x="0" y="-12" class="ref">Y1</text>
+              <!-- ===== Life-circuit board (see LifeCircuit.astro) ===== -->
+              <g class="lcb">
+                {copper.map((d) => <path d={d} class="trace" pathLength="100" />)}
+                {gndVias.map(([x, y]) => <circle cx={x} cy={y} r="2.2" class="via" />)}
+                {pwrVias.map(([x, y]) => <g><circle cx={x} cy={y} r="2.4" class="via" /><circle cx={x} cy={y} r="0.9" class="via-dot" /></g>)}
+                <text x="204" y="104" class="ref sm" text-anchor="start">+5V</text>
+                {chips.map((c) => (
+                  <g>
+                    <path d={chipPath(c)} class="ln thin" />
+                    {c.ref && <text x={c.tx} y={c.ty} class="ref sm" text-anchor={c.a ?? "middle"}>{c.ref}</text>}
+                  </g>
+                ))}
+                <!-- BT1: 2-pin battery connector -->
+                <rect x="32" y="64" width="16" height="28" class="ln thin" />
+                <rect x="36" y="68" width="8" height="8" class="ln thin" />
+                <circle cx="40" cy="84" r="4" class="ln thin" />
+                <text x="40" y="101" class="ref sm">BT1</text>
+                <!-- D1: SMA diode, cathode band -->
+                <rect x="64" y="67" width="14" height="10" class="ln thin" />
+                <path d="M74 67 V77" class="ln thin" />
+                <text x="71" y="63" class="ref sm">D1</text>
+                <!-- U2: 7805 in DPAK, tab up -->
+                <rect x="120" y="62" width="26" height="20" class="ln thin" />
+                <rect x="124" y="55" width="18" height="7" class="ln thin" />
+                <text x="133" y="75" class="ref sm">7805</text>
+                <text x="133" y="51" class="ref sm">U2</text>
+                <!-- L1: shielded power inductor -->
+                <rect x="160" y="63" width="18" height="18" class="ln thin" />
+                <circle cx="169" cy="72" r="6" class="ln thin" />
+                <text x="169" y="59" class="ref sm">L1</text>
+                <!-- C1: 1000 µF electrolytic -->
+                <circle cx="196" cy="72" r="10" class="ln thin" />
+                <path d="M188 66 A10 10 0 0 1 204 66" class="ln thin" />
+                <text x="196" y="58" class="ref sm">C1</text>
+                <!-- Y1: 16 MHz crystal (HC-49/SMD) with load caps C5 / C6 -->
+                <rect x="250" y="74" width="40" height="14" rx="7" class="ln thin" />
+                <text x="270" y="98" class="ref sm">Y1</text>
+                <text x="246" y="62" class="ref sm" text-anchor="end">C5</text>
+                <text x="294" y="62" class="ref sm" text-anchor="start">C6</text>
+                <!-- U3: op-amp, SOIC-8 -->
+                <rect x="112" y="300" width="22" height="26" class="ln thin" />
+                <circle cx="116" cy="304" r="1.2" class="ln thin" />
+                {[304, 310, 316, 322].map((y) => <path d={`M106 ${y} H112 M134 ${y} H140`} class="ln thin" />)}
+                <text x="123" y="317" class="ref sm">U3</text>
+                <!-- input pad (the "lectures" terminal) and the antenna -->
+                <circle cx="52" cy="316" r="4" class="ln thin" />
+                <text x="52" y="308" class="ref sm">IN</text>
+                <text x="84" y="345" class="ref sm">ANT1</text>
+                <!-- SW1: 6 mm tactile switch on RST -->
+                <rect x="222" y="300" width="28" height="28" class="ln thin" />
+                <circle cx="236" cy="314" r="8" class="ln thin" />
+                {[[224, 302], [248, 302], [224, 326], [248, 326]].map(([x, y]) => <rect x={x - 2} y={y - 2} width="4" height="4" class="ln thin" />)}
+                <text x="256" y="317" class="ref sm" text-anchor="start">SW1</text>
+                <!-- RV1 trimmer, Q1 (SOT-23), D2 LED -->
+                <rect x="298" y="311" width="14" height="14" class="ln thin" />
+                <circle cx="305" cy="318" r="4.5" class="ln thin" />
+                <path d="M302 321 L308 315" class="ln thin" />
+                <text x="305" y="334" class="ref sm">RV1</text>
+                <rect x="326" y="310" width="10" height="16" class="ln thin" />
+                <path d="M322 314 H326 M322 322 H326 M336 318 H340" class="ln thin" />
+                <text x="331" y="306" class="ref sm">Q1</text>
+                <path d={chipPath({ x: 358, y: 300, v: true, ref: "", tx: 0, ty: 0 })} class="ln thin" />
+                <path d="M355 298.5 h6 l-3 3.5 Z" class="ln thin" />
+                <text x="352" y="303" class="ref sm" text-anchor="end">D2</text>
               </g>
-              {fan.map((t) => (
-                <g transform={`rotate(${t.rot} 200 200)`}>
-                  <path d={t.d} class="trace" pathLength="100" />
-                  <circle cx={t.vx} cy={t.vy} r="2.4" class="via" />
-                </g>
-              ))}
-              {stubs.map((s) => (
-                <g>
-                  <path d={s.d} class="trace" pathLength="100" />
-                  <circle cx={s.vx} cy={s.vy} r="2.2" class="via" />
-                </g>
-              ))}
               {routes.map((r) => (
                 <g class="route" data-k={r.key}>
                   <path d={r.d} class="route__base" pathLength="100" />
                   <path d={r.d} pathLength="100" class="route__pulse" style={`--dur:${r.dur}s;--delay:${r.delay}s`} />
                   <rect x={r.px - 5} y={r.py - 5} width="10" height="10" class="route__pad" />
+                  <path d={chipPath({ x: r.rx, y: r.y, ref: "", tx: 0, ty: 0 })} class="route__res" />
+                  <text x={r.rx} y={r.y - 5} class="ref sm">{r.ref}</text>
                 </g>
               ))}
               <!-- footprint + package centre lines -->
@@ -638,6 +694,17 @@ const holes = [
     stroke: var(--bp-ink-2);
     stroke-width: 0.9;
   }
+  .via-dot { fill: var(--bp-ink-2); }
+  .ref.sm { font-size: 6px; letter-spacing: 0.3px; }
+  /* series resistor on a link route: paper-filled so the trace passes under it */
+  .route__res {
+    fill: var(--bp-paper);
+    stroke: var(--bp-ink);
+    stroke-width: 0.8;
+    transition: stroke 0.2s ease;
+  }
+  .route.live .route__res { stroke: var(--bp-red); }
+  .route.live .ref { fill: var(--bp-red); }
   .route__base {
     fill: none;
     stroke: var(--bp-ink);
