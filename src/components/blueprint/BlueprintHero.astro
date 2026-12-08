@@ -21,6 +21,7 @@ import HeroHologram from "../HeroHologram.astro";
 import HeroScope from "../HeroScope.astro";
 import ThemeToggle from "../ThemeToggle.astro";
 import LifeCircuit from "./LifeCircuit.astro";
+import ResumeViewer from "./ResumeViewer.astro";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
 import "@fontsource/ibm-plex-sans-condensed/600.css";
@@ -92,8 +93,6 @@ const rows = ["A", "B", "C", "D"];
               <img class="pt-color" src="/hero/portrait-color.webp" alt="" width="900" height="1180" loading="lazy" decoding="async" />
               <div class="pt-accent" aria-hidden="true"></div>
               <svg class="pt-dims" viewBox="0 0 100 131" preserveAspectRatio="none" aria-hidden="true">
-                <!-- centre lines through the head -->
-                <path class="pt-center" d="M47 0 V40 M30 20 H64" pathLength="1" />
                 <!-- overall height (left) and shoulder width (top) -->
                 <path class="pt-dim" d="M-6 6 V131 M-9 6 H-3 M-9 131 H-3" pathLength="1" />
                 <path class="pt-dim" d="M4 -5 H96 M4 -8 V-2 M96 -8 V-2" pathLength="1" />
@@ -192,6 +191,9 @@ const rows = ["A", "B", "C", "D"];
       </div>
     </div>
   </dialog>
+
+  <!-- The résumé, opened in place from any résumé link -->
+  <ResumeViewer />
 </section>
 
 <script>
@@ -503,20 +505,24 @@ const rows = ["A", "B", "C", "D"];
      Canvas grid (desktop)
        title  main   main
        notes  main   main
-       views  views  block
+       views (left: schematic, centre: signal, right: title block)
      ================================================================== */
   .bp-canvas {
     position: absolute;
     inset: 28px;
     display: grid;
     --col-l: clamp(250px, 22vw, 330px);
-    grid-template-columns: var(--col-l) minmax(0, 1fr) clamp(250px, 23vw, 330px);
+    --blk: clamp(250px, 23vw, 330px); /* title block width */
+    grid-template-columns: var(--col-l) minmax(0, 1fr) var(--blk);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
+    /* The bottom row spans the whole sheet so the signal view can sit on the
+       sheet's centre line, right under the status bar; the title block is
+       laid over the right end of that row. */
     grid-template-areas:
       "title  main   main"
       "notes  main   main"
       "status status status"
-      "views  views  block";
+      "views  views  views";
     padding: 18px 22px 0;
     font-family: var(--bp-letter);
   }
@@ -829,10 +835,6 @@ const rows = ["A", "B", "C", "D"];
     stroke: var(--bp-ink-2);
     stroke-width: 0.26;
   }
-  .pt-center {
-    stroke: var(--bp-ink-2);
-    stroke-width: 0.26;
-  }
   .pt-lead {
     stroke: var(--bp-ink);
     stroke-width: 0.26;
@@ -894,9 +896,11 @@ const rows = ["A", "B", "C", "D"];
   /* ---------- Sub-views ---------- */
   .bp-views {
     grid-area: views;
+    position: relative;
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    border-top: 1px solid var(--bp-ink);
+    /* side columns are equal, so the middle one is centred on the sheet;
+       the right one is kept free for the title block */
+    grid-template-columns: minmax(var(--blk), 1fr) minmax(0, clamp(320px, 30vw, 460px)) minmax(var(--blk), 1fr);
     animation: plot 0.7s ease-out 0.7s both;
     transform: translateY(calc(var(--t) * 6px));
     opacity: calc(1 - var(--t) * 0.55);
@@ -909,8 +913,17 @@ const rows = ["A", "B", "C", "D"];
     justify-content: space-between;
     min-width: 0;
   }
+  .bp-views::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: var(--blk);
+    border-top: 1px solid var(--bp-ink);
+  }
   .bp-view + .bp-view {
     border-left: 1px solid var(--bp-ink-3);
+    border-right: 1px solid var(--bp-ink-3);
   }
   .bp-view svg {
     display: block;
@@ -1088,9 +1101,11 @@ const rows = ["A", "B", "C", "D"];
 
   /* ---------- Title block ---------- */
   .bp-block {
-    grid-area: block;
+    grid-area: views;
     align-self: end;
-    width: 100%;
+    justify-self: end;
+    position: relative; /* above the sub-views row it overlays */
+    width: var(--blk);
     border-collapse: collapse;
     font-family: var(--bp-letter);
     text-transform: uppercase;
@@ -1157,7 +1172,7 @@ const rows = ["A", "B", "C", "D"];
     .pt-call dt { font-size: 9px; }
   }
   @media (min-width: 881px) and (max-width: 1180px) {
-    .bp-canvas { --col-l: 230px; grid-template-columns: 230px minmax(0, 1fr) 250px; }
+    .bp-canvas { --col-l: 230px; --blk: 250px; }
     .pt-dimtxt--h { display: none; }
   }
 
@@ -1180,7 +1195,7 @@ const rows = ["A", "B", "C", "D"];
         "title  main   main"
         "notes  main   main"
         "status status status"
-        "views  views  block"
+        "views  views  views"
         "pt     pt     pt";
     }
     .bp-portrait {
@@ -1226,7 +1241,9 @@ const rows = ["A", "B", "C", "D"];
     .bp-next { display: none; }
     .bp-notes { margin: 0; opacity: 1; }
     .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
-    .bp-view--scope { border-left: 0 !important; border-top: 1px solid var(--bp-ink-3); }
+    .bp-views::before { right: 0; }
+    .bp-view--scope { border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--bp-ink-3); }
+    .bp-block { grid-area: block; justify-self: stretch; width: 100%; }
     .bp-main { padding-right: 0; }
     .bp-portrait {
       position: relative;

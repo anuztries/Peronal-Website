@@ -21,8 +21,10 @@ const { variant = "fixed" } = Astro.props;
     variant === "blueprint" ? (
       <span class="toggle-label" aria-hidden="true">
         <span class="lbl-k">Sheet</span>
-        <span class="lbl-light">Paper</span>
-        <span class="lbl-dark">Blueprint</span>
+        <span class="lbl-v">
+          <span class="lbl-light">Paper</span>
+          <span class="lbl-dark">Blueprint</span>
+        </span>
       </span>
     ) : (
       <span class="toggle-label" aria-hidden="true">THEME</span>
@@ -123,11 +125,9 @@ const { variant = "fixed" } = Astro.props;
     color: var(--bp-ink);
   }
   .theme-toggle--bp .toggle-label {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    display: grid;
+    align-content: center;
     gap: 2px;
-    min-width: 8.5ch;
     padding: 5px 10px;
     font-family: var(--bp-letter);
     font-size: 11px;
@@ -144,12 +144,28 @@ const { variant = "fixed" } = Astro.props;
     letter-spacing: 0.16em;
     color: var(--bp-ink-2);
   }
+  /* Both names share one grid cell, so the switch is always as wide as the
+     longer word and never jumps when the theme changes. The words swap
+     with a short fade and slide; during the sheet-scan wipe they get their
+     own transition layer (theme-word) so the swap stays smooth there too. */
+  .theme-toggle--bp .lbl-v {
+    display: grid;
+    view-transition-name: theme-word;
+  }
+  .theme-toggle--bp .lbl-light,
+  .theme-toggle--bp .lbl-dark {
+    grid-area: 1 / 1;
+    transition: opacity 0.3s ease, translate 0.3s ease;
+  }
   .theme-toggle--bp .lbl-dark,
   :global(html[data-theme="dark"]) .theme-toggle--bp .lbl-light {
-    display: none;
+    opacity: 0;
+    translate: 0 3px;
   }
+  :global(html[data-theme="dark"]) .theme-toggle--bp .lbl-light { translate: 0 -3px; }
   :global(html[data-theme="dark"]) .theme-toggle--bp .lbl-dark {
-    display: inline;
+    opacity: 1;
+    translate: 0 0;
   }
   .theme-toggle--bp .theme-track {
     align-self: center;

@@ -3,67 +3,74 @@
  * HeroScope.astro: the signal view on the blueprint sheet, drawn like a
  * datasheet timing diagram rather than a glowing oscilloscope screen.
  *
- * Idle: one smooth sine (CH1) drifts slowly across a dotted graticule.
+ * Idle: CH1 shows a captured analogue signal rolling slowly across a
+ * dotted graticule. It is not a textbook sine: it carries a little 2nd and
+ * 3rd harmonic distortion (slightly lopsided peaks, like a real amplifier),
+ * slow amplitude modulation and baseline wander, trace noise, and one
+ * short switching spike per screen. It is generated deterministically at
+ * build time and tiled so the roll loops seamlessly.
+ *
  * Probing: when a chip pin is hovered or focused, HeroHologram fires
- * "holo:probe". The view switches to a two-row timing diagram, a clock
- * (CLK) and the pin's data bus, which "transmits" the first letters of
- * the pin's label as ASCII bytes (PROJECTS → 50 52 4F 4A 45). Edges are
- * slanted like real rise and fall times, and the rows plot in from left
- * to right. Frozen under reduced motion.
+ * "holo:probe". The view becomes a three-row timing diagram: a strobe
+ * clock (CLK), the pin's data bus carrying every byte of the pin's label
+ * as ASCII hex, and a decoder row that spells each character under its
+ * byte (RESUME: 52 45 53 55 4D 45). The number of bytes follows the label,
+ * so nothing is cut off. Data changes on the falling edge and is sampled
+ * at the rising edge, mid-byte. Frozen under reduced motion.
  */
-const VW = 400; // viewBox width
-const PERIOD = 100; // sine period, in viewBox units (4 cycles visible)
-const sine: string[] = [];
-for (let x = 0; x <= VW + PERIOD; x += 1) {
-  const y = 30 - Math.sin((x / PERIOD) * Math.PI * 2) * 17;
-  sine.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
-}
+const VW = 400; // viewBox width; the idle signal repeats every VW units
+const H = 60; // viewBox height
 
-// Clock row: 10 cycles, 3-unit rise and fall
-const CLK_P = 40;
-const E = 3;
-const clk: string[] = ["M0 22"];
-for (let x = 0; x < VW; x += CLK_P) {
-  clk.push(`H${x + CLK_P / 2 - E / 2} L${x + CLK_P / 2 + E / 2} 6 H${x + CLK_P - E / 2} L${x + CLK_P + E / 2} 22`);
-}
-// Bus row: one byte per two clock cycles (5 bytes)
-const BYTE = 80;
-const T = 36; // top of bus
-const B = 54; // bottom of bus
-const X = 4; // half width of a crossing
-const bus: string[] = [`M0 ${T} H${BYTE - X}`, `M0 ${B} H${BYTE - X}`];
-for (let x = BYTE; x < VW; x += BYTE) {
-  bus.push(`M${x - X} ${T} L${x + X} ${B} M${x - X} ${B} L${x + X} ${T}`);
-  bus.push(`M${x + X} ${T} H${Math.min(VW, x + BYTE - X)} M${x + X} ${B} H${Math.min(VW, x + BYTE - X)}`);
-}
-const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
+// Deterministic pseudo-random noise (same drawing on every build)
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+const raw = Array.from({ length: VW }, rnd);
+// band-limit it (moving average, wrapping) so it reads as analogue, not jagged
+const noise = raw.map((_, i) => {
+  let sum = 0;
+  for (let k = -2; k <= 2; k++) sum += raw[(i + k + VW) % VW];
+  return sum / 5;
+});
+const TAU = Math.PI * 2;
+const ring = (d: number, amp: number, period: number, decay: number) =>
+  d >= 0 && d < decay * 6 ? amp * Math.exp(-d / decay) * Math.sin((TAU * d) / period) : 0;
+const signal = (x: number) => {
+  const u = x % VW;
+  const p = (TAU * x) / 100; // fundamental: 4 cycles per screen
+  const env = 1 + 0.14 * Math.sin((TAU * x) / VW + 0.8); // slow AM
+  const wave = Math.sin(p) + 0.08 * Math.sin(2 * p + 0.4) + 0.05 * Math.sin(3 * p);
+  const wander = 1.3 * Math.sin((TAU * 2 * x) / VW + 0.3);
+  const fuzz = noise[u] * 1.3 + raw[(u * 7) % VW] * 0.35; // band-limited + fine trace noise
+  return H / 2 - env * wave * 16 - wander - fuzz - ring(u - 318, 5, 3, 2.2);
+};
+const idle: string[] = [];
+for (let x = 0; x <= VW * 2; x += 1) idle.push(`${x === 0 ? "M" : "L"}${x} ${signal(x).toFixed(2)}`);
 ---
 
 <figure class="scope" role="img" aria-label="Signal timing diagram. Hover a chip pin to probe it.">
   <div class="scope__plot">
     <!-- No aria-hidden here: the sheet hides svg[aria-hidden] on mobile -->
-    <svg viewBox={`0 0 ${VW} 60`} preserveAspectRatio="none" focusable="false">
+    <svg viewBox={`0 0 ${VW} ${H}`} preserveAspectRatio="none" focusable="false">
       <g class="scope__grid">
-        {[40, 80, 120, 160, 200, 240, 280, 320, 360].map((x) => <line x1={x} y1="0" x2={x} y2="60" />)}
-        {[13, 47].map((y) => <line x1="0" y1={y} x2={VW} y2={y} />)}
+        {[40, 80, 120, 160, 200, 240, 280, 320, 360].map((x) => <line x1={x} y1="0" x2={x} y2={H} />)}
+        {[15, 45].map((y) => <line x1="0" y1={y} x2={VW} y2={y} />)}
       </g>
       <line class="scope__zero" x1="0" y1="30" x2={VW} y2="30" />
       <g class="scope__idle">
-        <path d={sine.join(" ")} class="scope__trace" />
+        <path d={idle.join(" ")} class="scope__trace scope__ch1" />
       </g>
       <g class="scope__timing">
-        <path d={clk.join(" ")} class="scope__trace scope__clk" />
-        <path d={bus.join(" ")} class="scope__trace scope__bus" />
+        <path class="scope__trace scope__clk" data-scope-clk d="" />
+        <path class="scope__trace scope__bus" data-scope-bus d="" />
         <line class="scope__cursor" x1="0" y1="2" x2="0" y2="58" />
       </g>
     </svg>
     <div class="scope__rows" aria-hidden="true">
       <span>CLK</span>
       <span data-probe-pin>D</span>
+      <span>CHR</span>
     </div>
-    <div class="scope__bytes" aria-hidden="true">
-      {slots.map((left) => <span style={`left:${left}%`}></span>)}
-    </div>
+    <div class="scope__bytes" data-scope-bytes aria-hidden="true"></div>
   </div>
   <figcaption class="scope__cap">
     <span data-probe-title>CH1 · Signal</span>
@@ -111,7 +118,7 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     vector-effect: non-scaling-stroke;
   }
   .scope__idle {
-    animation: scope-drift 6s linear infinite;
+    animation: scope-drift 26s linear infinite;
     transition: opacity 0.25s ease;
   }
   .scope__timing {
@@ -136,7 +143,7 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     top: 0;
     bottom: 0;
     display: grid;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
     align-items: center;
     font-family: var(--bp-mono);
     font-size: 8.5px;
@@ -144,10 +151,20 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     opacity: 0;
     transition: opacity 0.2s ease;
   }
-  .scope__bytes span {
+  .scope__trace.scope__ch1 { stroke-width: 1.1; }
+  /* one column per byte: hex on the bus, the decoded character below it */
+  .scope__bytes {
     position: absolute;
-    top: 75%;
-    translate: -50% -50%;
+    inset: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr 1fr;
+    pointer-events: none;
+  }
+  .scope__bytes :global(span) {
+    grid-row: 2;
+    place-self: center;
     font-family: var(--bp-mono);
     font-size: 9px;
     letter-spacing: 0.06em;
@@ -157,8 +174,18 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     line-height: 1;
     opacity: 0;
   }
+  .scope__bytes :global(span.chr) {
+    grid-row: 3;
+    min-width: 1.6em;
+    padding: 1px 2px;
+    text-align: center;
+    color: var(--bp-ink);
+    background: transparent;
+    border: 1px solid var(--bp-ink-3);
+  }
   .scope__cap {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 8px;
     margin-top: 6px;
@@ -170,8 +197,6 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     white-space: nowrap;
   }
   .scope__probe {
-    overflow: hidden;
-    text-overflow: ellipsis;
     color: var(--bp-ink-2);
   }
 
@@ -186,14 +211,14 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
     animation: scope-sweep 2.4s linear 0.7s infinite;
   }
   .scope[data-probing] .scope__rows { opacity: 1; }
-  .scope[data-probing] .scope__bytes span {
+  .scope[data-probing] .scope__bytes :global(span) {
     animation: scope-byte 0.3s ease-out both;
-    animation-delay: calc(0.12s + var(--n, 0) * 0.11s);
+    animation-delay: calc(0.1s + var(--n, 0) * 0.6s); /* --n: position along the bus, 0 to 1 */
   }
   .scope[data-probing] .scope__probe { color: var(--bp-red); }
 
   @keyframes scope-drift {
-    to { transform: translateX(-100px); }
+    to { transform: translateX(-400px); }
   }
   @keyframes scope-plot {
     from { clip-path: inset(0 100% 0 0); }
@@ -209,32 +234,74 @@ const slots = [0, 1, 2, 3, 4].map((i) => ((i * BYTE + BYTE / 2) / VW) * 100);
   }
   @media (prefers-reduced-motion: reduce) {
     .scope :global(*) { animation: none !important; }
-    .scope[data-probing] .scope__bytes span { opacity: 1; }
+    .scope[data-probing] .scope__bytes :global(span) { opacity: 1; }
   }
 </style>
 
 <script>
   // The chip announces which pin is hovered; plot that pin's signal.
-  // The data row sends the label's first five letters as ASCII bytes.
+  // The bus sends the whole label, one ASCII byte per clock, so the number
+  // of byte slots (and the clock) is rebuilt for each label.
+  const VW = 400;
+  const E = 2.5; // half the rise/fall time, in viewBox units
+
+  const clockPath = (n: number) => {
+    const w = VW / n;
+    // low for the first half of each byte, rising mid-byte (sample point)
+    const d = ["M0 15"];
+    for (let i = 0; i < n; i++) {
+      const x = i * w;
+      d.push(`H${x + w / 2 - E} L${x + w / 2 + E} 5 H${x + w - E} L${x + w + E} 15`);
+    }
+    return d.join(" ");
+  };
+  const busPath = (n: number) => {
+    const w = VW / n;
+    const T = 22;
+    const B = 38;
+    const d = [`M0 ${T} H${w - E}`, `M0 ${B} H${w - E}`];
+    for (let i = 1; i < n; i++) {
+      const x = i * w;
+      d.push(`M${x - E} ${T} L${x + E} ${B} M${x - E} ${B} L${x + E} ${T}`);
+      d.push(`M${x + E} ${T} H${i === n - 1 ? VW : x + w - E} M${x + E} ${B} H${i === n - 1 ? VW : x + w - E}`);
+    }
+    return d.join(" ");
+  };
+
   document.addEventListener("holo:probe", (e) => {
     const detail = (e as CustomEvent<{ pin: string; label: string } | null>).detail;
+    const text = (detail?.label ?? "").toUpperCase();
+    const n = Math.max(1, text.length);
     document.querySelectorAll<HTMLElement>(".scope").forEach((scope) => {
       scope.toggleAttribute("data-probing", false);
-      if (detail) {
-        void scope.offsetWidth; // restart the plot-in animation
-        scope.toggleAttribute("data-probing", true);
-      }
       const label = scope.querySelector("[data-probe-label]");
       const title = scope.querySelector("[data-probe-title]");
       const pin = scope.querySelector("[data-probe-pin]");
-      if (label) label.textContent = detail ? `Pin ${detail.pin} · ${detail.label} (ASCII)` : "Hover a pin to probe";
+      const bytes = scope.querySelector<HTMLElement>("[data-scope-bytes]");
+      if (label) label.textContent = detail ? `Pin ${detail.pin} · "${text}" · ${text.length} bytes` : "Hover a pin to probe";
       if (title) title.textContent = detail ? "Timing diagram" : "CH1 · Signal";
       if (pin) pin.textContent = detail ? `P${detail.pin}` : "D";
-      const chars = (detail?.label ?? "").toUpperCase().padEnd(5, " ").slice(0, 5);
-      scope.querySelectorAll<HTMLElement>(".scope__bytes span").forEach((s, i) => {
-        s.textContent = chars.charCodeAt(i).toString(16).toUpperCase().padStart(2, "0");
-        s.style.setProperty("--n", String(i));
-      });
+      if (!detail) return;
+      scope.querySelector("[data-scope-clk]")?.setAttribute("d", clockPath(n));
+      scope.querySelector("[data-scope-bus]")?.setAttribute("d", busPath(n));
+      if (bytes) {
+        bytes.replaceChildren();
+        [...text].forEach((ch, i) => {
+          const hex = document.createElement("span");
+          hex.textContent = ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0");
+          const chr = document.createElement("span");
+          chr.className = "chr";
+          chr.textContent = ch === " " ? "␠" : ch;
+          for (const s of [hex, chr]) {
+            s.style.gridColumn = String(i + 1);
+            s.style.setProperty("--n", (i / n).toFixed(3));
+          }
+          bytes.append(hex, chr);
+        });
+        bytes.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+      }
+      void scope.offsetWidth; // restart the plot-in animation
+      scope.toggleAttribute("data-probing", true);
     });
   });
 </script>

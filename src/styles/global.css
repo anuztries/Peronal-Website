@@ -105,10 +105,19 @@
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* The hero switch's label word (Paper / Blueprint) cross-fades in place */
+::view-transition-old(theme-word),
+::view-transition-new(theme-word) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
-  ::view-transition-group(theme-knob) {
+  ::view-transition-group(theme-knob),
+  ::view-transition-old(theme-word),
+  ::view-transition-new(theme-word) {
     animation: none;
   }
 }
