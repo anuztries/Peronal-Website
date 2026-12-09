@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 export default function Crosshair() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isVisible, setIsVisible] = useState(false);
   const [hoveredMask, setHoveredMask] = useState(null);
+  const [, setDialogTick] = useState(0);
 
   // Use a ref to throttle mouse moves to animation frames for smooth 60fps performance
   const frameRef = useRef(null);
@@ -44,10 +46,17 @@ export default function Crosshair() {
       setHoveredMask(null);
     };
 
+    // Re-render when a dialog opens or closes, so the lines move into (or
+    // out of) it straight away, not on the next mouse move.
+    const mo = new MutationObserver(() => setDialogTick((t) => t + 1));
+    // (the whole document: the <body> is replaced on every page change)
+    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
+
     window.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseleave", handleMouseLeave);
 
     return () => {
+      mo.disconnect();
       window.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
@@ -60,7 +69,7 @@ export default function Crosshair() {
   // Build vertical line segments: only skip the hovered mask
   const vSegments = buildVerticalSegments(mousePos, hoveredMask);
 
-  return (
+  const lines = (
     <>
       {hSegments.map((seg, i) => (
         <div
@@ -90,6 +99,13 @@ export default function Crosshair() {
       ))}
     </>
   );
+
+  // A modal <dialog> (the life circuit, the resume viewer) lives in the
+  // browser's top layer, above every z-index on the page. Render the
+  // crosshair inside the open dialog so it stays on top of it.
+  // If dialogs are stacked, the last one opened is drawn on top.
+  const modal = [...document.querySelectorAll("dialog[open]")].pop();
+  return modal ? createPortal(lines, modal) : lines;
 }
 
 // File 2's highly efficient math functions

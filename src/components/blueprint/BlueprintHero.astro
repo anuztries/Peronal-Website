@@ -1,0 +1,1349 @@
+---
+/**
+ * BlueprintHero.astro: the home page hero as an engineering blueprint.
+ *
+ * Sheet 1 (on load): title box with the typed name, the exploded-view chip
+ * with its pin callouts (the site's links), orthographic sub-views, a signal
+ * graph, notes and a title block.
+ *
+ * Sheet 2 (after scrolling, desktop): the section is pinned while you scroll;
+ * the chip drawing slides aside at a different speed from the paper (parallax)
+ * and a blueprint drawing of the designer slides in, its dimension lines
+ * plotting themselves. The photo is only revealed after the visitor scrolls.
+ *
+ * Theme: dark = cyanotype (white ink on blue), light = blue ink on drafting
+ * paper. All colours are --bp-* tokens set on .bp.
+ *
+ * The portrait masks in /public/hero are generated from profilepic.jpg by
+ * scripts/blueprint-portrait.py.
+ */
+import HeroHologram from "./HeroHologram.astro";
+import HeroScope from "./HeroScope.astro";
+import ThemeToggle from "../layout/ThemeToggle.astro";
+import LifeCircuit from "./LifeCircuit.astro";
+import ResumeViewer from "./ResumeViewer.astro";
+import "@fontsource/ibm-plex-sans-condensed/400.css";
+import "@fontsource/ibm-plex-sans-condensed/500.css";
+import "@fontsource/ibm-plex-sans-condensed/600.css";
+import "@fontsource/noto-sans-devanagari/devanagari-500.css";
+
+interface Link {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+interface Props {
+  navs: Link[];
+  socials: Link[];
+}
+const { navs, socials } = Astro.props;
+
+const zones = [1, 2, 3, 4, 5, 6];
+const rows = ["A", "B", "C", "D"];
+---
+
+<section class="bp" data-bp aria-label="Introduction">
+  <div class="bp-sticky">
+    <div class="bp-sheet">
+      <!-- Paper grid: moves slower than the drawing (parallax) -->
+      <div class="bp-paper" aria-hidden="true"></div>
+
+      <!-- Sheet frame: outer + inner border, zone references -->
+      <div class="bp-frame" aria-hidden="true">
+        <div class="bp-zones bp-zones--top">{zones.map((z) => <span>{z}</span>)}</div>
+        <div class="bp-zones bp-zones--bottom">{zones.map((z) => <span>{z}</span>)}</div>
+        <div class="bp-zones bp-zones--left">{rows.map((z) => <span>{z}</span>)}</div>
+        <div class="bp-zones bp-zones--right">{rows.map((z) => <span>{z}</span>)}</div>
+      </div>
+
+      <div class="bp-toggle"><ThemeToggle variant="blueprint" /></div>
+
+      <div class="bp-canvas">
+        <!-- ============ Title box ============ -->
+        <header class="bp-title">
+          <h1 class="bp-name">
+            <span class="sr-only">Anuj Khatri</span>
+            <span class="bp-name__line" aria-hidden="true">
+              <span class="bp-name__text" data-typer>ANUJ KHATRI</span><span class="bp-name__caret"></span>
+            </span>
+          </h1>
+          <p class="bp-role">Electronic Information Engineering student</p>
+        </header>
+
+        <!-- ============ Main view: exploded chip ============ -->
+        <div class="bp-main">
+          <div class="bp-chip">
+            <p class="bp-caption">Isometric exploded view · U1, LQFP-32 · items 1–4</p>
+            <HeroHologram left={navs} right={socials} />
+          </div>
+
+
+          <!-- ============ Sheet 2: the designer ============ -->
+          <figure class="bp-portrait">
+            <div class="pt-fig">
+              <div class="pt-lines" role="img" aria-label="Blueprint-style drawing of Anuj Khatri"></div>
+              <img class="pt-color" src="/hero/portrait-color.webp" alt="" width="900" height="1180" loading="lazy" decoding="async" />
+              <div class="pt-accent" aria-hidden="true"></div>
+              <svg class="pt-dims" viewBox="0 0 100 131" preserveAspectRatio="none" aria-hidden="true">
+                <!-- overall height (left) and shoulder width (top) -->
+                <path class="pt-dim" d="M-6 6 V131 M-9 6 H-3 M-9 131 H-3" pathLength="1" />
+                <path class="pt-dim" d="M4 -5 H96 M4 -8 V-2 M96 -8 V-2" pathLength="1" />
+                <!-- callout leaders -->
+                <!-- callout leaders: a paper halo under each keeps it readable
+                     where it crosses the photo; a dot marks what it points at -->
+                {["M42 16 L20 9 H-14", "M44 62 L84 84 H110", "M80 58 L94 34 H110"].map((d) => (
+                  <path class="pt-halo" d={d} pathLength="1" />
+                ))}
+                {["M42 16 L20 9 H-14", "M44 62 L84 84 H110", "M80 58 L94 34 H110"].map((d) => (
+                  <path class="pt-lead" d={d} pathLength="1" />
+                ))}
+                {[[42, 16], [44, 62], [80, 58]].map(([x, y]) => <circle class="pt-dot" cx={x} cy={y} r="0.9" />)}
+              </svg>
+              <span class="pt-dimtxt pt-dimtxt--h">H</span>
+              <span class="pt-dimtxt pt-dimtxt--w">W</span>
+              <dl class="pt-call pt-call--1"><dt>Origin</dt><dd>Nepal</dd></dl>
+              <dl class="pt-call pt-call--2"><dt>Program</dt><dd>Electronic Information Engineering</dd></dl>
+              <dl class="pt-call pt-call--3"><dt>Based in</dt><dd>Chengdu · UESTC</dd></dl>
+            </div>
+            <figcaption class="bp-caption">Detail B · the designer, front elevation</figcaption>
+          </figure>
+        </div>
+
+        <!-- ============ Notes ============ -->
+        <aside class="bp-notes">
+          <table class="bp-parts">
+            <caption>Parts list</caption>
+            <thead><tr><th>Item</th><th>Part</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Lid, marked EIE</td></tr>
+              <tr class="red"><td>2</td><td>Silicon die</td></tr>
+              <tr><td>3</td><td>Lead frame, 32 leads</td></tr>
+              <tr><td>4</td><td>PCB, 34 × 34 mm</td></tr>
+            </tbody>
+          </table>
+          <h2>Notes</h2>
+          <ol>
+            <li>Studying Electronic Information Engineering at UESTC, Chengdu.</li>
+            <li>Originally from Nepal.</li>
+            <li>Every pin is a link. Hover one to probe its signal below.</li>
+          </ol>
+        </aside>
+
+        <!-- Status bar: fixed in the centre of the sheet, above the sub-views -->
+        <div class="bp-status-row">
+          <div class="bp-status">
+            <span class="bp-status__live" aria-hidden="true"></span>
+            <span>Chengdu <time class="bp-num" data-clock>--:--</time> UTC+8</span>
+            <span class="bp-status__sep" aria-hidden="true"></span>
+            <span>From Nepal</span>
+            <span class="bp-status__sep" aria-hidden="true"></span>
+            <span>EIE, UESTC</span>
+          </div>
+        </div>
+
+        <!-- ============ Orthographic sub-views ============ -->
+        <div class="bp-views">
+          <button class="bp-view bp-view--lc" type="button" data-lc-open aria-haspopup="dialog">
+            <span class="lc-thumb"><LifeCircuit mini /></span>
+            <span class="lc-cap">
+              <span class="lc-cap__t">Schematic · life circuit</span>
+              <span class="lc-cap__s">U1 in context: student life, drawn as a circuit</span>
+              <span class="lc-cap__go">Open drawing</span>
+            </span>
+          </button>
+          <div class="bp-view bp-view--scope">
+            <HeroScope />
+          </div>
+        </div>
+
+        <!-- ============ Title block ============ -->
+        <table class="bp-block">
+          <tbody>
+            <tr><th>Title</th><td colspan="3">Anuj Khatri · portfolio</td></tr>
+            <tr>
+              <th>Drawing</th>
+              <td colspan="3">
+                <span class="s1">U1 exploded assembly</span><span class="s2">Designer, front elevation</span>
+              </td>
+            </tr>
+            <tr><th>Drawn by</th><td colspan="3">Anuj Khatri</td></tr>
+            <tr>
+              <th>Sheet</th>
+              <td class="bp-sheetno">
+                <span class="bp-num"><span class="s1">01 / 02</span><span class="s2">02 / 02</span></span>
+                <!-- the way to the other sheet, part of the title block -->
+                <button class="bp-next" type="button" data-next>
+                  <span class="s1"><span class="bp-next__long">Next sheet</span><span class="bp-next__short">Next</span></span>
+                  <span class="s2"><span class="bp-next__long">Previous sheet</span><span class="bp-next__short">Prev</span></span>
+                  <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 V8.5 M2 5.5 L5 8.5 L8 5.5" /></svg>
+                </button>
+              </td>
+              <th>Rev</th><td class="bp-num">C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheet 3: the life circuit, as an overlay -->
+  <dialog class="lc" data-lc aria-labelledby="lc-title">
+    <div class="lc__sheet">
+      <header class="lc__head">
+        <h2 id="lc-title">Life circuit <span>· schematic LC-01, sheet 3 / 3</span></h2>
+        <button type="button" class="lc__close" data-lc-close>Close <span aria-hidden="true">✕</span></button>
+      </header>
+      <div class="lc__body">
+        <div class="lc__draw"><LifeCircuit navs={navs} socials={socials} /></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The résumé, opened in place from any résumé link -->
+  <ResumeViewer />
+</section>
+
+<script>
+  /* Everything here runs once per page visit (see scripts/lifecycle.ts):
+   * with view transitions the page isn't reloaded when you come back to
+   * it, so timers, observers and the scroll timeline are rebuilt on each
+   * visit and torn down when you leave.
+   */
+  import { createTimeline, onScroll } from "animejs";
+  import { onPage } from "../../scripts/lifecycle";
+
+  /* ---------------- Scroll choreography (anime.js) ----------------
+   * Desktop: the section is pinned (position: sticky) for its extra height.
+   * One anime.js timeline is scrubbed by scroll (onScroll + sync smoothing)
+   * and writes four CSS variables on the section:
+   *   --e     0→1  the chip assembly explodes further along its axis
+   *   --spin       …and turns, so you see the stack from a new angle
+   *   --t     0→1  sheet 2: the chip slides aside, the portrait slides in
+   *   --d     0→1  the portrait plots in, then its dimensions and callouts
+   * CSS does all the drawing with calc(); the chip redraws its leader lines
+   * on "holo:redraw". Phones: no pinning, the portrait reveals as it scrolls
+   * into view. Reduced motion: no timeline at all; CSS shows the end state.
+   */
+  function scrollSheets(sec: HTMLElement) {
+    const desktop = matchMedia("(min-width: 881px)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const portrait = sec.querySelector<HTMLElement>(".bp-portrait")!;
+    const state = { e: 0, spin: 0, t: 0, d: 0 };
+    const write = () => {
+      sec.style.setProperty("--e", state.e.toFixed(4));
+      sec.style.setProperty("--spin", `${state.spin.toFixed(3)}deg`);
+      sec.style.setProperty("--t", state.t.toFixed(4));
+      sec.style.setProperty("--d", state.d.toFixed(4));
+      sec.classList.toggle("is-s2", state.t > 0.5);
+      document.dispatchEvent(new Event("holo:redraw"));
+    };
+    let tl: ReturnType<typeof createTimeline> | null = null;
+
+    const build = () => {
+      tl?.revert();
+      tl = null;
+      Object.assign(state, { e: 0, spin: 0, t: 0, d: 0 });
+      if (reduce.matches) return;
+      if (desktop.matches) {
+        tl = createTimeline({
+          defaults: { ease: "inOutSine" },
+          onUpdate: write,
+          autoplay: onScroll({
+            target: sec,
+            enter: { container: "top", target: "top" },
+            leave: { container: "bottom", target: "bottom" },
+            sync: 0.35, // eased catch-up: wheel steps glide, but it never lags far behind
+          }),
+        })
+          // 1. inspect the assembly: parts separate and the stack turns
+          .add(state, { e: 1, spin: -12, duration: 340 }, 0)
+          // 2. turn to sheet 2
+          .add(state, { t: 1, duration: 420, ease: "inOutQuad" }, 300)
+          // 3. the drawing of the designer plots in
+          .add(state, { d: 1, duration: 360, ease: "outSine" }, 520)
+          .add(state, { e: 1, duration: 120 }, 880); // hold at the end
+      } else {
+        tl = createTimeline({
+          defaults: { ease: "linear" },
+          onUpdate: write,
+          autoplay: onScroll({
+            target: portrait,
+            enter: { container: "bottom", target: "top" },
+            leave: { container: "center", target: "center" },
+            sync: 0.35,
+          }),
+        })
+          .add(state, { t: 1, duration: 600, ease: "outQuad" }, 0)
+          .add(state, { d: 1, duration: 750 }, 250);
+      }
+      write();
+    };
+    build();
+    desktop.addEventListener("change", build);
+    reduce.addEventListener("change", build);
+
+    // The title block's sheet button: on to sheet 2, or back to sheet 1
+    const next = sec.querySelector<HTMLButtonElement>("[data-next]");
+    const go = () => {
+      const top = sec.getBoundingClientRect().top + scrollY;
+      const toEnd = !sec.classList.contains("is-s2");
+      if (!desktop.matches) {
+        portrait.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
+    };
+    next?.addEventListener("click", go);
+
+    return () => {
+      tl?.revert();
+      desktop.removeEventListener("change", build);
+      reduce.removeEventListener("change", build);
+      next?.removeEventListener("click", go);
+    };
+  }
+
+  /* ---------------- Sheet 3: the life-circuit overlay ----------------
+   * The footer thumbnail opens a modal <dialog>: Esc, the Close button or a
+   * click outside the sheet closes it, and focus returns to the thumbnail.
+   * Pointing at a bill-of-materials row lights its part in the drawing, and
+   * the other way round. Pointing at one link lights only that link's net.
+   */
+  function lifeCircuit(lc: HTMLDialogElement) {
+    const opener = document.querySelector<HTMLElement>("[data-lc-open]");
+    opener?.addEventListener("click", () => lc.showModal());
+    lc.querySelector("[data-lc-close]")?.addEventListener("click", () => lc.close());
+    lc.addEventListener("click", (e) => {
+      if (e.target === lc) lc.close(); // the backdrop
+    });
+    lc.addEventListener("close", () => opener?.focus());
+
+    const parts = Array.from(lc.querySelectorAll<SVGGElement>(".lc-part"));
+    const rows = Array.from(lc.querySelectorAll<HTMLTableRowElement>("tr[data-refs]"));
+    const light = (refs: string[] | null) => {
+      for (const p of parts) p.classList.toggle("on", !!refs?.includes(p.dataset.ref!));
+      for (const r of rows) r.classList.toggle("on", !!refs?.some((x) => r.dataset.refs!.split(" ").includes(x)));
+    };
+    for (const r of rows) {
+      const refs = r.dataset.refs!.split(" ");
+      r.addEventListener("pointerenter", () => light(refs));
+      r.addEventListener("pointerleave", () => light(null));
+    }
+    for (const p of parts) {
+      p.addEventListener("pointerenter", () => light([p.dataset.ref!]));
+      p.addEventListener("pointerleave", () => light(null));
+    }
+    for (const a of lc.querySelectorAll<SVGAElement>("a.lc-link[data-net]")) {
+      const net = lc.querySelectorAll(`[data-net="${a.dataset.net}"]`);
+      const on = (v: boolean) => net.forEach((el) => el.classList.toggle("net-on", v));
+      a.addEventListener("pointerenter", () => on(true));
+      a.addEventListener("pointerleave", () => on(false));
+      a.addEventListener("focus", () => on(true));
+      a.addEventListener("blur", () => on(false));
+    }
+  }
+
+  /* ---------------- Live Chengdu clock ---------------- */
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" });
+  function clock() {
+    const tick = () =>
+      document.querySelectorAll<HTMLElement>("[data-clock]").forEach((t) => (t.textContent = fmt.format(new Date())));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }
+
+  /* ---------------- Name typer ----------------
+   * Types ANUJ KHATRI, deletes it one character at a time, types अनुज खत्री,
+   * deletes it, and loops. Devanagari is split into grapheme clusters so a
+   * consonant and its vowel sign appear together.
+   */
+  const NAMES = [
+    { text: "ANUJ KHATRI", lang: "en" },
+    { text: "अनुज खत्री", lang: "ne" },
+  ];
+  const graphemes = (s: string): string[] => {
+    const Seg = (Intl as any).Segmenter;
+    if (!Seg) return Array.from(s);
+    return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x: any) => x.segment);
+  };
+  function typer(el: HTMLElement) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let alive = true;
+    const wait = (ms: number) =>
+      new Promise<void>((res, rej) => setTimeout(() => (alive ? res() : rej()), ms));
+    (async () => {
+      let i = 0;
+      await wait(2800);
+      for (;;) {
+        const cur = graphemes(NAMES[i].text);
+        for (let n = cur.length - 1; n >= 0; n--) {
+          el.textContent = cur.slice(0, n).join("");
+          await wait(55);
+        }
+        await wait(450);
+        i = (i + 1) % NAMES.length;
+        const next = graphemes(NAMES[i].text);
+        el.lang = NAMES[i].lang;
+        el.dataset.lang = NAMES[i].lang;
+        for (let n = 1; n <= next.length; n++) {
+          el.textContent = next.slice(0, n).join("");
+          await wait(n === 1 ? 160 : 115);
+        }
+        await wait(2800);
+      }
+    })().catch(() => {}); // stopped: the page was left
+    return () => {
+      alive = false;
+    };
+  }
+
+  onPage(() => {
+    const sec = document.querySelector<HTMLElement>("[data-bp]");
+    if (!sec) return;
+    const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
+    const name = document.querySelector<HTMLElement>("[data-typer]");
+    if (lc) lifeCircuit(lc);
+    const stops = [scrollSheets(sec), clock(), name ? typer(name) : undefined];
+    return () => stops.forEach((stop) => stop?.());
+  });
+</script>
+
+<style>
+  /* ==================================================================
+     Tokens. Light = blue ink on drafting paper; dark = cyanotype.
+     ================================================================== */
+  .bp {
+    --bp-paper: #f5f7fb;
+    --bp-paper-shade: #e3eaf6;
+    --bp-ink: #1b4aa6;
+    --bp-ink-2: rgb(27 74 166 / 0.62);
+    --bp-ink-3: rgb(27 74 166 / 0.24);
+    --bp-grid: rgb(27 74 166 / 0.06);
+    --bp-grid-major: rgb(27 74 166 / 0.13);
+    --bp-red: #c8372d;
+    --bp-letter: "IBM Plex Sans Condensed", "Inter", ui-sans-serif, sans-serif;
+    --bp-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --t: 0;
+    --d: 0;
+    --e: 0;
+    --spin: 0deg;
+    position: relative;
+    height: 320vh; /* extra height = the scroll distance while pinned */
+    color: var(--bp-ink);
+    background: var(--bp-paper);
+    /* scrollbars inside the hero's overlays (life circuit, résumé) */
+    --sb-thumb: color-mix(in srgb, var(--bp-ink) 40%, transparent);
+    --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
+    scrollbar-color: var(--sb-thumb) transparent;
+  }
+  :global(html[data-theme="dark"]) .bp {
+    --bp-paper: #17428f;
+    --bp-paper-shade: #1e4c9c;
+    --bp-ink: #eef4ff;
+    --bp-ink-2: rgb(238 244 255 / 0.62);
+    --bp-ink-3: rgb(238 244 255 / 0.25);
+    --bp-grid: rgb(255 255 255 / 0.04);
+    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-red: #f2705a;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bp-num {
+    font-family: var(--bp-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bp-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .bp-sheet {
+    position: relative;
+    height: 100%;
+  }
+
+  /* Paper: grid + a soft vignette, like a printed cyanotype */
+  .bp-paper {
+    position: absolute;
+    inset: -60px 0;
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.12) 100%),
+      linear-gradient(var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px;
+    transform: translateY(calc(var(--t) * -40px));
+  }
+  :global(html:not([data-theme="dark"])) .bp-paper {
+    background:
+      linear-gradient(var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px;
+  }
+
+  /* ---------- Frame ---------- */
+  .bp-frame {
+    position: absolute;
+    inset: 14px;
+    border: 2px solid var(--bp-ink);
+    pointer-events: none;
+  }
+  .bp-frame::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 1px solid var(--bp-ink);
+  }
+  .bp-zones {
+    position: absolute;
+    display: flex;
+    font-family: var(--bp-mono);
+    font-size: 9px;
+    color: var(--bp-ink-2);
+  }
+  .bp-zones span {
+    flex: 1;
+    display: grid;
+    place-items: center;
+  }
+  .bp-zones--top,
+  .bp-zones--bottom {
+    left: 14px;
+    right: 14px;
+    height: 14px;
+  }
+  .bp-zones--top { top: 0; }
+  .bp-zones--bottom { bottom: 0; }
+  .bp-zones--top span + span,
+  .bp-zones--bottom span + span {
+    border-left: 1px solid var(--bp-ink-3);
+  }
+  .bp-zones--left,
+  .bp-zones--right {
+    top: 14px;
+    bottom: 14px;
+    width: 14px;
+    flex-direction: column;
+  }
+  .bp-zones--left { left: 0; }
+  .bp-zones--right { right: 0; }
+  .bp-zones--left span + span,
+  .bp-zones--right span + span {
+    border-top: 1px solid var(--bp-ink-3);
+  }
+
+  .bp-toggle {
+    position: absolute;
+    top: 38px;
+    right: 38px;
+    z-index: 6;
+  }
+
+  /* ==================================================================
+     Canvas grid (desktop)
+       title  main   main
+       notes  main   main
+       views (left: schematic, centre: signal, right: title block)
+     ================================================================== */
+  .bp-canvas {
+    position: absolute;
+    inset: 28px;
+    display: grid;
+    --col-l: clamp(250px, 22vw, 330px);
+    --blk: clamp(250px, 23vw, 330px); /* title block width */
+    grid-template-columns: var(--col-l) minmax(0, 1fr) var(--blk);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    /* The bottom row spans the whole sheet so the signal view can sit on the
+       sheet's centre line, right under the status bar; the title block is
+       laid over the right end of that row. */
+    grid-template-areas:
+      "title  main   main"
+      "notes  main   main"
+      "status status status"
+      "views  views  views";
+    padding: 18px 22px 0;
+    font-family: var(--bp-letter);
+  }
+
+  /* ---------- Title box ---------- */
+  /* A drafted name label, not a card: a red tick, the name on a fixed-height
+     line (so English ↔ Nepali never changes its size), a rule, the role. */
+  .bp-title {
+    grid-area: title;
+    align-self: start;
+    position: relative;
+    padding: 2px 0 0 14px;
+    border-left: 2px solid var(--bp-red);
+    animation: plot 0.7s ease-out 0.1s both;
+  }
+  .bp-name {
+    margin: 0;
+    line-height: 1;
+  }
+  .bp-name__line {
+    display: flex;
+    align-items: center;
+    height: 1.45em; /* fits Devanagari's taller glyphs too */
+    overflow: hidden;
+    font-family: var(--bp-letter);
+    font-size: clamp(22px, 1.9vw, 30px);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--bp-ink);
+  }
+  .bp-name__text[data-lang="ne"] {
+    font-family: "Noto Sans Devanagari", var(--bp-letter);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .bp-name__caret {
+    display: inline-block;
+    width: 0.12em;
+    height: 0.9em;
+    margin-left: 0.1em;
+    background: var(--bp-red);
+    animation: caret 1s steps(1) infinite;
+  }
+  .bp-role {
+    margin: 4px 0 0;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--bp-ink-3);
+    max-width: 26em;
+    font-family: var(--bp-letter);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--bp-ink-2);
+  }
+  /* ---------- Notes ---------- */
+  .bp-notes {
+    grid-area: notes;
+    align-self: end;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    animation: plot 0.7s ease-out 0.5s both;
+    opacity: calc(1 - var(--t) * 0.15);
+  }
+  .bp-notes h2 {
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    font-family: var(--bp-letter);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+  }
+  .bp-notes ol {
+    margin: 0;
+    padding-left: 1.6em;
+    color: var(--bp-ink);
+  }
+  .bp-notes li {
+    font-family: var(--bp-letter);
+    font-size: 12px;
+    padding-left: 0.2em;
+  }
+  .bp-parts {
+    width: 100%;
+    margin: 0 0 18px;
+    border-collapse: collapse;
+    font-size: 9.5px;
+    color: var(--bp-ink-2);
+    opacity: calc(1 - var(--t));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .bp-parts caption {
+    text-align: left;
+    color: var(--bp-ink);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    padding-bottom: 6px;
+  }
+  .bp-parts th,
+  .bp-parts td {
+    border: 1px solid var(--bp-ink-3);
+    padding: 2px 6px;
+    text-align: left;
+    font-weight: 500;
+  }
+  .bp-parts th { font-size: 9px; color: var(--bp-ink-2); }
+  .bp-parts td:first-child { font-family: var(--bp-mono); width: 1%; text-align: center; }
+  .bp-parts tr.red td { color: var(--bp-red); }
+  .bp-notes li::marker {
+    font-family: var(--bp-mono);
+    color: var(--bp-ink-2);
+  }
+
+  /* ---------- Main view ---------- */
+  .bp-main {
+    grid-area: main;
+    position: relative;
+    /* mirror the left column so the chip and the status bar share the
+       sheet's centre line */
+    padding-right: clamp(0px, calc(100% - 600px), var(--col-l)); /* never squeeze the chip into its narrow layout */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 0;
+  }
+  .bp-chip {
+    width: min(100%, 860px, calc((100svh - 330px) * 1.55));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* sheet 2: slide left and shrink, faster than the paper */
+    transform: translateX(calc(var(--t) * -38%)) scale(calc(1 - var(--t) * 0.4));
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+  .bp-caption {
+    position: relative;
+    z-index: 4; /* a knock-out label: sits over the linework */
+    background: var(--bp-paper);
+    padding-inline: 4px;
+    margin: 2px 0 0;
+    font-family: var(--bp-letter);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bp-ink);
+    border-bottom: 1px solid var(--bp-ink);
+    padding-bottom: 2px;
+  }
+
+  /* Sheet number + the way to the other sheet, inside the title block */
+  .bp-sheetno {
+    white-space: nowrap;
+  }
+  .bp-sheetno > .bp-num { margin-right: 10px; vertical-align: middle; }
+  .bp-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 18px;
+    padding: 0 6px 0 7px;
+    vertical-align: middle;
+    border: 1px solid var(--bp-ink-2);
+    background: transparent;
+    font: 500 8.5px/1 var(--bp-letter);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--bp-ink);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .bp-next__short { display: none; }
+  .bp-next svg {
+    width: 9px;
+    height: 9px;
+    fill: none;
+    stroke: var(--bp-red);
+    stroke-width: 1.4;
+    transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bp.is-s2 .bp-next svg { rotate: 180deg; }
+  .bp-next:hover,
+  .bp-next:focus-visible {
+    background: color-mix(in srgb, var(--bp-ink) 8%, transparent);
+    border-color: var(--bp-ink);
+  }
+  .bp-next:hover svg,
+  .bp-next:focus-visible svg { translate: 0 2px; }
+  .bp.is-s2 .bp-next:hover svg,
+  .bp.is-s2 .bp-next:focus-visible svg { translate: 0 -2px; }
+  .bp-next:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: 2px; }
+  @keyframes nudge {
+    0%, 100% { translate: 0 -1px; }
+    50% { translate: 0 2px; }
+  }
+  .bp-status-row {
+    grid-area: status;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 12px;
+  }
+  .bp-status {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em 1em;
+    padding: 0.5em 1.1em;
+    font-family: var(--bp-letter);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--bp-ink);
+    border: 1px solid var(--bp-ink-2);
+    background: var(--bp-paper);
+    animation: plot 0.6s ease-out 1.5s both;
+  }
+  .bp-status__sep {
+    width: 1px;
+    height: 1em;
+    background: var(--bp-ink-3);
+  }
+  .bp-status__live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bp-red);
+    animation: live 2s ease-in-out infinite;
+  }
+
+  /* ---------- Sheet 2: portrait ---------- */
+  .bp-portrait {
+    position: absolute;
+    right: clamp(150px, 17%, 210px);
+    top: 48%;
+    height: min(84%, 660px);
+    aspect-ratio: 760 / 997;
+    margin: 0;
+    translate: 0 -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    opacity: var(--t);
+    transform: translateX(calc((1 - var(--t)) * 45%));
+  }
+  .pt-fig {
+    position: relative;
+    /* keep the drawing's exact 100 × 131 proportion, so the annotation
+       overlay (a 100 × 131 viewBox stretched to this box) lines up with
+       the photo and every stroke has the same weight in both directions */
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: 100 / 131;
+    max-width: 100%;
+  }
+  .pt-lines,
+  .pt-accent {
+    position: absolute;
+    inset: 0;
+    -webkit-mask: var(--m) center / contain no-repeat;
+    mask: var(--m) center / contain no-repeat;
+  }
+  .pt-lines {
+    --m: url("/hero/portrait-lines.png");
+    background: var(--bp-ink);
+    /* the drawing itself plots in from the top as --d grows */
+    clip-path: inset(0 0 calc((1 - min(1, var(--d) * 1.6)) * 100%) 0);
+  }
+  .pt-accent {
+    --m: url("/hero/portrait-accent.png");
+    background: var(--bp-red);
+    opacity: clamp(0, calc(var(--d) * 3 - 1.2), 1);
+  }
+  /* Light theme: a coloured ink-and-wash sketch instead of the engraving */
+  .pt-color {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    clip-path: inset(0 0 calc((1 - min(1, var(--d) * 1.6)) * 100%) 0);
+  }
+  .pt-lines,
+  .pt-accent { display: none; }
+  :global(html[data-theme="dark"]) .pt-lines,
+  :global(html[data-theme="dark"]) .pt-accent { display: block; }
+  :global(html[data-theme="dark"]) .pt-color { display: none; }
+  .pt-dims {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .pt-dims path {
+    fill: none;
+    /* the box keeps roughly the drawing's 100 x 131 ratio, so plain user-unit
+       strokes stay even; non-scaling-stroke would break the pathLength dash */
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--d));
+  }
+  /* every annotation line: one ink, one weight (~1 px at desktop size) */
+  .pt-dims { --pt-w: 0.3; }
+  .pt-dim,
+  .pt-lead {
+    stroke: var(--bp-ink);
+    stroke-width: var(--pt-w);
+    stroke-linecap: square;
+  }
+  .pt-halo {
+    stroke: var(--bp-paper);
+    stroke-width: calc(var(--pt-w) * 4);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pt-dot {
+    fill: var(--bp-ink);
+    stroke: var(--bp-paper);
+    stroke-width: calc(var(--pt-w) * 1.5);
+    opacity: clamp(0, calc(var(--d) * 3 - 0.6), 1);
+  }
+  .pt-dimtxt {
+    position: absolute;
+    font-family: var(--bp-mono);
+    font-size: 11px;
+    color: var(--bp-ink);
+    background: var(--bp-paper);
+    padding: 0 3px;
+    opacity: var(--d);
+  }
+  .pt-dimtxt--h { left: -6%; top: 52%; translate: -50% 0; }
+  .pt-dimtxt--w { left: 50%; top: -3.8%; translate: -50% -50%; }
+  .pt-call {
+    position: absolute;
+    margin: 0;
+    /* text sits on the leader's shelf, which runs on under it */
+    padding: 0 3px 4px;
+    border-bottom: 1px solid var(--bp-ink);
+    font-family: var(--bp-letter);
+    white-space: nowrap;
+    opacity: clamp(0, calc(var(--d) * 2 - 0.8), 1);
+  }
+  .pt-call dt {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bp-ink-2);
+  }
+  .pt-call dd {
+    margin: 1px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bp-ink);
+  }
+  /* positions follow the leader ends in the 100 × 131 viewBox */
+  .pt-call--1 { right: 114%; top: calc(9 / 131 * 100%); translate: 0 -100%; text-align: right; }
+  .pt-call--2 { left: 110%; top: calc(84 / 131 * 100%); translate: 0 -100%; }
+  .pt-call--2 dd { color: var(--bp-red); white-space: normal; width: 10.5em; }
+  .bp-portrait .bp-caption { white-space: nowrap; }
+  .pt-call--3 { left: 110%; top: calc(34 / 131 * 100%); translate: 0 -100%; }
+  /* the plotter head: a red scan line riding the edge of the drawing as it plots */
+  .pt-fig::after {
+    content: "";
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: calc(min(1, var(--d) * 1.6) * 100%);
+    height: 1px;
+    background: var(--bp-red);
+    box-shadow: 0 0 6px var(--bp-red);
+    opacity: calc(min(1, var(--d) * 12) * clamp(0, (1 - var(--d) * 1.6) * 10, 1));
+  }
+
+  /* ---------- Sub-views ---------- */
+  .bp-views {
+    grid-area: views;
+    position: relative;
+    display: grid;
+    /* side columns are equal, so the middle one is centred on the sheet;
+       the right one is kept free for the title block */
+    grid-template-columns: minmax(var(--blk), 1fr) minmax(0, clamp(320px, 30vw, 460px)) minmax(var(--blk), 1fr);
+    animation: plot 0.7s ease-out 0.7s both;
+    transform: translateY(calc(var(--t) * 6px));
+    opacity: calc(1 - var(--t) * 0.55);
+  }
+  .bp-view {
+    margin: 0;
+    padding: 10px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .bp-views::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: var(--blk);
+    border-top: 1px solid var(--bp-ink);
+  }
+  .bp-view + .bp-view {
+    border-left: 1px solid var(--bp-ink-3);
+    border-right: 1px solid var(--bp-ink-3);
+  }
+  .bp-view svg {
+    display: block;
+    width: 100%;
+    height: clamp(72px, 13vh, 112px);
+  }
+  .bp-view figcaption {
+    margin-top: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .bp-view--scope {
+    justify-content: flex-end;
+  }
+  .bp-view--lc {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 18px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: zoom-in;
+  }
+  .lc-thumb {
+    flex: none;
+    height: clamp(64px, 11vh, 100px);
+    aspect-ratio: 960 / 512;
+    padding: 4px;
+    border: 1px solid var(--bp-ink-3);
+    transition: border-color 0.15s ease;
+  }
+  .lc-cap {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .lc-cap__t {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .lc-cap__s {
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--bp-ink-2);
+  }
+  .lc-cap__go {
+    justify-self: start;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    border-bottom: 1px dashed var(--bp-ink-2);
+  }
+  .bp-view--lc:hover .lc-thumb,
+  .bp-view--lc:focus-visible .lc-thumb { border-color: var(--bp-red); }
+  .bp-view--lc:hover .lc-cap__go,
+  .bp-view--lc:focus-visible .lc-cap__go { color: var(--bp-red); border-color: var(--bp-red); }
+  .bp-view--lc:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: -4px; }
+
+  /* ---------- Sheet 3 overlay: the life circuit ---------- */
+  .lc {
+    width: min(1280px, calc(100vw - 32px));
+    max-width: none;
+    height: auto;
+    max-height: calc(100svh - 32px);
+    margin: auto; /* Tailwind's reset zeroes the UA centring */
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bp-ink);
+  }
+  .lc::backdrop {
+    background: color-mix(in srgb, var(--bp-paper) 55%, transparent);
+    backdrop-filter: blur(3px);
+  }
+  .lc__sheet {
+    max-height: calc(100svh - 32px);
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--bp-ink);
+    outline: 1px solid var(--bp-ink);
+    outline-offset: -10px;
+    background:
+      linear-gradient(var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px) 0 0 / 50px 50px,
+      linear-gradient(var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px) 0 0 / 10px 10px,
+      var(--bp-paper);
+    font-family: var(--bp-letter);
+  }
+  .lc[open] .lc__sheet { animation: lc-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .lc__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 10px 10px 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--bp-ink);
+  }
+  .lc__head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .lc__head h2 span { color: var(--bp-ink-2); font-weight: 500; }
+  .lc__close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 6px 10px;
+    border: 1px solid var(--bp-ink);
+    background: var(--bp-paper);
+    color: var(--bp-ink);
+    font: 500 11px/1 var(--bp-letter);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .lc__close:hover,
+  .lc__close:focus-visible { color: var(--bp-red); border-color: var(--bp-red); }
+  .lc__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    margin: 0 10px 10px;
+    padding: 16px 18px 18px;
+  }
+  .lc__draw {
+    display: grid;
+    grid-template-columns: minmax(560px, 1fr) minmax(260px, 330px);
+    gap: 28px;
+    align-items: stretch; /* the drawing column runs the BOM's height, notes at its foot */
+  }
+  /* wires plot in when the sheet opens */
+  .lc[open] :global(.lc-svg .w) {
+    stroke-dasharray: 1;
+    animation: lc-draw 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.15s both;
+  }
+  .lc[open] :global(.lc-svg .lc-part),
+  .lc[open] :global(.lc-svg > path) {
+    animation: fade-in 0.5s ease-out 0.55s both;
+  }
+  @keyframes lc-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes lc-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (max-width: 940px) {
+    .lc__draw { grid-template-columns: minmax(0, 1fr); }
+    .lc__body { padding: 12px; }
+    .lc__draw :global(.lc-svg) { min-width: 640px; }
+    .lc__head h2 span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lc :global(*), .lc__sheet { animation: none !important; }
+  }
+  :global(html:has(dialog.lc[open])) { overflow: hidden; }
+
+  /* ---------- Title block ---------- */
+  .bp-block {
+    grid-area: views;
+    align-self: end;
+    justify-self: end;
+    position: relative; /* above the sub-views row it overlays */
+    width: var(--blk);
+    border-collapse: collapse;
+    font-family: var(--bp-letter);
+    text-transform: uppercase;
+    animation: plot 0.7s ease-out 0.8s both;
+  }
+  .bp-block th,
+  .bp-block td {
+    border: 1px solid var(--bp-ink);
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: middle;
+    line-height: 1.25;
+  }
+  .bp-block th {
+    width: 1%;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--bp-ink-2);
+    white-space: nowrap;
+  }
+  .bp-block td {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+  .bp-block tr:first-child th,
+  .bp-block tr:first-child td { border-top: 0; }
+  .bp-block tr th:first-child { border-left: 0; }
+  .bp-block tr td:last-child { border-right: 0; }
+  .bp-block tr:last-child th,
+  .bp-block tr:last-child td { border-bottom: 0; }
+  .bp-block {
+    outline: 1px solid var(--bp-ink);
+    outline-offset: 0;
+  }
+  .s2 { display: none; }
+  .bp.is-s2 .s1 { display: none; }
+  .bp.is-s2 .s2 { display: inline; }
+
+  /* ---------- Keyframes ---------- */
+  @keyframes plot {
+    from { opacity: 0; clip-path: inset(0 0 100% 0); }
+    to { opacity: 1; clip-path: inset(0 0 0 0); }
+  }
+  @keyframes caret {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @keyframes live {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Short desktop screens: tighter sub-views */
+  @media (min-width: 881px) and (max-height: 780px) {
+    .bp-status-row { padding: 6px 0 8px; }
+    /* origin is already in the status bar; keep the column from colliding */
+    .bp-notes li:nth-child(2) { display: none; }
+    .bp-parts { margin-bottom: 10px; }
+    .bp-view svg { height: 60px; }
+    .bp-portrait { top: 49%; height: 92%; }
+    .pt-call dd { font-size: 12px; line-height: 1.35; }
+    .pt-call dt { font-size: 9px; }
+  }
+  @media (min-width: 881px) and (max-width: 1180px) {
+    .bp-canvas { --col-l: 230px; --blk: 250px; }
+    .bp-next__long { display: none; }
+    .bp-next__short { display: inline; }
+    .pt-dimtxt--h { display: none; }
+  }
+
+  /* ==================================================================
+     Reduced motion (desktop): no pinning or parallax. Sheet 2 is drawn
+     below sheet 1 in its final state.
+     ================================================================== */
+  @media (prefers-reduced-motion: reduce) {
+    .bp { height: auto; --t: 0; --d: 1; }
+    .bp :global(*) { animation: none !important; }
+    .bp-next { display: none; }
+    .bp-sticky { position: relative; height: auto; min-height: 100svh; overflow: visible; }
+    .bp-canvas {
+      position: relative;
+      inset: auto;
+      margin: 28px;
+      min-height: calc(100svh - 56px);
+      grid-template-rows: auto auto auto auto auto;
+      grid-template-areas:
+        "title  main   main"
+        "notes  main   main"
+        "status status status"
+        "views  views  views"
+        "pt     pt     pt";
+    }
+    .bp-portrait {
+      grid-area: pt;
+      position: relative;
+      inset: auto;
+      translate: none;
+      transform: none;
+      opacity: 1;
+      height: 560px;
+      /* the exploded board overhangs its box; clear it, and the W dimension */
+      margin: 150px auto 40px;
+    }
+  }
+
+  /* ==================================================================
+     Mobile: normal flow, no pinning. Portrait reveals on scroll.
+     ================================================================== */
+  @media (max-width: 880px) {
+    .bp { height: auto; }
+    .bp-sticky { position: relative; height: auto; overflow: hidden; }
+    .bp-canvas {
+      position: relative;
+      inset: auto;
+      margin: 28px 28px;
+      padding: 84px 14px 24px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-template-areas:
+        "title"
+        "main"
+        "status"
+        "notes"
+        "views"
+        "block";
+      gap: 22px;
+    }
+    .bp-toggle { top: 38px; right: 38px; }
+    .bp-main { display: flex; gap: 14px; }
+    .bp-chip { width: 100%; transform: none; }
+    .bp-chip :global(.stage) { width: 88%; justify-self: center; }
+    .bp-status { transform: none; opacity: 1; }
+    .bp-next { display: none; }
+    .bp-notes { margin: 0; opacity: 1; }
+    .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
+    .bp-views::before { right: 0; }
+    .bp-view--scope { border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--bp-ink-3); }
+    .bp-block { grid-area: block; justify-self: stretch; width: 100%; }
+    .bp-main { padding-right: 0; }
+    .bp-portrait {
+      position: relative;
+      inset: auto;
+      translate: none;
+      right: auto;
+      top: auto;
+      height: auto;
+      width: 50%;
+      margin: 46px auto 10px 9%;
+      align-self: flex-start;
+      transform: translateY(calc((1 - var(--t)) * 60px));
+    }
+    .pt-fig { aspect-ratio: 100 / 131; flex: none; width: 100%; }
+    .pt-dims { --pt-w: 0.55; }
+    /* phones: no room for leaders on both sides, so the callouts stack
+       to the right of the drawing as a short spec list */
+    .pt-lead, .pt-halo, .pt-dot { display: none; }
+    .pt-call,
+    .pt-call--1 { left: 108%; right: auto; text-align: left; width: 7.8em; }
+    .pt-call dd { font-size: 10.5px; letter-spacing: 0.05em; white-space: normal; line-height: 1.3; }
+    .pt-call dt { font-size: 8.5px; }
+    .pt-call--2 dd { width: auto; }
+    .pt-call--1 { top: calc(18 / 131 * 100%); }
+    .pt-call--3 { top: calc(50 / 131 * 100%); }
+    .pt-call--2 { top: calc(94 / 131 * 100%); }
+    .bp-portrait .bp-caption { white-space: normal; text-align: center; }
+  }
+  @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
+    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "main" "status" "notes" "views" "block"; }
+    .bp-portrait { height: auto; margin: 46px auto 10px; }
+  }
+</style>

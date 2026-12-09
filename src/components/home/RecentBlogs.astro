@@ -1,11 +1,11 @@
 ---
-import BlogCard from "./BlogCard.astro";
+import BlogCard from "../cards/BlogCard.astro";
 
 const { publishedPosts } = Astro.props;
 ---
 
 <section class="section-shell">
-  <div class="section-header">
+  <div class="section-header" data-reveal>
     <div class="section-title-block">
       <span class="section-designator">SEC-02 // DATA STREAM</span>
       <h2 class="section-title">TECHNICAL DOCUMENTATION</h2>
@@ -13,7 +13,7 @@ const { publishedPosts } = Astro.props;
     <a href="/writing" class="view-all-link">[READ ALL] →</a>
   </div>
 
-  <div class="blogs-stacked-grid">
+  <div class="blogs-stacked-grid" data-reveal="stagger">
     {
       publishedPosts.map((post, index) => (
         <BlogCard
@@ -74,7 +74,7 @@ const { publishedPosts } = Astro.props;
     padding: 0;
     border: none;
     letter-spacing: 0.05em;
-    transition: color 0.15s ease;
+    transition: color var(--ui-fast) var(--ui-ease);
   }
 
   .view-all-link:hover {

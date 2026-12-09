@@ -1,9 +1,16 @@
 ---
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/700.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
-import Crosshair from "../components/Crosshair.jsx";
-import Footer from "../components/Footer.astro";
-import ThemeToggle from "../components/ThemeToggle.astro";
-import Navigation from "../components/Navigation.astro";
+import Crosshair from "../components/layout/Crosshair.jsx";
+import Footer from "../components/layout/Footer.astro";
+import ThemeToggle from "../components/layout/ThemeToggle.astro";
+import Navigation from "../components/layout/Navigation.astro";
 
 const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
   Astro.props;
@@ -22,24 +29,44 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
       content="Computer/Electronics Hardware Engineer portfolio - PCB design, embedded systems, FPGA development"
     />
     <title>{title}</title>
+    <!--
+      Page-to-page view transitions for every page that uses this layout
+      (and so for any page added later). Links navigate without a reload;
+      the animation itself is in global.css ("Page transitions"). Scripts
+      that touch the page use scripts/lifecycle.ts to re-run per visit.
+    -->
+    <ClientRouter />
     <script is:inline>
-      // Restore saved theme before first paint (no flash of wrong theme).
+      // Restore saved theme before first paint (no flash of wrong theme),
+      // and carry it onto each new page before it is swapped in.
       (function () {
-        try {
-          var t = localStorage.getItem('theme');
-          if (t === 'light' || t === 'dark') {
-            document.documentElement.setAttribute('data-theme', t);
+        function saved() {
+          try {
+            var t = localStorage.getItem('theme');
+            return t === 'light' || t === 'dark' ? t : null;
+          } catch (e) {
+            return null;
           }
-        } catch (e) {}
+        }
+        var t = saved();
+        if (t) document.documentElement.setAttribute('data-theme', t);
+        document.addEventListener('astro:before-swap', function (e) {
+          var t = saved();
+          if (t) e.newDocument.documentElement.setAttribute('data-theme', t);
+        });
       })();
     </script>
   </head>
   <body>
     {showThemeToggle && <ThemeToggle />}
     <!-- {showNav && <Navigation />} -->
-    <Crosshair client:load />
+    <!-- the crosshair cursor stays put across page changes -->
+    <Crosshair client:load transition:persist="crosshair" />
     <slot />
     <Footer />
+    <script>
+      import "../scripts/reveal";
+    </script>
   </body>
 </html>
 

@@ -1,0 +1,490 @@
+---
+/**
+ * LifeCircuit.astro: "engineering / student life" drawn as a real schematic
+ * around U1, the hero's chip. Every symbol is a standard component, and its
+ * label says which part of life it stands for (sleep is the battery, coffee
+ * the bulk capacitor, home the ground reference...).
+ *
+ * Rendered twice by the hero: a small thumbnail in the sheet's footer (text
+ * hidden, it reads as linework) and the full drawing inside a <dialog>
+ * overlay. Symbols are plain path strings, not <symbol>/<use>, so the two
+ * copies never share element ids.
+ */
+interface Link {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+interface Props {
+  mini?: boolean;
+  navs?: Link[];
+  socials?: Link[];
+}
+const { mini = false, navs = [], socials = [] } = Astro.props;
+
+/* Symbols, drawn along +x from (0,0) to (60,0) unless noted. */
+const SYM: Record<string, string> = {
+  res: "M0 0 H15 l2.5 -6 l5 12 l5 -12 l5 12 l5 -12 l5 12 l2.5 -6 H60",
+  pot: "M0 0 H15 l2.5 -6 l5 12 l5 -12 l5 12 l5 -12 l5 12 l2.5 -6 H60 M30 -22 V-9 M26 -14 L30 -8 L34 -14",
+  /* small capacitor, 30 long: bypass, decoupling and load caps */
+  capS: "M0 0 H11 M11 -8 V8 M19 -8 V8 M19 0 H30",
+  pcap: "M0 0 H26 M26 -10 V10 M37 -10 Q31 0 37 10 M33 0 H60 M18 -12 h6 M21 -15 v6",
+  ind: "M0 0 H12 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H60",
+  diode: "M0 0 H22 M22 -8 L38 0 L22 8 Z M38 -8 V8 M38 0 H60",
+  led: "M0 0 H22 M22 -8 L38 0 L22 8 Z M38 -8 V8 M38 0 H60 M28 -11 l7 -7 m-4 0 h4 v4 M35 -8 l7 -7 m-4 0 h4 v4",
+  fuse: "M0 0 H18 M18 -5 H42 V5 H18 Z M18 0 H42 M42 0 H60",
+  batt: "M0 0 H24 M24 -12 V12 M30 -6 V6 M36 -12 V12 M42 -6 V6 M42 0 H60 M14 -14 h6 M17 -17 v6",
+  xtal: "M0 0 H22 M22 -9 V9 M38 -9 V9 M26 -11 H34 V11 H26 Z M38 0 H60",
+  sw: "M0 0 H20 M40 0 H60 M16 -9 H44 M30 -9 V-18 M25 -18 H35",
+  /* ground, pointing down from (0,0) */
+  gnd: "M0 0 V10 M-10 10 H10 M-6 14 H6 M-2 18 H2",
+  /* antenna, base at (0,0), pointing up */
+  ant: "M0 0 V-22 M-10 -34 L0 -22 L10 -34 M0 -22 V-34",
+  /* NPN, centre (0,0): base lead from (-30,0), collector up to (8,-30), emitter down to (8,30) */
+  npn: "M-30 0 H-8 M-8 -11 V11 M-8 -4 L8 -14 V-30 M-8 4 L8 14 V30 M2 13.5 L8 14 L4.5 9",
+  /* op-amp: inputs at (0,-15) and (0,15), output at (60,0) */
+  opamp: "M0 -15 H8 M0 15 H8 M8 -30 V30 L52 0 Z M52 0 H60 M12 -15 h7 M12 15 h7 M15.5 11.5 v7",
+};
+
+/*
+ * Electrical intent (a concept drawing, values plausible but not bench-tested):
+ *  - Supply: BT1 (9 V) → D1 (reverse-polarity) → F1 → U2 7805 with its
+ *    input/output bypass caps C2/C3 → L1 + C1 LC post-filter → +5 V rail.
+ *  - U1 gets +5 V on pin 31 with C4 decoupling, a 16 MHz crystal Y1 with
+ *    load caps C5/C6, and RST (active low, internal pull-up) pulled to GND
+ *    by SW1.
+ *  - U3 is a non-inverting amplifier: input on IN+, RG from IN− to GND, RF
+ *    from the output back to IN−, so gain = 1 + RF / RG. Its output
+ *    ("knowledge") goes to ADC0.
+ *  - PWM17 drives Q1's base through R10 (fixed limit) and RV1 (adjust); Q1
+ *    sinks the LED D2, whose current is set by R11 from +5 V.
+ *  - R1–R8 are series resistors on the I/O lines to the two connectors.
+ */
+type Part = {
+  ref: string;
+  sym: string;
+  x: number;
+  y: number;
+  rot?: number;
+  life?: string; // what it stands for, printed under the reference
+  tx: number; // label anchor
+  ty: number;
+  anchor?: "start" | "middle" | "end";
+  net?: string; // the link net it sits on (R1–R8), for the hover highlight
+};
+const parts: Part[] = [
+  { ref: "BT1 · 9 V", sym: "batt", x: 40, y: 60, rot: 90, life: "Sleep", tx: 56, ty: 96 },
+  { ref: "D1", sym: "diode", x: 60, y: 60, life: "Forward only", tx: 90, ty: 32, anchor: "middle" },
+  { ref: "F1", sym: "fuse", x: 130, y: 60, life: "Deadlines", tx: 156, ty: 82, anchor: "middle" },
+  { ref: "C2", sym: "capS", x: 208, y: 60, rot: 90, tx: 197, ty: 102, anchor: "end" },
+  { ref: "C3", sym: "capS", x: 290, y: 60, rot: 90, tx: 301, ty: 102 },
+  { ref: "L1", sym: "ind", x: 300, y: 60, life: "Habits", tx: 330, ty: 34, anchor: "middle" },
+  { ref: "C1", sym: "pcap", x: 380, y: 60, rot: 90, life: "Coffee", tx: 396, ty: 96 },
+  { ref: "C4", sym: "capS", x: 460, y: 140, rot: 180, tx: 445, ty: 131, anchor: "middle" },
+  { ref: "Y1 · 16 MHz", sym: "xtal", x: 520, y: 110, life: "Timetable", tx: 550, ty: 78, anchor: "middle" },
+  { ref: "C5", sym: "capS", x: 520, y: 140, rot: 180, tx: 505, ty: 131, anchor: "middle" },
+  { ref: "C6", sym: "capS", x: 580, y: 140, tx: 595, ty: 131, anchor: "middle" },
+  { ref: "R1", sym: "res", x: 340, y: 200, tx: 370, ty: 190, anchor: "middle", net: "j1-0" },
+  { ref: "R2", sym: "res", x: 340, y: 230, tx: 370, ty: 220, anchor: "middle", net: "j1-1" },
+  { ref: "R3", sym: "res", x: 340, y: 260, tx: 370, ty: 250, anchor: "middle", net: "j1-2" },
+  { ref: "R4", sym: "res", x: 340, y: 290, tx: 370, ty: 280, anchor: "middle", net: "j1-3" },
+  { ref: "R5", sym: "res", x: 620, y: 200, tx: 650, ty: 190, anchor: "middle", net: "j2-0" },
+  { ref: "R6", sym: "res", x: 620, y: 230, tx: 650, ty: 220, anchor: "middle", net: "j2-1" },
+  { ref: "R7", sym: "res", x: 620, y: 260, tx: 650, ty: 250, anchor: "middle", net: "j2-2" },
+  { ref: "R8", sym: "res", x: 620, y: 290, tx: 650, ty: 280, anchor: "middle", net: "j2-3" },
+  { ref: "R10", sym: "res", x: 630, y: 370, tx: 660, ty: 358, anchor: "middle" },
+  { ref: "RV1", sym: "pot", x: 700, y: 370, life: "Focus", tx: 730, ty: 392, anchor: "middle" },
+  { ref: "Q1", sym: "npn", x: 880, y: 370, life: "Effort", tx: 900, ty: 374 },
+  { ref: "R11", sym: "res", x: 888, y: 150, rot: 90, life: "Rest", tx: 902, ty: 178 },
+  { ref: "D2", sym: "led", x: 888, y: 240, rot: 90, life: "Results", tx: 912, ty: 274 },
+  { ref: "U3", sym: "opamp", x: 300, y: 460, life: "Learning", tx: 372, ty: 486 },
+  { ref: "RF", sym: "res", x: 280, y: 410, life: "Practice", tx: 310, ty: 384, anchor: "middle" },
+  { ref: "RG", sym: "res", x: 220, y: 410, life: "Mistakes", tx: 250, ty: 384, anchor: "middle" },
+  { ref: "R9", sym: "res", x: 170, y: 475, tx: 200, ty: 465, anchor: "middle" },
+  { ref: "ANT1", sym: "ant", x: 150, y: 475, life: "Internet", tx: 138, ty: 440, anchor: "end" },
+  { ref: "SW1", sym: "sw", x: 580, y: 460, life: "Weekend", tx: 610, ty: 486, anchor: "middle" },
+];
+// the BOM / hover key: "BT1 · 9 V" → "BT1"
+const key = (ref: string) => ref.split(" ")[0];
+const grounds: [number, number][] = [
+  [40, 120], [208, 90], [250, 80], [290, 90], [380, 120], [430, 140], [490, 140], [610, 140],
+  [470, 404], [640, 460], [888, 400], [220, 425], [326, 486],
+];
+const wires = [
+  // supply chain and +5 V rail
+  "M40 60 H60", "M120 60 H130", "M190 60 H220", "M280 60 H300", "M360 60 H888",
+  "M460 60 V170", "M888 60 V150", "M888 210 V240", "M888 300 V340",
+  // clock
+  "M520 110 V170", "M580 110 V170",
+  // Q1 drive: PWM17 → R10 → RV1 (wired as a variable resistor) → base
+  "M600 370 H630", "M690 370 H700", "M760 370 H850", "M730 348 V340 H760 V370",
+  // learning amplifier
+  "M300 445 H280 V410", "M340 410 H360 V460", "M360 460 H530 V390",
+  "M220 410 V425", "M110 475 H170", "M230 475 H300",
+  // U3 supply pins: V+ to the +5 V net, V− to ground
+  "M326 442 V430", "M319 430 H333", "M326 478 V486",
+  // reset
+  "M580 390 V460",
+  // U1 ground pin
+  "M470 390 V404",
+];
+// J1 (left) and J2 (right) I/O lines, tagged with their link's net
+const ioWires = [200, 230, 260, 290].flatMap((y, i) => [
+  { d: `M440 ${y} H400 M340 ${y} H266`, net: `j1-${i}` },
+  { d: `M600 ${y} H620 M680 ${y} H734`, net: `j2-${i}` },
+]);
+const dots: [number, number][] = [
+  [208, 60], [290, 60], [380, 60], [460, 60], [460, 140], [520, 140], [580, 140],
+  [280, 410], [360, 460], [150, 475],
+];
+// J1 and J2: the hero's links, on the same pin numbers as the chip
+const leftPins = [2, 4, 5, 7];
+const rightPins = [23, 21, 20, 18];
+const J1 = navs.slice(0, 4).map((l, i) => ({ ...l, y: 200 + i * 30, pin: leftPins[i] }));
+const J2 = socials.slice(0, 4).map((l, i) => ({ ...l, y: 200 + i * 30, pin: rightPins[i] }));
+const pad = (n: number) => String(n).padStart(2, "0");
+const rot = (p: Part) => `translate(${p.x} ${p.y})${p.rot ? ` rotate(${p.rot})` : ""}`;
+// the thumbnail is just the drawing; the full sheet adds the notes under it
+const Wrap = mini ? "span" : "div";
+const anchorCls = (a?: Part["anchor"]) => (a === "middle" ? "mid" : a === "end" ? "end" : "");
+// U1's other pins, numbered like the chip in the hero (QFP-32, pin 1 top left, anticlockwise)
+const u1Pins = [
+  { name: "VCC", no: 31, x: 460, side: "top" },
+  { name: "X1", no: 26, x: 520, side: "top" },
+  { name: "X2", no: 25, x: 580, side: "top" },
+  { name: "GND", no: 10, x: 470, side: "bottom" },
+  { name: "ADC0", no: 13, x: 530, side: "bottom" },
+  { name: "RST", no: 15, x: 580, side: "bottom" },
+];
+/* Bill of materials. Identical parts share a row, as on a real BOM; refs
+ * lists every designator the row covers (for the hover link). */
+const legend = [
+  { ref: "U1", what: "EIE-32 MCU", life: "Me, in the middle of it all" },
+  { ref: "J1, J2", refs: "J1 J2", what: "4-pin headers", life: "Links: here and elsewhere" },
+  { ref: "BT1", what: "9 V battery", life: "Sleep: recharges everything" },
+  { ref: "D1", what: "Diode", life: "Forward only: no going back" },
+  { ref: "F1", what: "Fuse", life: "Deadlines: blow if overloaded" },
+  { ref: "U2", what: "7805 regulator", life: "Routine: chaos in, 5 V out" },
+  { ref: "L1", what: "Inductor", life: "Habits: resist sudden change" },
+  { ref: "C1", what: "1000 µF cap", life: "Coffee: energy in bursts" },
+  { ref: "C2–C6", refs: "C2 C3 C4 C5 C6", what: "Small caps", life: "Little things: keep it stable" },
+  { ref: "Y1", what: "16 MHz crystal", life: "Timetable: keeps the beat" },
+  { ref: "U3", what: "Op-amp", life: "Learning: amplifies the input" },
+  { ref: "RF", what: "Resistor", life: "Practice: pushes the gain up" },
+  { ref: "RG", what: "Resistor", life: "Mistakes: keep the gain honest" },
+  { ref: "R1–R10", refs: "R1 R2 R3 R4 R5 R6 R7 R8 R9 R10", what: "1 kΩ × 10", life: "Boundaries: limit what flows" },
+  { ref: "R11", what: "330 Ω", life: "Rest: stops burnout" },
+  { ref: "ANT1", what: "Antenna", life: "Internet: signal (and noise)" },
+  { ref: "SW1", what: "Push button", life: "Weekend: the reset button" },
+  { ref: "RV1", what: "Potentiometer", life: "Focus: rarely at max" },
+  { ref: "Q1", what: "NPN transistor", life: "Effort: switches it on" },
+  { ref: "D2", what: "LED", life: "Results: the visible part" },
+];
+---
+
+<Wrap class={mini ? "lc-wrap--mini" : "lc-sheet"}>
+<svg
+  class:list={["lc-svg", { "lc-svg--mini": mini }]}
+  viewBox="0 0 960 512"
+  role={mini ? undefined : "img"}
+  aria-label={mini ? undefined : "Schematic: student life drawn as a circuit around U1"}
+  aria-hidden={mini ? "true" : undefined}
+  focusable="false"
+>
+  <g class="lc-wires">
+    {wires.map((d) => <path d={d} class="w" pathLength="1" />)}
+    {ioWires.map((w) => <path d={w.d} class="w" data-net={w.net} pathLength="1" />)}
+  </g>
+
+  <!-- U1: the hero's chip -->
+  <g class="lc-part" data-ref="U1">
+    <rect x="440" y="170" width="160" height="220" class="u1" />
+    <path d="M440 182 a12 12 0 0 0 12 -12" class="sym" />
+    <text x="520" y="272" class="u1-name">U1</text>
+    <text x="520" y="292" class="u1-sub">EIE-32</text>
+    <text x="520" y="306" class="u1-sub">(you are here)</text>
+    {J1.map((p, i) => <>
+      <text x="446" y={p.y + 3} class="pinname" data-net={`j1-${i}`}>IO{pad(p.pin)}</text>
+      <text x="434" y={p.y - 3} class="pinno end">{pad(p.pin)}</text>
+    </>)}
+    {J2.map((p, i) => <>
+      <text x="594" y={p.y + 3} class="pinname end" data-net={`j2-${i}`}>IO{pad(p.pin)}</text>
+      <text x="606" y={p.y - 3} class="pinno">{pad(p.pin)}</text>
+    </>)}
+    <text x="594" y="373" class="pinname end">PWM17</text>
+    <text x="606" y="367" class="pinno">17</text>
+    {u1Pins.map((p) => (
+      <>
+        <text x={p.x} y={p.side === "top" ? 184 : 386} class="pinname mid">{p.name}</text>
+        <text x={p.x + 4} y={p.side === "top" ? 166 : 400} class="pinno">{p.no}</text>
+      </>
+    ))}
+    <!-- RST is active low: drawn with an overbar -->
+    <path d="M573 378.5 H587" class="bar" />
+  </g>
+
+  <!-- U2 regulator -->
+  <g class="lc-part" data-ref="U2">
+    <rect x="220" y="42" width="60" height="38" class="sym box" />
+    <text x="250" y="58" class="pinname mid">7805</text>
+    <text x="250" y="72" class="pinname mid">IN · OUT</text>
+    <text x="250" y="30" class="ref mid">U2</text>
+    <text x="250" y="20" class="life mid">Routine</text>
+  </g>
+
+  {parts.map((p) => (
+    <g class="lc-part" data-ref={key(p.ref)} data-net={p.net}>
+      <path d={SYM[p.sym]} transform={rot(p)} class="sym" />
+      <text x={p.tx} y={p.ty} class:list={["ref", anchorCls(p.anchor)]}>{p.ref}</text>
+      {p.life && <text x={p.tx} y={p.ty + 11} class:list={["life", anchorCls(p.anchor)]}>{p.life}</text>}
+    </g>
+  ))}
+
+  {grounds.map(([x, y]) => (
+    <path d={SYM.gnd} transform={`translate(${x} ${y})`} class="sym gnd" />
+  ))}
+  <g class="lc-part" data-ref="GND">
+    <text x="900" y="436" class="ref end">GND</text>
+    <text x="900" y="447" class="life end">Home · Nepal</text>
+  </g>
+
+  {dots.map(([x, y]) => <circle cx={x} cy={y} r="2.6" class="dot" />)}
+
+  <!-- input terminal -->
+  <circle cx="106" cy="475" r="4" class="term" />
+  <text x="98" y="479" class="life end">Lectures</text>
+
+  <!-- net names -->
+  <text x="560" y="52" class="life mid">+5 V · Motivation</text>
+  <text x="337" y="433" class="net">+5 V</text>
+  <text x="445" y="455" class="net mid">KNOWLEDGE</text>
+
+  <!-- J1 / J2: the hero's links. The connector label is the part (it pairs
+       with the BOM row); each link highlights only its own net on hover. -->
+  <g class="lc-part" data-ref="J1"><text x="262" y="182" class="ref end">J1 · this site</text></g>
+  <g class="lc-part" data-ref="J2"><text x="738" y="182" class="ref">J2 · elsewhere</text></g>
+  {J1.map((p, i) => (
+    <a href={p.href} class="lc-link" data-net={`j1-${i}`} tabindex={mini ? -1 : undefined}>
+      <circle cx="262" cy={p.y} r="4" class="term" />
+      <text x="250" y={p.y + 3.5} class="link end">{p.label}</text>
+    </a>
+  ))}
+  {J2.map((p, i) => (
+    <a href={p.href} class="lc-link" data-net={`j2-${i}`} tabindex={mini ? -1 : undefined} {...(p.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+      <circle cx="738" cy={p.y} r="4" class="term" />
+      <text x="750" y={p.y + 3.5} class="link">{p.label}</text>
+    </a>
+  ))}
+</svg>
+{!mini && (
+  <ol class="lc-notes" aria-label="Notes">
+    <li>RST is active low with an internal pull-up; SW1 pulls it to GND.</li>
+    <li>Learning gain = 1 + RF / RG.</li>
+    <li>All voltages referenced to home (GND).</li>
+    <li>R1–R10 1 kΩ, R11 330 Ω, C2 0.33 µF, C3 C4 100 nF, C5 C6 22 pF.</li>
+    <li>A concept drawing: values are plausible, not bench-tested.</li>
+  </ol>
+)}
+</Wrap>
+
+{!mini && (
+  <table class="lc-legend">
+    <caption>Bill of materials</caption>
+    <thead><tr><th>Ref</th><th>Part</th><th>Life interpretation</th></tr></thead>
+    <tbody>
+      {legend.map((r) => (
+        <tr data-refs={r.refs ?? r.ref}>
+          <td class="mono">{r.ref}</td>
+          <td>{r.what}</td>
+          <td>{r.life}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+
+<style>
+  .lc-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .lc-svg .w {
+    fill: none;
+    stroke: var(--bp-ink);
+    stroke-width: 1.2;
+    stroke-linecap: square;
+  }
+  .lc-svg .sym {
+    fill: none;
+    stroke: var(--bp-ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    transition: stroke 0.15s ease;
+  }
+  .lc-svg .box,
+  .lc-svg .u1 {
+    fill: var(--bp-paper);
+  }
+  .lc-svg .u1 {
+    stroke: var(--bp-red);
+    stroke-width: 2;
+  }
+  .lc-svg .dot { fill: var(--bp-ink); }
+  .lc-svg .bar {
+    fill: none;
+    stroke: var(--bp-ink-2);
+    stroke-width: 0.8;
+  }
+  .lc-svg .net {
+    font-family: var(--bp-mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    fill: var(--bp-ink-2);
+  }
+  .lc-svg .term {
+    fill: var(--bp-paper);
+    stroke: var(--bp-ink);
+    stroke-width: 1.2;
+  }
+  .lc-svg text {
+    font-family: var(--bp-letter);
+    fill: var(--bp-ink);
+  }
+  .lc-svg .mid { text-anchor: middle; }
+  .lc-svg .end { text-anchor: end; }
+  .lc-svg .ref {
+    font-family: var(--bp-mono);
+    font-size: 9px;
+    fill: var(--bp-ink-2);
+  }
+  .lc-svg .life {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .lc-svg .pinname {
+    font-family: var(--bp-mono);
+    font-size: 8px;
+    fill: var(--bp-ink-2);
+  }
+  .lc-svg .pinno {
+    font-family: var(--bp-mono);
+    font-size: 8px;
+    fill: var(--bp-red);
+  }
+  .lc-svg .u1-name {
+    font-family: var(--bp-mono);
+    font-size: 22px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--bp-red);
+  }
+  .lc-svg .u1-sub {
+    font-family: var(--bp-mono);
+    font-size: 9px;
+    text-anchor: middle;
+    fill: var(--bp-ink-2);
+  }
+  .lc-svg .link {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .lc-wrap--mini { display: contents; }
+  .lc-sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    height: 100%;
+  }
+  /* Notes: a drafted notes block, set at the foot of the sheet */
+  .lc-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 18px;
+    margin: 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--bp-ink-3);
+    list-style: none;
+    counter-reset: note;
+    font-family: var(--bp-letter);
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    /* no uppercase: it would turn µF, nF, pF and kΩ into wrong units */
+    color: var(--bp-ink-2);
+  }
+  /* reset the site-wide prose size on li */
+  .lc-notes li { counter-increment: note; font: inherit; }
+  .lc-notes li::before { content: counter(note) ". "; color: var(--bp-ink); }
+  /* one link's net (terminal, wires, series resistor, pin name) on hover */
+  .lc-svg .w.net-on { stroke: var(--bp-red); }
+  .lc-svg .lc-part.net-on .sym { stroke: var(--bp-red); }
+  .lc-svg .lc-part.net-on text,
+  .lc-svg text.net-on { fill: var(--bp-red); }
+  .lc-svg .w,
+  .lc-svg text,
+  .lc-svg .term { transition: stroke 0.18s ease, fill 0.18s ease; }
+  .lc-link:hover .link,
+  .lc-link:focus-visible .link { fill: var(--bp-red); }
+  .lc-link:hover .term,
+  .lc-link:focus-visible .term { fill: var(--bp-red); stroke: var(--bp-red); }
+  .lc-link:focus-visible { outline: 1px dashed var(--bp-red); }
+
+  /* Highlight: a legend row or a part under the pointer */
+  .lc-part.on .sym,
+  .lc-part.on .u1 { stroke: var(--bp-red); }
+  .lc-part.on text { fill: var(--bp-red); }
+
+  /* Thumbnail: linework only */
+  .lc-svg--mini text { display: none; }
+  .lc-svg--mini .w { stroke-width: 2.4; }
+  .lc-svg--mini .sym { stroke-width: 2.6; }
+  .lc-svg--mini .u1 { stroke-width: 4; }
+
+  /* Bill of materials */
+  .lc-legend {
+    align-self: start;
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--bp-letter);
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--bp-ink);
+  }
+  .lc-legend caption {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding-bottom: 6px;
+  }
+  .lc-legend th {
+    text-align: left;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--bp-ink-2);
+    border-bottom: 1px solid var(--bp-ink);
+    padding: 4px 6px;
+  }
+  .lc-legend td {
+    padding: 3.5px 6px;
+    border-bottom: 1px solid var(--bp-ink-3);
+    vertical-align: top;
+  }
+  .lc-legend td.mono {
+    font-family: var(--bp-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--bp-red);
+  }
+  .lc-legend tr.on td { background: color-mix(in srgb, var(--bp-red) 10%, transparent); }
+</style>
