@@ -1,0 +1,9 @@
+# Netlify build settings for this Astro site.
+# Netlify reads this file on every deploy, so these settings live with the code.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # package.json requires Node >= 22.12
+  NODE_VERSION = "22"
