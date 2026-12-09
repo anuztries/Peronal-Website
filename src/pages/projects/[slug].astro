@@ -32,26 +32,44 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
 ---
 
 <BaseLayout title={project.data.title + " — Anuj Khatri"}>
-  <div class="max-w-5xl mx-auto py-12 px-8">
-    <div class="flex flex-row gap-12 items-start">
+  <div class="pj max-w-5xl mx-auto py-12 px-8">
+    <div class="pj-cols flex flex-row gap-12 items-start">
       <!-- Main content -->
       <div class="flex flex-col gap-8 flex-1 min-w-0">
         <!-- Header -->
-        <div class="flex flex-col gap-2">
-          <h1 class="font-mono font-bold text-4xl tracking-tight">
+        <div class="pj-head flex flex-col gap-2">
+          <h1 class="pj-title font-mono font-bold text-4xl tracking-tight">
             {project.data.title}
           </h1>
-          <span class="font-mono text-sm text-gray-400">{dateStr}</span>
-          <p class="font-sans text-base text-gray-600 leading-relaxed mt-1">
+          <span class="pj-date font-mono text-sm text-gray-400">{dateStr}</span>
+          <p class="pj-summary font-sans text-base text-gray-600 leading-relaxed mt-1">
             {project.data.description}
           </p>
+
+          <!-- Phones: the links sit under the summary, on one line -->
+          {(project.data.demo || project.data.github) && (
+            <div class="pj-actions">
+              {project.data.demo && (
+                <a href={project.data.demo} target="_blank" rel="noopener" class="pj-btn pj-btn--primary">
+                  <span>Try project</span>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 H9.5 V7.5 M9.5 2.5 L3 9" /></svg>
+                </a>
+              )}
+              {project.data.github && (
+                <a href={project.data.github} target="_blank" rel="noopener" class="pj-btn">
+                  <span>Source code</span>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 3 L1.5 6 L4 9 M8 3 L10.5 6 L8 9" /></svg>
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         <!-- Divider -->
         <hr class="border-gray-200" />
 
         <!-- Project content -->
-        <article class="prose-content flex flex-col gap-4">
+        <article class="prose-content pj-body flex flex-col gap-4">
           <Content />
         </article>
 
@@ -62,14 +80,14 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
 
         <a
           href="/projects"
-          class="font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
+          class="pj-back font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
         >
           ← back to projects
         </a>
       </div>
 
-      <!-- Fixed sidebar -->
-      <aside class="sticky top-12 flex flex-col gap-3 w-48 shrink-0">
+      <!-- Fixed sidebar (desktop) -->
+      <aside class="pj-aside sticky top-12 flex flex-col gap-3 w-48 shrink-0">
         <span class="font-mono text-xs text-gray-400 uppercase tracking-widest">
           Links
         </span>
@@ -97,3 +115,110 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  /* Desktop is unchanged: the in-header buttons are phone-only. */
+  .pj-actions {
+    display: none;
+  }
+
+  @media (max-width: 880px) {
+    .pj {
+      padding: 28px 20px 36px;
+    }
+    .pj-cols {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .pj-aside {
+      display: none;
+    }
+    .pj-head {
+      gap: 6px;
+    }
+    .pj-title {
+      font-size: clamp(26px, 7.5vw, 34px);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .pj-date {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .pj-summary {
+      margin-top: 4px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .pj-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .pj-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--text-primary);
+      border-radius: var(--drawing-radius);
+      font-family: var(--drawing-font);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .pj-btn:hover {
+      background: color-mix(in srgb, var(--schematic-blue) 8%, transparent);
+      color: var(--text-primary);
+    }
+    .pj-btn:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 3px;
+    }
+    .pj-btn--primary {
+      border-color: var(--schematic-blue);
+      background: var(--schematic-blue);
+      color: #fff;
+    }
+    .pj-btn--primary:hover {
+      background: var(--schematic-blue-light);
+      color: #fff;
+    }
+    :global(html[data-theme="dark"]) .pj-btn--primary,
+    :global(html[data-theme="dark"]) .pj-btn--primary:hover {
+      color: #0d1117;
+    }
+    .pj-btn svg {
+      width: 12px;
+      height: 12px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+    }
+
+    .pj-back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+  }
+</style>

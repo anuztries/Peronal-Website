@@ -70,6 +70,26 @@ const rows = ["A", "B", "C", "D"];
           <p class="bp-role">Electronic Information Engineering student</p>
         </header>
 
+        <!-- ============ Phones only: who / where, in place of the portrait ============ -->
+        <dl class="bp-spec" aria-label="About">
+          <div class="bp-spec__cell bp-spec__cell--prog">
+            <dt>Program</dt>
+            <dd><b>EIE</b><span>Electronic Information Engineering</span></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--uni">
+            <dt>University</dt>
+            <dd><b>UESTC</b><span>Chengdu, China</span></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--from">
+            <dt>Origin</dt>
+            <dd><b>Nepal</b></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--time">
+            <dt>Local time</dt>
+            <dd><b><span class="bp-spec__live" aria-hidden="true"></span><time class="bp-num" data-clock>--:--</time></b><span>UTC+8</span></dd>
+          </div>
+        </dl>
+
         <!-- ============ Main view: exploded chip ============ -->
         <div class="bp-main">
           <div class="bp-chip">
@@ -221,13 +241,12 @@ const rows = ["A", "B", "C", "D"];
    *   --t     0→1  sheet 2: the chip slides aside, the portrait slides in
    *   --d     0→1  the portrait plots in, then its dimensions and callouts
    * CSS does all the drawing with calc(); the chip redraws its leader lines
-   * on "holo:redraw". Phones: no pinning, the portrait reveals as it scrolls
-   * into view. Reduced motion: no timeline at all; CSS shows the end state.
+   * on "holo:redraw". Phones: no pinning and no portrait; the chip explodes
+   * as the hero scrolls away. Reduced motion: no timeline; CSS shows the end state.
    */
   function scrollSheets(sec: HTMLElement) {
     const desktop = matchMedia("(min-width: 881px)");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const portrait = sec.querySelector<HTMLElement>(".bp-portrait")!;
     const state = { e: 0, spin: 0, t: 0, d: 0 };
     const write = () => {
       sec.style.setProperty("--e", state.e.toFixed(4));
@@ -263,18 +282,19 @@ const rows = ["A", "B", "C", "D"];
           .add(state, { d: 1, duration: 360, ease: "outSine" }, 520)
           .add(state, { e: 1, duration: 120 }, 880); // hold at the end
       } else {
+        // Phones: no pinning and no portrait. As the hero scrolls away the
+        // chip's parts separate and the stack turns a little, while the
+        // paper grid drifts slower than the drawing (parallax).
         tl = createTimeline({
           defaults: { ease: "linear" },
           onUpdate: write,
           autoplay: onScroll({
-            target: portrait,
-            enter: { container: "bottom", target: "top" },
-            leave: { container: "center", target: "center" },
-            sync: 0.35,
+            target: sec,
+            enter: { container: "top", target: "top" },
+            leave: { container: "top", target: "bottom" },
+            sync: 0.25,
           }),
-        })
-          .add(state, { t: 1, duration: 600, ease: "outQuad" }, 0)
-          .add(state, { d: 1, duration: 750 }, 250);
+        }).add(state, { e: 1, spin: -10, duration: 1000, ease: "inOutSine" }, 0);
       }
       write();
     };
@@ -287,10 +307,7 @@ const rows = ["A", "B", "C", "D"];
     const go = () => {
       const top = sec.getBoundingClientRect().top + scrollY;
       const toEnd = !sec.classList.contains("is-s2");
-      if (!desktop.matches) {
-        portrait.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
+      if (!desktop.matches) return; // (the button is hidden on phones)
       scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
     };
     next?.addEventListener("click", go);
@@ -814,6 +831,9 @@ const rows = ["A", "B", "C", "D"];
     animation: live 2s ease-in-out infinite;
   }
 
+  /* Phones only (see the mobile block at the end) */
+  .bp-spec { display: none; }
+
   /* ---------- Sheet 2: portrait ---------- */
   .bp-portrait {
     position: absolute;
@@ -1282,68 +1302,114 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* ==================================================================
-     Mobile: normal flow, no pinning. Portrait reveals on scroll.
+     Mobile (≤ 880px): normal flow, no pinning, no sheet frame. The page's
+     own navbar carries the name strip and theme switch, so the hero is the
+     title, a spec card (program, university, origin, local time) and the
+     exploded chip with its pin links. The portrait, parts list, notes,
+     sub-views and title block are desktop-only.
      ================================================================== */
   @media (max-width: 880px) {
     .bp { height: auto; }
     .bp-sticky { position: relative; height: auto; overflow: hidden; }
+    .bp-frame,
+    .bp-toggle,
+    .bp-portrait,
+    .bp-notes,
+    .bp-status-row,
+    .bp-views,
+    .bp-block,
+    .bp-next { display: none; }
+    /* parallax: the grid drifts down as the drawing scrolls up */
+    .bp-paper { transform: translateY(calc(var(--e) * 70px)); }
     .bp-canvas {
       position: relative;
       inset: auto;
-      margin: 28px 28px;
-      padding: 84px 14px 24px;
+      margin: 0 auto;
+      max-width: 640px;
+      padding: 26px 18px 30px;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
       grid-template-areas:
         "title"
-        "main"
-        "status"
-        "notes"
-        "views"
-        "block";
-      gap: 22px;
+        "spec"
+        "main";
+      gap: 20px;
     }
-    .bp-toggle { top: 38px; right: 38px; }
-    .bp-main { display: flex; gap: 14px; }
+    .bp-name__line { font-size: clamp(26px, 8vw, 34px); }
+    .bp-role { font-size: 11.5px; letter-spacing: 0.12em; }
+    .bp-main { display: flex; gap: 14px; padding-right: 0; }
     .bp-chip { width: 100%; transform: none; }
-    .bp-chip :global(.stage) { width: 88%; justify-self: center; }
-    .bp-status { transform: none; opacity: 1; }
-    .bp-next { display: none; }
-    .bp-notes { margin: 0; opacity: 1; }
-    .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
-    .bp-views::before { right: 0; }
-    .bp-view--scope { border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--bp-ink-3); }
-    .bp-block { grid-area: block; justify-self: stretch; width: 100%; }
-    .bp-main { padding-right: 0; }
-    .bp-portrait {
-      position: relative;
-      inset: auto;
-      translate: none;
-      right: auto;
-      top: auto;
-      height: auto;
-      width: 50%;
-      margin: 46px auto 10px 9%;
-      align-self: flex-start;
-      transform: translateY(calc((1 - var(--t)) * 60px));
+    .bp-chip :global(.stage) { width: 92%; justify-self: center; }
+    .bp-chip .bp-caption { font-size: 9.5px; letter-spacing: 0.14em; text-align: center; }
+
+    /* ---- spec card: EIE and UESTC up front ---- */
+    .bp-spec {
+      grid-area: spec;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: 0;
+      border: 1px solid var(--bp-ink);
+      outline: 1px solid var(--bp-ink-3);
+      outline-offset: 3px;
+      background: color-mix(in srgb, var(--bp-paper) 82%, transparent);
+      animation: plot 0.7s ease-out 0.3s both;
     }
-    .pt-fig { aspect-ratio: 100 / 131; flex: none; width: 100%; }
-    .pt-dims { --pt-w: 0.55; }
-    /* phones: no room for leaders on both sides, so the callouts stack
-       to the right of the drawing as a short spec list */
-    .pt-lead, .pt-halo, .pt-dot { display: none; }
-    .pt-call,
-    .pt-call--1 { left: 108%; right: auto; text-align: left; width: 7.8em; }
-    .pt-call dd { font-size: 10.5px; letter-spacing: 0.05em; white-space: normal; line-height: 1.3; }
-    .pt-call dt { font-size: 8.5px; }
-    .pt-call--2 dd { width: auto; }
-    .pt-call--1 { top: calc(18 / 131 * 100%); }
-    .pt-call--3 { top: calc(50 / 131 * 100%); }
-    .pt-call--2 { top: calc(94 / 131 * 100%); }
-    .bp-portrait .bp-caption { white-space: normal; text-align: center; }
+    .bp-spec__cell {
+      display: grid;
+      align-content: start;
+      gap: 5px;
+      min-width: 0;
+      padding: 10px 12px 11px;
+    }
+    .bp-spec__cell--prog { grid-column: 1 / -1; border-bottom: 1px solid var(--bp-ink); }
+    .bp-spec__cell--uni { grid-column: 1 / -1; border-bottom: 1px solid var(--bp-ink); }
+    .bp-spec__cell--time { border-left: 1px solid var(--bp-ink); }
+    .bp-spec dt {
+      font-family: var(--bp-letter);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bp-ink-2);
+    }
+    .bp-spec dd {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      margin: 0;
+      font-family: var(--bp-letter);
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .bp-spec b {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--bp-ink);
+    }
+    .bp-spec__cell--prog b { color: var(--bp-red); }
+    .bp-spec__cell--from b,
+    .bp-spec__cell--time b { font-size: 15px; letter-spacing: 0.12em; }
+    .bp-spec dd > span {
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--bp-ink-2);
+    }
+    .bp-spec__live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bp-red);
+      animation: live 2s ease-in-out infinite;
+    }
   }
   @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
-    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "main" "status" "notes" "views" "block"; }
-    .bp-portrait { height: auto; margin: 46px auto 10px; }
+    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "spec" "main"; }
+    .bp-paper { transform: none; }
   }
 </style>

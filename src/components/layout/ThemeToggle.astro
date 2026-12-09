@@ -3,16 +3,24 @@ interface Props {
   /**
    * "fixed"  — global control, fixed to the viewport top-right (other pages).
    * "blueprint" — drawn into the hero's blueprint sheet, positioned by its parent.
+   * "nav" — compact switch inside the mobile navbar.
    */
-  variant?: "fixed" | "blueprint";
+  variant?: "fixed" | "blueprint" | "nav";
 }
 
 const { variant = "fixed" } = Astro.props;
 ---
 
 <button
-  id="theme-toggle"
-  class:list={["theme-toggle", { "theme-toggle--fixed": variant === "fixed", "theme-toggle--bp": variant === "blueprint" }]}
+  data-theme-toggle
+  class:list={[
+    "theme-toggle",
+    {
+      "theme-toggle--fixed": variant === "fixed",
+      "theme-toggle--bp": variant === "blueprint",
+      "theme-toggle--nav": variant === "nav",
+    },
+  ]}
   type="button"
   aria-pressed="false"
   aria-label="Switch to dark theme"
@@ -26,7 +34,7 @@ const { variant = "fixed" } = Astro.props;
           <span class="lbl-dark">Blueprint</span>
         </span>
       </span>
-    ) : (
+    ) : variant === "nav" ? null : (
       <span class="toggle-label" aria-hidden="true">THEME</span>
     )
   }
@@ -59,13 +67,17 @@ const { variant = "fixed" } = Astro.props;
   const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   onPage(() => {
-    const toggle = document.getElementById("theme-toggle");
-    if (!toggle) return;
+    // Several switches can be on a page (the desktop one and the mobile
+    // navbar's); only one is ever displayed, and they all stay in sync.
+    const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]"));
+    if (!toggles.length) return;
 
     const updateToggle = () => {
       const isDark = html.getAttribute("data-theme") === "dark";
-      toggle.setAttribute("aria-pressed", String(isDark));
-      toggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+      for (const toggle of toggles) {
+        toggle.setAttribute("aria-pressed", String(isDark));
+        toggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+      }
     };
     const flip = () => {
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -80,7 +92,7 @@ const { variant = "fixed" } = Astro.props;
     };
     updateToggle();
 
-    toggle.addEventListener("click", () => {
+    const onClick = () => {
       if (document.startViewTransition && !prefersReducedMotion.matches) {
         html.classList.add("vt-theme");
         const vt = document.startViewTransition(() => {
@@ -93,7 +105,8 @@ const { variant = "fixed" } = Astro.props;
       } else {
         flip();
       }
-    });
+    };
+    for (const toggle of toggles) toggle.addEventListener("click", onClick);
   });
 </script>
 
@@ -301,10 +314,28 @@ const { variant = "fixed" } = Astro.props;
     transform: translateX(32px);
   }
 
-  @media (max-width: 768px) {
+  /* Mobile navbar variant: just the track, sized for a thumb */
+  .theme-toggle--nav .theme-track {
+    width: 60px;
+    height: 30px;
+  }
+  .theme-toggle--nav .theme-option {
+    width: 29px;
+  }
+  .theme-toggle--nav .theme-knob {
+    top: 3px;
+    left: 3px;
+    width: 26px;
+    height: 22px;
+  }
+  :global(html[data-theme="dark"]) .theme-toggle--nav .theme-knob {
+    transform: translateX(28px);
+  }
+
+  /* Phones and tablets: the mobile navbar carries the switch instead */
+  @media (max-width: 880px) {
     .theme-toggle--fixed {
-      top: 14px;
-      right: 14px;
+      display: none;
     }
   }
 </style>

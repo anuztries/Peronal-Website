@@ -27,7 +27,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div class="contact-layout">
       <!-- Contact Info Side -->
       <div class="contact-info">
-        <div class="info-card">
+        <div class="info-card channels-card">
           <h3 class="info-title">COMMUNICATION CHANNELS</h3>
           
           <div class="channel-list">
@@ -72,6 +72,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               <div class="channel-details">
                 <span class="channel-label">LOCATION</span>
                 <span class="channel-value">Available Remote / Worldwide</span>
+                <span class="channel-short" aria-hidden="true">REMOTE</span>
               </div>
             </div>
           </div>
@@ -588,6 +589,158 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     }
   }
   
+
+  /* ── Phones and small tablets (≤ 880px) ──
+     The header and the two columns are flattened into one grid so the
+     boxes can be placed freely:
+        title     title
+        channels  status
+        form      form
+        focus     focus
+     Desktop (and the 881–1024px tablet layout) is unchanged. */
+  .channel-short {
+    display: none;
+  }
+  @media (max-width: 880px) {
+    .page-container {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title    title"
+        "channels status"
+        "form     form"
+        "focus    focus"
+        "back     back";
+      gap: 14px 12px;
+      padding: 28px 16px 32px;
+    }
+    .page-header,
+    .contact-layout,
+    .contact-info {
+      display: contents;
+    }
+    .title-block {
+      grid-area: title;
+      gap: 8px;
+      padding-bottom: 18px;
+      margin-bottom: 6px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .page-title {
+      font-size: clamp(22px, 7vw, 28px);
+    }
+
+    /* status: a small tag block on the right */
+    .specs-block {
+      grid-area: status;
+      align-self: start;
+      gap: 10px;
+      padding: 12px;
+      background: var(--bg-card);
+    }
+    .specs-block .spec-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+    .specs-block .spec-label {
+      font-size: 8px;
+      letter-spacing: 0.14em;
+    }
+    .specs-block .spec-value {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    /* channels: compact card with one small key per channel */
+    .channels-card {
+      grid-area: channels;
+      min-width: 0;
+      padding: 12px;
+    }
+    .info-title {
+      font-size: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+    }
+    .channels-card .info-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .channels-card .channel-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .channels-card .channel-item {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 52px;
+      padding: 8px 4px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      background: rgba(125, 125, 125, 0.03);
+      text-align: center;
+    }
+    .channels-card a.channel-item:hover {
+      opacity: 1;
+      border-color: var(--schematic-blue);
+      background: color-mix(in srgb, var(--schematic-blue) 7%, transparent);
+    }
+    .channels-card a.channel-item:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 2px;
+    }
+    .channels-card .channel-icon {
+      width: 17px;
+      height: 17px;
+    }
+    .channels-card .channel-details {
+      align-items: center;
+    }
+    .channels-card .channel-value {
+      display: none;
+    }
+    .channels-card .channel-label {
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    /* location isn't a link: show it as a plain tag */
+    .channels-card div.channel-item {
+      border-style: dashed;
+      background: transparent;
+    }
+    .channels-card div.channel-item .channel-label {
+      display: none;
+    }
+    .channels-card .channel-short {
+      display: block;
+      font-family: var(--drawing-font);
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+    }
+
+    .form-container {
+      grid-area: form;
+      padding: 22px 18px;
+      margin-top: 4px;
+    }
+    .tech-specs {
+      grid-area: focus;
+    }
+    .back-link-container {
+      grid-area: back;
+      padding-top: 24px;
+      margin-top: 8px;
+    }
+  }
+
   @media (max-width: 768px) {
     .page-header {
       flex-direction: column;

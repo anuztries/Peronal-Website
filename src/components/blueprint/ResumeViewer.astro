@@ -255,14 +255,46 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     from { opacity: 0; transform: translateY(14px) scale(0.985); }
     to { opacity: 1; transform: none; }
   }
+  /* Phones: the sheet hugs the résumé instead of filling the screen.
+     Height follows the pages (fit to width), up to the screen's height;
+     longer documents or zoomed-in pages scroll inside. */
   @media (max-width: 640px) {
-    .rv { width: calc(100vw - 16px); height: calc(100svh - 16px); }
-    .rv__head { flex-wrap: wrap; padding: 8px 8px 8px 12px; gap: 6px; }
+    .rv {
+      width: calc(100vw - 16px);
+      height: auto;
+      max-height: calc(100svh - 16px);
+    }
+    .rv__sheet {
+      height: auto;
+      max-height: calc(100svh - 16px);
+      outline-offset: -7px;
+    }
+    .rv.is-full,
+    .rv.is-full .rv__sheet {
+      height: 100svh;
+      max-height: 100svh;
+    }
+    .rv.is-full { width: 100vw; }
+    .rv__head { margin: 7px 7px 0; padding: 6px 4px 6px 10px; gap: 6px; }
+    .rv__head h2 { font-size: 13px; letter-spacing: 0.12em; }
     .rv__head h2 span { display: none; }
-    .rv__body { padding: 12px; }
+    .rv__tools { gap: 0; }
+    .rv__body {
+      margin: 0 7px 7px;
+      padding: 12px 8px;
+      scrollbar-gutter: auto;
+      min-height: 160px;
+    }
+    .rv__pages { gap: 14px; }
+    .rv__pages :global(.rv-page) { outline-offset: 3px; }
     .rv__sep { margin: 0 2px; }
     .rv-btn { width: 30px; height: 30px; }
     .rv-btn::after, .rv-btn::before { display: none; } /* no hover on touch */
+  }
+  @media (max-width: 360px) {
+    /* the zoom read-out is the first thing to go on the smallest phones */
+    .rv__zoom { display: none; }
+    .rv-btn { width: 28px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .rv, .rv__sheet { transition: none; animation: none !important; }
@@ -298,7 +330,8 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
 
     const computeFit = () => {
       if (!pages.length) return;
-      const avail = body.clientWidth - 2 * parseFloat(getComputedStyle(body).paddingLeft) - 12;
+      const cs = getComputedStyle(body);
+      const avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 12;
       fit = Math.max(0.3, Math.min(1.6, avail / pages[0].w));
     };
 

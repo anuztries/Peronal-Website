@@ -6,11 +6,23 @@ export default function Crosshair() {
   const [isVisible, setIsVisible] = useState(false);
   const [hoveredMask, setHoveredMask] = useState(null);
   const [, setDialogTick] = useState(0);
+  // Only for a real mouse: phones and tablets fire emulated mouse events on
+  // tap, which would leave the lines stuck wherever the finger last landed.
+  const [finePointer, setFinePointer] = useState(false);
 
   // Use a ref to throttle mouse moves to animation frames for smooth 60fps performance
   const frameRef = useRef(null);
 
   useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setFinePointer(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!finePointer) return;
     const handleMouseMove = (e) => {
       // Prevents the function from running more than once per screen refresh
       if (frameRef.current) return;
@@ -60,9 +72,9 @@ export default function Crosshair() {
       window.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, []);
+  }, [finePointer]);
 
-  if (!isVisible) return null;
+  if (!finePointer || !isVisible) return null;
 
   // Build horizontal line segments: only skip the hovered mask
   const hSegments = buildHorizontalSegments(mousePos, hoveredMask);

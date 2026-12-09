@@ -11,6 +11,7 @@ import Crosshair from "../components/layout/Crosshair.jsx";
 import Footer from "../components/layout/Footer.astro";
 import ThemeToggle from "../components/layout/ThemeToggle.astro";
 import Navigation from "../components/layout/Navigation.astro";
+import MobileNav from "../components/layout/MobileNav.astro";
 
 const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
   Astro.props;
@@ -58,6 +59,8 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     </script>
   </head>
   <body>
+    <!-- phones and tablets only (≤ 880px); hidden on desktop -->
+    <MobileNav />
     {showThemeToggle && <ThemeToggle />}
     <!-- {showNav && <Navigation />} -->
     <!-- the crosshair cursor stays put across page changes -->

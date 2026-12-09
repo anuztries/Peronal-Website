@@ -12,6 +12,7 @@ const socials = [
 ---
 
 <footer class="footer">
+  <div class="footer-full">
   <TitleBlockFooter />
 
   <div class="footer-meta">
@@ -26,6 +27,25 @@ const socials = [
         ))
       }
     </div>
+  </div>
+  </div>
+
+  <!-- Phones and tablets: the same title block, cut down to two rows -->
+  <div class="footer-mini">
+    <div class="fm-block">
+      <div class="fm-cell fm-title">
+        <span class="fm-label">Title</span>
+        <span class="fm-value">Personal portfolio</span>
+      </div>
+      <div class="fm-cell fm-rev">
+        <span class="fm-label">Rev</span>
+        <span class="fm-value">1.0</span>
+      </div>
+      <nav class="fm-links" aria-label="Elsewhere">
+        {socials.map((s) => <a href={s.href} class="fm-link">{s.label}</a>)}
+      </nav>
+    </div>
+    <p class="fm-copy">© {year} Anuj Khatri · dimensions in px</p>
   </div>
 </footer>
 
@@ -78,6 +98,93 @@ const socials = [
       flex-direction: column;
       align-items: flex-start;
       gap: 10px;
+    }
+  }
+
+  /* ---- Compact footer (≤ 880px) ---- */
+  .footer-mini {
+    display: none;
+  }
+  @media (max-width: 880px) {
+    .footer {
+      padding: 8px 16px 20px;
+    }
+    .footer-full {
+      display: none;
+    }
+    .footer-mini {
+      display: block;
+      font-family: var(--drawing-font);
+      color: var(--drawing-red);
+    }
+    .fm-block {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      border: 2px solid var(--drawing-red);
+    }
+    .fm-cell {
+      display: grid;
+      gap: 2px;
+      padding: 6px 10px;
+      min-width: 0;
+    }
+    .fm-rev {
+      border-left: 1px solid var(--drawing-red);
+      min-width: 4.5em;
+    }
+    .fm-label {
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .fm-value {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-links {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--drawing-red);
+    }
+    .fm-link {
+      display: grid;
+      place-items: center;
+      min-height: 38px;
+      padding: 0 2px;
+      border: 0;
+      border-radius: 0;
+      font-family: var(--drawing-font);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--drawing-red);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .fm-link + .fm-link {
+      border-left: 1px solid var(--drawing-red);
+    }
+    .fm-link:hover {
+      background: color-mix(in srgb, var(--drawing-red) 8%, transparent);
+      color: var(--drawing-red);
+    }
+    .fm-link:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: -4px;
+    }
+    .fm-copy {
+      margin: 8px 0 0;
+      font-family: var(--drawing-font);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
     }
   }
 </style>

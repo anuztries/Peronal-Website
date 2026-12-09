@@ -34,13 +34,13 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
 ---
 
 <BaseLayout title={post.data.title}>
-  <div class="max-w-2xl mx-auto py-12 px-8 flex flex-col gap-8">
+  <div class="wr max-w-2xl mx-auto py-12 px-8 flex flex-col gap-8">
     <!-- Post Header -->
-    <div class="flex flex-col gap-3">
-      <h1 class="font-mono font-bold text-4xl tracking-tight">
+    <div class="wr-head flex flex-col gap-3">
+      <h1 class="wr-title font-mono font-bold text-4xl tracking-tight">
         {post.data.title}
       </h1>
-      <span class="font-mono text-sm text-gray-400">{dateStr}</span>
+      <span class="wr-date font-mono text-sm text-gray-400">{dateStr}</span>
     </div>
 
     <!-- Divider -->
@@ -58,9 +58,43 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
 
     <a
       href="/writing"
-      class="font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
+      class="wr-back font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
     >
       ← back to writing
     </a>
   </div>
 </BaseLayout>
+
+<style>
+  @media (max-width: 880px) {
+    .wr {
+      padding: 28px 20px 36px;
+      gap: 24px;
+    }
+    .wr-head {
+      gap: 6px;
+    }
+    .wr-title {
+      font-size: clamp(26px, 7.5vw, 34px);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .wr-date {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .wr-back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+  }
+</style>
