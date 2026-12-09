@@ -47,7 +47,10 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     padding: 24px;
-    transition: all 0.3s ease;
+    transition:
+      border-color var(--ui) var(--ui-ease),
+      box-shadow var(--ui) var(--ui-ease),
+      transform var(--ui) var(--ui-ease);
     aspect-ratio: auto;
     height: auto;
   }
@@ -144,7 +147,7 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     font-size: 9px;
     color: var(--drawing-red);
     letter-spacing: 0.05em;
-    transition: color 0.2s ease;
+    transition: color var(--ui-fast) var(--ui-ease);
   }
 
   .blog-card:hover .read-more {

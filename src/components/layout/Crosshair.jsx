@@ -49,7 +49,8 @@ export default function Crosshair() {
     // Re-render when a dialog opens or closes, so the lines move into (or
     // out of) it straight away, not on the next mouse move.
     const mo = new MutationObserver(() => setDialogTick((t) => t + 1));
-    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    // (the whole document: the <body> is replaced on every page change)
+    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
 
     window.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseleave", handleMouseLeave);

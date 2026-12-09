@@ -211,10 +211,15 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    /* the vertical bar's room is always reserved, so the fit width never
+       changes when it appears; at fit (100% or less) the page cannot
+       overflow sideways, so the horizontal bar only exists when zoomed in */
+    scrollbar-gutter: stable;
     margin: 0 10px 10px;
     padding: 22px;
     overscroll-behavior: contain;
   }
+  .rv__body.is-fit { overflow-x: hidden; }
   .rv__body:focus-visible { outline: 1px dashed var(--bp-ink-2); outline-offset: -4px; }
   .rv__pages {
     display: flex;
@@ -267,9 +272,9 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
 
 <script>
   import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+  import { onPage } from "../../scripts/lifecycle";
 
-  const dlg = document.querySelector<HTMLDialogElement>("[data-rv]");
-  if (dlg) {
+  function setup(dlg: HTMLDialogElement) {
     const src = dlg.dataset.src!;
     const body = dlg.querySelector<HTMLElement>("[data-rv-body]")!;
     const pagesEl = dlg.querySelector<HTMLElement>("[data-rv-pages]")!;
@@ -307,6 +312,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
         p.canvas.style.height = "100%";
       }
       level.value = `${Math.round(zoom * 100)}%`;
+      body.classList.toggle("is-fit", zoom <= 1);
       zoomBtns[0].disabled = zoom <= STEPS[0];
       zoomBtns[1].disabled = zoom >= STEPS[STEPS.length - 1];
       clearTimeout(renderTimer);
@@ -417,12 +423,14 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
       else if (e.key === "-" || e.key === "_") (e.preventDefault(), setZoom(-1));
       else if (e.key === "0") (e.preventDefault(), (zoom = 1), layout());
     });
-    addEventListener("resize", () => {
+    const onResize = () => {
       if (dlg.open && pages.length) (computeFit(), layout());
-    });
+    };
+    addEventListener("resize", onResize);
 
-    // Any plain click on a résumé link opens the viewer instead.
-    document.addEventListener("click", (e) => {
+    // Any plain click on a résumé link opens the viewer instead. Capture
+    // phase, so it runs before the page router would treat it as navigation.
+    const onClick = (e: MouseEvent) => {
       // (SVG links count too: the résumé terminal on the life-circuit drawing)
       const a = (e.target as Element)?.closest?.("a[href]");
       if (!a || a.closest(".rv") || a.hasAttribute("download")) return;
@@ -431,6 +439,18 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
       if (url.origin !== location.origin || url.pathname !== new URL(src, location.href).pathname) return;
       e.preventDefault();
       open();
-    });
+    };
+    document.addEventListener("click", onClick, true);
+
+    return () => {
+      removeEventListener("resize", onResize);
+      document.removeEventListener("click", onClick, true);
+      if (dlg.open) dlg.close();
+    };
   }
+
+  onPage(() => {
+    const dlg = document.querySelector<HTMLDialogElement>("[data-rv]");
+    return dlg ? setup(dlg) : undefined;
+  });
 </script>

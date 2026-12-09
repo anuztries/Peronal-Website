@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import BlogCard from "../../components/BlogCard.astro";
+import BlogCard from "../../components/cards/BlogCard.astro";
 import { getCollection } from "astro:content";
 
 const allPosts = await getCollection("blog");
@@ -70,7 +70,7 @@ const posts = allPosts
       <hr class="border-gray-200" />
 
       <!-- Posts Grid: Two Columns -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full" data-reveal="stagger">
         {posts.length === 0 && (
           <p class="font-mono text-sm text-gray-400">[ no posts yet ]</p>
         )}

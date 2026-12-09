@@ -336,7 +336,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     gap: 12px;
     text-decoration: none;
     color: inherit;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--ui-fast) var(--ui-ease);
   }
   
   .channel-item:hover {
@@ -464,7 +464,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     font-family: "Inter", sans-serif;
     font-size: 13px;
     color: var(--text-primary);
-    transition: all 0.2s ease;
+    transition:
+      border-color var(--ui-fast) var(--ui-ease),
+      background-color var(--ui-fast) var(--ui-ease),
+      color var(--ui-fast) var(--ui-ease),
+      box-shadow var(--ui-fast) var(--ui-ease),
+      transform var(--ui-fast) var(--ui-ease);
   }
   
   .form-input:focus,
@@ -515,7 +520,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     font-weight: 600;
     letter-spacing: 0.1em;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition:
+      border-color var(--ui-fast) var(--ui-ease),
+      background-color var(--ui-fast) var(--ui-ease),
+      color var(--ui-fast) var(--ui-ease),
+      box-shadow var(--ui-fast) var(--ui-ease),
+      transform var(--ui-fast) var(--ui-ease);
   }
   
   .submit-button:hover {
@@ -557,7 +567,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     color: var(--drawing-red);
     text-decoration: none;
     letter-spacing: 0.05em;
-    transition: color 0.2s ease;
+    transition: color var(--ui-fast) var(--ui-ease);
   }
   
   .back-link:hover {

@@ -1206,9 +1206,12 @@ const holes = [
     new ResizeObserver(draw).observe(el);
     // The hero's scroll timeline moves the parts; redraw once per frame.
     let pending = 0;
-    document.addEventListener("holo:redraw", () => {
+    const onRedraw = () => {
+      // left the page (view transitions keep the document alive): stop listening
+      if (!el.isConnected) return document.removeEventListener("holo:redraw", onRedraw);
       if (!pending) pending = requestAnimationFrame(() => ((pending = 0), draw()));
-    });
+    };
+    document.addEventListener("holo:redraw", onRedraw);
     document.fonts?.ready.then(draw);
 
     // Hover / focus → light up the matching route + leader.

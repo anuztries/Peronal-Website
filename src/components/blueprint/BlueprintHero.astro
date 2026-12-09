@@ -17,9 +17,9 @@
  * The portrait masks in /public/hero are generated from profilepic.jpg by
  * scripts/blueprint-portrait.py.
  */
-import HeroHologram from "../HeroHologram.astro";
-import HeroScope from "../HeroScope.astro";
-import ThemeToggle from "../ThemeToggle.astro";
+import HeroHologram from "./HeroHologram.astro";
+import HeroScope from "./HeroScope.astro";
+import ThemeToggle from "../layout/ThemeToggle.astro";
 import LifeCircuit from "./LifeCircuit.astro";
 import ResumeViewer from "./ResumeViewer.astro";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
@@ -58,14 +58,6 @@ const rows = ["A", "B", "C", "D"];
 
       <div class="bp-toggle"><ThemeToggle variant="blueprint" /></div>
 
-      <!-- Sheet tab on the bottom border: where you are, and the way on -->
-      <button class="bp-next" type="button" data-next aria-label="Go to the next drawing sheet">
-        <span class="bp-next__k">Sheet</span>
-        <span class="bp-next__n bp-num"><span class="s1">1</span><span class="s2">2</span> / 2</span>
-        <span class="bp-next__go"><span class="s1">Next</span><span class="s2">Back</span></span>
-        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" /></svg>
-      </button>
-
       <div class="bp-canvas">
         <!-- ============ Title box ============ -->
         <header class="bp-title">
@@ -97,9 +89,15 @@ const rows = ["A", "B", "C", "D"];
                 <path class="pt-dim" d="M-6 6 V131 M-9 6 H-3 M-9 131 H-3" pathLength="1" />
                 <path class="pt-dim" d="M4 -5 H96 M4 -8 V-2 M96 -8 V-2" pathLength="1" />
                 <!-- callout leaders -->
-                <path class="pt-lead" d="M42 16 L20 9 H-14" pathLength="1" />
-                <path class="pt-lead" d="M44 62 L84 84 H110" pathLength="1" />
-                <path class="pt-lead" d="M80 58 L94 34 H110" pathLength="1" />
+                <!-- callout leaders: a paper halo under each keeps it readable
+                     where it crosses the photo; a dot marks what it points at -->
+                {["M42 16 L20 9 H-14", "M44 62 L84 84 H110", "M80 58 L94 34 H110"].map((d) => (
+                  <path class="pt-halo" d={d} pathLength="1" />
+                ))}
+                {["M42 16 L20 9 H-14", "M44 62 L84 84 H110", "M80 58 L94 34 H110"].map((d) => (
+                  <path class="pt-lead" d={d} pathLength="1" />
+                ))}
+                {[[42, 16], [44, 62], [80, 58]].map(([x, y]) => <circle class="pt-dot" cx={x} cy={y} r="0.9" />)}
               </svg>
               <span class="pt-dimtxt pt-dimtxt--h">H</span>
               <span class="pt-dimtxt pt-dimtxt--w">W</span>
@@ -170,7 +168,16 @@ const rows = ["A", "B", "C", "D"];
             </tr>
             <tr><th>Drawn by</th><td colspan="3">Anuj Khatri</td></tr>
             <tr>
-              <th>Sheet</th><td class="bp-num"><span class="s1">1 / 2</span><span class="s2">2 / 2</span></td>
+              <th>Sheet</th>
+              <td class="bp-sheetno">
+                <span class="bp-num"><span class="s1">01 / 02</span><span class="s2">02 / 02</span></span>
+                <!-- the way to the other sheet, part of the title block -->
+                <button class="bp-next" type="button" data-next>
+                  <span class="s1"><span class="bp-next__long">Next sheet</span><span class="bp-next__short">Next</span></span>
+                  <span class="s2"><span class="bp-next__long">Previous sheet</span><span class="bp-next__short">Prev</span></span>
+                  <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 V8.5 M2 5.5 L5 8.5 L8 5.5" /></svg>
+                </button>
+              </td>
               <th>Rev</th><td class="bp-num">C</td>
             </tr>
           </tbody>
@@ -197,6 +204,14 @@ const rows = ["A", "B", "C", "D"];
 </section>
 
 <script>
+  /* Everything here runs once per page visit (see scripts/lifecycle.ts):
+   * with view transitions the page isn't reloaded when you come back to
+   * it, so timers, observers and the scroll timeline are rebuilt on each
+   * visit and torn down when you leave.
+   */
+  import { createTimeline, onScroll } from "animejs";
+  import { onPage } from "../../scripts/lifecycle";
+
   /* ---------------- Scroll choreography (anime.js) ----------------
    * Desktop: the section is pinned (position: sticky) for its extra height.
    * One anime.js timeline is scrubbed by scroll (onScroll + sync smoothing)
@@ -209,10 +224,7 @@ const rows = ["A", "B", "C", "D"];
    * on "holo:redraw". Phones: no pinning, the portrait reveals as it scrolls
    * into view. Reduced motion: no timeline at all; CSS shows the end state.
    */
-  import { createTimeline, onScroll } from "animejs";
-
-  const sec = document.querySelector<HTMLElement>("[data-bp]");
-  if (sec) {
+  function scrollSheets(sec: HTMLElement) {
     const desktop = matchMedia("(min-width: 881px)");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const portrait = sec.querySelector<HTMLElement>(".bp-portrait")!;
@@ -240,7 +252,7 @@ const rows = ["A", "B", "C", "D"];
             target: sec,
             enter: { container: "top", target: "top" },
             leave: { container: "bottom", target: "bottom" },
-            sync: 0.5, // eased catch-up, so wheel steps glide
+            sync: 0.35, // eased catch-up: wheel steps glide, but it never lags far behind
           }),
         })
           // 1. inspect the assembly: parts separate and the stack turns
@@ -248,7 +260,7 @@ const rows = ["A", "B", "C", "D"];
           // 2. turn to sheet 2
           .add(state, { t: 1, duration: 420, ease: "inOutQuad" }, 300)
           // 3. the drawing of the designer plots in
-          .add(state, { d: 1, duration: 360, ease: "linear" }, 520)
+          .add(state, { d: 1, duration: 360, ease: "outSine" }, 520)
           .add(state, { e: 1, duration: 120 }, 880); // hold at the end
       } else {
         tl = createTimeline({
@@ -258,7 +270,7 @@ const rows = ["A", "B", "C", "D"];
             target: portrait,
             enter: { container: "bottom", target: "top" },
             leave: { container: "center", target: "center" },
-            sync: 0.5,
+            sync: 0.35,
           }),
         })
           .add(state, { t: 1, duration: 600, ease: "outQuad" }, 0)
@@ -270,8 +282,9 @@ const rows = ["A", "B", "C", "D"];
     desktop.addEventListener("change", build);
     reduce.addEventListener("change", build);
 
-    // "Continued on sheet 2" / "Back to sheet 1"
-    sec.querySelector("[data-next]")?.addEventListener("click", () => {
+    // The title block's sheet button: on to sheet 2, or back to sheet 1
+    const next = sec.querySelector<HTMLButtonElement>("[data-next]");
+    const go = () => {
       const top = sec.getBoundingClientRect().top + scrollY;
       const toEnd = !sec.classList.contains("is-s2");
       if (!desktop.matches) {
@@ -279,17 +292,24 @@ const rows = ["A", "B", "C", "D"];
         return;
       }
       scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
-    });
+    };
+    next?.addEventListener("click", go);
+
+    return () => {
+      tl?.revert();
+      desktop.removeEventListener("change", build);
+      reduce.removeEventListener("change", build);
+      next?.removeEventListener("click", go);
+    };
   }
 
   /* ---------------- Sheet 3: the life-circuit overlay ----------------
    * The footer thumbnail opens a modal <dialog>: Esc, the Close button or a
    * click outside the sheet closes it, and focus returns to the thumbnail.
    * Pointing at a bill-of-materials row lights its part in the drawing, and
-   * the other way round.
+   * the other way round. Pointing at one link lights only that link's net.
    */
-  const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
-  if (lc) {
+  function lifeCircuit(lc: HTMLDialogElement) {
     const opener = document.querySelector<HTMLElement>("[data-lc-open]");
     opener?.addEventListener("click", () => lc.showModal());
     lc.querySelector("[data-lc-close]")?.addEventListener("click", () => lc.close());
@@ -313,14 +333,25 @@ const rows = ["A", "B", "C", "D"];
       p.addEventListener("pointerenter", () => light([p.dataset.ref!]));
       p.addEventListener("pointerleave", () => light(null));
     }
+    for (const a of lc.querySelectorAll<SVGAElement>("a.lc-link[data-net]")) {
+      const net = lc.querySelectorAll(`[data-net="${a.dataset.net}"]`);
+      const on = (v: boolean) => net.forEach((el) => el.classList.toggle("net-on", v));
+      a.addEventListener("pointerenter", () => on(true));
+      a.addEventListener("pointerleave", () => on(false));
+      a.addEventListener("focus", () => on(true));
+      a.addEventListener("blur", () => on(false));
+    }
   }
 
   /* ---------------- Live Chengdu clock ---------------- */
   const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" });
-  const tick = () =>
-    document.querySelectorAll<HTMLElement>("[data-clock]").forEach((t) => (t.textContent = fmt.format(new Date())));
-  tick();
-  setInterval(tick, 15_000);
+  function clock() {
+    const tick = () =>
+      document.querySelectorAll<HTMLElement>("[data-clock]").forEach((t) => (t.textContent = fmt.format(new Date())));
+    tick();
+    const id = setInterval(tick, 15_000);
+    return () => clearInterval(id);
+  }
 
   /* ---------------- Name typer ----------------
    * Types ANUJ KHATRI, deletes it one character at a time, types अनुज खत्री,
@@ -336,31 +367,46 @@ const rows = ["A", "B", "C", "D"];
     if (!Seg) return Array.from(s);
     return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x: any) => x.segment);
   };
-  const typer = document.querySelector<HTMLElement>("[data-typer]");
-  if (typer && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  function typer(el: HTMLElement) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let alive = true;
+    const wait = (ms: number) =>
+      new Promise<void>((res, rej) => setTimeout(() => (alive ? res() : rej()), ms));
     (async () => {
       let i = 0;
       await wait(2800);
       for (;;) {
         const cur = graphemes(NAMES[i].text);
         for (let n = cur.length - 1; n >= 0; n--) {
-          typer.textContent = cur.slice(0, n).join("");
+          el.textContent = cur.slice(0, n).join("");
           await wait(55);
         }
         await wait(450);
         i = (i + 1) % NAMES.length;
         const next = graphemes(NAMES[i].text);
-        typer.lang = NAMES[i].lang;
-        typer.dataset.lang = NAMES[i].lang;
+        el.lang = NAMES[i].lang;
+        el.dataset.lang = NAMES[i].lang;
         for (let n = 1; n <= next.length; n++) {
-          typer.textContent = next.slice(0, n).join("");
+          el.textContent = next.slice(0, n).join("");
           await wait(n === 1 ? 160 : 115);
         }
         await wait(2800);
       }
-    })();
+    })().catch(() => {}); // stopped: the page was left
+    return () => {
+      alive = false;
+    };
   }
+
+  onPage(() => {
+    const sec = document.querySelector<HTMLElement>("[data-bp]");
+    if (!sec) return;
+    const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
+    const name = document.querySelector<HTMLElement>("[data-typer]");
+    if (lc) lifeCircuit(lc);
+    const stops = [scrollSheets(sec), clock(), name ? typer(name) : undefined];
+    return () => stops.forEach((stop) => stop?.());
+  });
 </script>
 
 <style>
@@ -386,6 +432,10 @@ const rows = ["A", "B", "C", "D"];
     height: 320vh; /* extra height = the scroll distance while pinned */
     color: var(--bp-ink);
     background: var(--bp-paper);
+    /* scrollbars inside the hero's overlays (life circuit, résumé) */
+    --sb-thumb: color-mix(in srgb, var(--bp-ink) 40%, transparent);
+    --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
+    scrollbar-color: var(--sb-thumb) transparent;
   }
   :global(html[data-theme="dark"]) .bp {
     --bp-paper: #17428f;
@@ -681,45 +731,47 @@ const rows = ["A", "B", "C", "D"];
     padding-bottom: 2px;
   }
 
+  /* Sheet number + the way to the other sheet, inside the title block */
+  .bp-sheetno {
+    white-space: nowrap;
+  }
+  .bp-sheetno > .bp-num { margin-right: 10px; vertical-align: middle; }
   .bp-next {
-    position: absolute;
-    left: 50%;
-    bottom: 6px;
-    z-index: 6;
-    translate: -50% 0;
     display: inline-flex;
     align-items: center;
-    gap: 0.7em;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--bp-ink);
-    background: var(--bp-paper);
-    font: 500 10.5px/1 var(--bp-letter);
+    gap: 6px;
+    height: 18px;
+    padding: 0 6px 0 7px;
+    vertical-align: middle;
+    border: 1px solid var(--bp-ink-2);
+    background: transparent;
+    font: 500 8.5px/1 var(--bp-letter);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--bp-ink);
     cursor: pointer;
-    animation: plot 0.6s ease-out 1.8s both;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
-  .bp-next__k { color: var(--bp-ink-2); font-size: 9px; }
-  .bp-next__n { font-family: var(--bp-mono); font-size: 11px; letter-spacing: 0.04em; }
-  .bp-next__go {
-    padding-left: 0.7em;
-    border-left: 1px solid var(--bp-ink-3);
-  }
+  .bp-next__short { display: none; }
   .bp-next svg {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     fill: none;
     stroke: var(--bp-red);
-    stroke-width: 1.5;
-    animation: nudge 1.6s ease-in-out infinite;
+    stroke-width: 1.4;
+    transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .bp.is-s2 .bp-next svg { rotate: 180deg; }
   .bp-next:hover,
-  .bp-next:focus-visible { color: var(--bp-red); border-color: var(--bp-red); }
-  .bp-next:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: 3px; }
+  .bp-next:focus-visible {
+    background: color-mix(in srgb, var(--bp-ink) 8%, transparent);
+    border-color: var(--bp-ink);
+  }
+  .bp-next:hover svg,
+  .bp-next:focus-visible svg { translate: 0 2px; }
+  .bp.is-s2 .bp-next:hover svg,
+  .bp.is-s2 .bp-next:focus-visible svg { translate: 0 -2px; }
+  .bp-next:focus-visible { outline: 1px dashed var(--bp-red); outline-offset: 2px; }
   @keyframes nudge {
     0%, 100% { translate: 0 -1px; }
     50% { translate: 0 2px; }
@@ -781,9 +833,13 @@ const rows = ["A", "B", "C", "D"];
   }
   .pt-fig {
     position: relative;
-    width: 100%;
-    flex: 1;
+    /* keep the drawing's exact 100 × 131 proportion, so the annotation
+       overlay (a 100 × 131 viewBox stretched to this box) lines up with
+       the photo and every stroke has the same weight in both directions */
+    flex: 1 1 0;
     min-height: 0;
+    aspect-ratio: 100 / 131;
+    max-width: 100%;
   }
   .pt-lines,
   .pt-accent {
@@ -831,13 +887,25 @@ const rows = ["A", "B", "C", "D"];
     stroke-dasharray: 1;
     stroke-dashoffset: calc(1 - var(--d));
   }
-  .pt-dim {
-    stroke: var(--bp-ink-2);
-    stroke-width: 0.26;
-  }
+  /* every annotation line: one ink, one weight (~1 px at desktop size) */
+  .pt-dims { --pt-w: 0.3; }
+  .pt-dim,
   .pt-lead {
     stroke: var(--bp-ink);
-    stroke-width: 0.26;
+    stroke-width: var(--pt-w);
+    stroke-linecap: square;
+  }
+  .pt-halo {
+    stroke: var(--bp-paper);
+    stroke-width: calc(var(--pt-w) * 4);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pt-dot {
+    fill: var(--bp-ink);
+    stroke: var(--bp-paper);
+    stroke-width: calc(var(--pt-w) * 1.5);
+    opacity: clamp(0, calc(var(--d) * 3 - 0.6), 1);
   }
   .pt-dimtxt {
     position: absolute;
@@ -955,7 +1023,7 @@ const rows = ["A", "B", "C", "D"];
   .lc-thumb {
     flex: none;
     height: clamp(64px, 11vh, 100px);
-    aspect-ratio: 960 / 540;
+    aspect-ratio: 960 / 512;
     padding: 4px;
     border: 1px solid var(--bp-ink-3);
     transition: border-color 0.15s ease;
@@ -1065,7 +1133,7 @@ const rows = ["A", "B", "C", "D"];
     display: grid;
     grid-template-columns: minmax(560px, 1fr) minmax(260px, 330px);
     gap: 28px;
-    align-items: start;
+    align-items: stretch; /* the drawing column runs the BOM's height, notes at its foot */
   }
   /* wires plot in when the sheet opens */
   .lc[open] :global(.lc-svg .w) {
@@ -1088,7 +1156,7 @@ const rows = ["A", "B", "C", "D"];
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  @media (max-width: 880px) {
+  @media (max-width: 940px) {
     .lc__draw { grid-template-columns: minmax(0, 1fr); }
     .lc__body { padding: 12px; }
     .lc__draw :global(.lc-svg) { min-width: 640px; }
@@ -1173,6 +1241,8 @@ const rows = ["A", "B", "C", "D"];
   }
   @media (min-width: 881px) and (max-width: 1180px) {
     .bp-canvas { --col-l: 230px; --blk: 250px; }
+    .bp-next__long { display: none; }
+    .bp-next__short { display: inline; }
     .pt-dimtxt--h { display: none; }
   }
 
@@ -1257,10 +1327,11 @@ const rows = ["A", "B", "C", "D"];
       align-self: flex-start;
       transform: translateY(calc((1 - var(--t)) * 60px));
     }
-    .pt-fig { aspect-ratio: 760 / 997; flex: none; }
+    .pt-fig { aspect-ratio: 100 / 131; flex: none; width: 100%; }
+    .pt-dims { --pt-w: 0.55; }
     /* phones: no room for leaders on both sides, so the callouts stack
        to the right of the drawing as a short spec list */
-    .pt-lead { display: none; }
+    .pt-lead, .pt-halo, .pt-dot { display: none; }
     .pt-call,
     .pt-call--1 { left: 108%; right: auto; text-align: left; width: 7.8em; }
     .pt-call dd { font-size: 10.5px; letter-spacing: 0.05em; white-space: normal; line-height: 1.3; }

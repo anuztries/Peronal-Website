@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ProjectCard from "../../components/ProjectCard.astro";
+import ProjectCard from "../../components/cards/ProjectCard.astro";
 import { getCollection } from "astro:content";
 
 const allProjects = await getCollection("projects");
@@ -39,7 +39,7 @@ const publishedProjects = allProjects
     </div>
 
     <!-- Projects Grid -->
-    <div class="projects-full-grid">
+    <div class="projects-full-grid" data-reveal="stagger">
       {publishedProjects.map((project, index) => (
         <ProjectCard
           url={`/projects/${project.id}`}
@@ -207,7 +207,7 @@ const publishedProjects = allProjects
     color: var(--drawing-red);
     text-decoration: none;
     letter-spacing: 0.05em;
-    transition: color 0.2s ease;
+    transition: color var(--ui-fast) var(--ui-ease);
   }
 
   .back-link:hover {

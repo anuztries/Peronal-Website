@@ -47,46 +47,53 @@ const { variant = "fixed" } = Astro.props;
 </button>
 
 <script>
-  // S1 — theme select with "sheet scan" wipe (View Transitions API).
+  // Theme switch with a "sheet scan" wipe (View Transitions API).
   // The new theme reveals top-to-bottom, like a plotter head scanning
   // down a fresh sheet. Browsers without the API (or with reduced
   // motion) fall back to the plain 0.3s color cross-fade in global.css.
+  // html.vt-theme marks this transition, so the wipe's styles never apply
+  // to page-to-page navigation, which uses view transitions too.
+  import { onPage } from "../../scripts/lifecycle";
+
   const html = document.documentElement;
-  const toggle = document.getElementById('theme-toggle');
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-  function updateToggle() {
-    const isDark = html.getAttribute('data-theme') === 'dark';
-    toggle.setAttribute('aria-pressed', String(isDark));
-    toggle.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-  }
+  onPage(() => {
+    const toggle = document.getElementById("theme-toggle");
+    if (!toggle) return;
 
-  function flip() {
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    window.dispatchEvent(new Event('themechange'));
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      /* private mode: session-only theme */
-    }
+    const updateToggle = () => {
+      const isDark = html.getAttribute("data-theme") === "dark";
+      toggle.setAttribute("aria-pressed", String(isDark));
+      toggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+    };
+    const flip = () => {
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      window.dispatchEvent(new Event("themechange"));
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        /* private mode: session-only theme */
+      }
+      updateToggle();
+    };
     updateToggle();
-  }
 
-  updateToggle();
-
-  toggle.addEventListener('click', () => {
-    if (document.startViewTransition && !prefersReducedMotion.matches) {
-      const vt = document.startViewTransition(() => {
-        // Freeze color transitions so the captured "new" snapshot
-        // shows the final theme, not a mid-fade state.
-        html.classList.add('theme-flip');
+    toggle.addEventListener("click", () => {
+      if (document.startViewTransition && !prefersReducedMotion.matches) {
+        html.classList.add("vt-theme");
+        const vt = document.startViewTransition(() => {
+          // Freeze color transitions so the captured "new" snapshot
+          // shows the final theme, not a mid-fade state.
+          html.classList.add("theme-flip");
+          flip();
+        });
+        vt.finished.finally(() => html.classList.remove("theme-flip", "vt-theme"));
+      } else {
         flip();
-      });
-      vt.finished.finally(() => html.classList.remove('theme-flip'));
-    } else {
-      flip();
-    }
+      }
+    });
   });
 </script>
 
@@ -150,6 +157,8 @@ const { variant = "fixed" } = Astro.props;
      own transition layer (theme-word) so the swap stays smooth there too. */
   .theme-toggle--bp .lbl-v {
     display: grid;
+  }
+  :global(html.vt-theme) .theme-toggle--bp .lbl-v {
     view-transition-name: theme-word;
   }
   .theme-toggle--bp .lbl-light,
@@ -256,6 +265,7 @@ const { variant = "fixed" } = Astro.props;
     transition: color 0.2s ease;
   }
 
+  :global(html.vt-theme) .theme-knob { view-transition-name: theme-knob; }
   .theme-knob {
     position: absolute;
     top: 2px;
@@ -269,7 +279,7 @@ const { variant = "fixed" } = Astro.props;
     pointer-events: none;
     /* Captured as its own layer so it slides left/right in sync with
        the sheet-scan wipe instead of jumping with the frozen snapshot. */
-    view-transition-name: theme-knob;
+
   }
 
   .sun-icon {

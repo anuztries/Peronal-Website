@@ -125,7 +125,10 @@ if (tech && tech.length > 0) {
     position: relative;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    transition: all 0.3s ease;
+    transition:
+      border-color var(--ui) var(--ui-ease),
+      box-shadow var(--ui) var(--ui-ease),
+      transform var(--ui) var(--ui-ease);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -369,7 +372,7 @@ if (tech && tech.length > 0) {
     font-size: 9px;
     color: var(--schematic-blue);
     letter-spacing: 0.05em;
-    transition: color 0.2s ease;
+    transition: color var(--ui-fast) var(--ui-ease);
   }
 
   .project-card:hover .view-project {
