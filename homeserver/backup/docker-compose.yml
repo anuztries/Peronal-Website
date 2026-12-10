@@ -1,0 +1,14 @@
+# Home-server backup for anujkhatri.com.np. Deploy as a Portainer stack or
+# with `docker compose up -d --build` in this folder. See README.md.
+services:
+  site-backup:
+    build: .
+    container_name: site-backup
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Kathmandu
+    volumes:
+      # Change the left side to a folder on an encrypted disk you own.
+      - /srv/site-backup:/backup
+    # No ports: this container only makes outgoing HTTPS requests.

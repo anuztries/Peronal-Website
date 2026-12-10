@@ -2,6 +2,8 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
 import MachineNote from "../../components/layout/MachineNote.astro";
+import PostFiles from "../../components/content/PostFiles.astro";
+import "../../styles/media.css";
 import { render } from "astro:content";
 import { getLang, useT, fmtDate } from "../../i18n";
 import { localize, entryPaths } from "../../i18n/content";
@@ -29,6 +31,10 @@ const dateStr = fmtDate(post.data.date, lang);
       {post.translatedFrom && <MachineNote from={post.translatedFrom} />}
     </div>
 
+    {post.data.cover && (
+      <img class="wr-cover" src={post.data.cover} alt={post.data.coverAlt ?? ""} loading="eager" decoding="async" />
+    )}
+
     <!-- Divider -->
     <hr class="border-gray-200" />
 
@@ -37,11 +43,23 @@ const dateStr = fmtDate(post.data.date, lang);
       <Content />
     </article>
 
+    <PostFiles files={post.data.attachments} lang={lang} />
+
     <BackLink href="/writing" label={t("post.back")} />
   </div>
 </BaseLayout>
 
+<script>
+  import "../../scripts/media";
+</script>
+
 <style>
+  .wr-cover {
+    width: 100%;
+    height: auto;
+    border: var(--drawing-line) solid var(--border-color);
+    border-radius: var(--drawing-radius);
+  }
   @media (max-width: 880px) {
     .wr {
       padding: 28px 20px 36px;

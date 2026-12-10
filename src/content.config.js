@@ -6,6 +6,20 @@ import { glob } from 'astro/loaders';
 // it will be translated into English instead (see scripts/translate.mjs).
 const lang = z.enum(['en', 'zh']).default('en');
 
+// Files offered for download under a post or project (the "Files" panel).
+// `file` is a site path (/media/...) or a full URL (https://media...).
+// Edited in the CMS at /admin; see CONTENT_GUIDE.md.
+const attachments = z
+  .array(
+    z.object({
+      title: z.string(),
+      file: z.string(),
+      note: z.string().optional(),
+    }),
+  )
+  .default([]);
+const tags = z.array(z.string()).default([]);
+
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
@@ -13,6 +27,10 @@ const blog = defineCollection({
     description: z.string(),
     date: z.coerce.date(),
     draft: z.boolean().default(false),
+    tags,
+    cover: z.string().optional(),
+    coverAlt: z.string().optional(),
+    attachments,
     lang,
   }),
 });
@@ -33,6 +51,9 @@ const projects = defineCollection({
       .enum(["in progress", "completed", "planned", "archived"])
       .default("planned"),
     designator: z.string().optional(),
+    category: z.string().optional(),
+    tags,
+    attachments,
     lang,
   }),
 });

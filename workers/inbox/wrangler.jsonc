@@ -1,0 +1,41 @@
+// Cloudflare Worker: the private contact inbox at inbox.anujkhatri.com.np.
+// Protected by Cloudflare Access (Zero Trust), and it verifies Access's
+// token itself. Nothing secret lives in this file; see README.md for the
+// one-time setup and the secrets to add.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inbox",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // No public *.workers.dev address and no preview URLs: the only way in
+  // is the custom domain, which Access guards.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "inbox.anujkhatri.com.np", "custom_domain": true }],
+  "observability": { "enabled": true },
+  // contact-api uses 8787 locally
+  "dev": { "port": 8788 },
+
+  "vars": {
+    "REPLY_FROM_EMAIL": "contact@anujkhatri.com.np",
+    "REPLY_FROM_NAME": "Anuj Khatri",
+    // Zero Trust → Settings → Custom Pages shows your team domain.
+    "ACCESS_TEAM_DOMAIN": "https://YOUR-TEAM-NAME.cloudflareaccess.com"
+  },
+
+  // The same database contact-api writes to (same database_id).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "contact",
+      "database_id": "PASTE-THE-ID-HERE",
+      "migrations_dir": "../contact-api/migrations"
+    }
+  ]
+
+  // Secrets (Worker → Settings → Variables and Secrets, type Secret):
+  //   ACCESS_AUD        Access application → Overview → Application Audience (AUD) Tag
+  //   ALLOWED_EMAILS    your email address(es), comma-separated
+  //   BREVO_API_KEY     the same Brevo key contact-api uses (for replies)
+  //   BACKUP_CLIENT_ID  optional: the Access service token's Client ID used by the home-server backup
+}

@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev` (wrangler dev on http://localhost:8788).
+# DEV_NO_AUTH only works on http://localhost; it is ignored everywhere else.
+DEV_NO_AUTH=1
+BREVO_API_KEY=

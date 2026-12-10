@@ -232,3 +232,52 @@ test("visitor text cannot inject HTML or headers", async () => {
   assert.ok(!/[\r\n]/.test(body.subject), "no line breaks in the subject");
   writeFileSync(here + "../.test-build/email-hostile.html", body.htmlContent);
 });
+
+// ── Contact records in D1 (src/store.ts) ────────────────────────────────
+// The real migrations run on Node's built-in SQLite (test-support/fake-d1).
+import { fakeD1 } from "../../test-support/fake-d1.mjs";
+const MIGRATIONS = here + "../migrations";
+
+test("D1: a valid message is stored, with its history, and marked sent", async () => {
+  env.DB = fakeD1(MIGRATIONS);
+  const r = await send(good());
+  assert.equal(r.status, 200);
+  const row = await env.DB.prepare("SELECT * FROM submissions").bind().first();
+  assert.equal(row.ref, r.body.ref);
+  assert.equal(row.email, "alex@example.com");
+  assert.equal(row.site, "test");
+  assert.equal(row.country, "NP");
+  assert.equal(row.status, "new");
+  assert.equal(row.email_status, "sent");
+  assert.equal(row.email_id, "<abc@brevo>");
+  assert.ok(!JSON.stringify(row).includes("1.2.3.4"), "no IP address is stored");
+  const ev = await env.DB.prepare("SELECT kind FROM events WHERE submission_id = ?1").bind(row.id).all();
+  assert.deepEqual(ev.results.map((e) => e.kind), ["received"]);
+});
+
+test("D1: if Brevo fails, the stored message still counts as received", async () => {
+  env.DB = fakeD1(MIGRATIONS);
+  world.brevoStatus = 500;
+  const r = await send(good());
+  assert.equal(r.status, 200, "the visitor sees success: the message is safe in the inbox");
+  const row = await env.DB.prepare("SELECT email_status FROM submissions").bind().first();
+  assert.equal(row.email_status, "failed");
+});
+
+test("D1: if D1 is down, the email is still sent (fail open)", async () => {
+  env.DB = fakeD1(MIGRATIONS);
+  env.DB.broken = true;
+  const r = await send(good());
+  assert.equal(r.status, 200);
+  assert.equal(calls.brevo.length, 1);
+});
+
+test("D1: bots, rejected and failed-captcha messages are not stored", async () => {
+  env.DB = fakeD1(MIGRATIONS);
+  await send({ ...good(), website: "spam" });
+  await send({ ...good(), email: "nope" });
+  world.turnstile.success = false;
+  await send(good());
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM submissions").bind().first("n");
+  assert.equal(n, 0);
+});

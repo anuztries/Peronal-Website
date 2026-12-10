@@ -17,7 +17,8 @@ fields + token  ── POST JSON ──▶  origin allowed?  (SITES in wrangler.
                                   email domain has mail servers? ──▶ Cloudflare DNS-over-HTTPS
                                   Turnstile token genuine?      ──▶ Turnstile Siteverify
                                   not a duplicate?                 (DUP_LIMITER)
-                                  build HTML + text email          (src/email.ts)
+                                  save to D1 (if set up)           (src/store.ts)     ──▶ D1 "contact"
+                  build HTML + text email          (src/email.ts)
                 ◀── {ok, ref} ──  send                          ──▶ Brevo API → your inbox
 ```
 
@@ -29,8 +30,21 @@ fields + token  ── POST JSON ──▶  origin allowed?  (SITES in wrangler.
 | `src/mx.ts` | "Can this email domain receive mail?" lookup (fails open) |
 | `src/brevo.ts` | The only Brevo-specific code; swap this to change provider |
 | `src/email.ts` | The blueprint-style HTML email and its plain-text copy |
+| `src/store.ts` | Saves each message to D1 for the private inbox (`workers/inbox`) |
+| `migrations/` | The D1 tables (messages, history, attachments for later) |
 | `wrangler.jsonc` | Worker settings: domain, allowed sites, rate limits (no secrets) |
-| `test/contact.test.mjs` | 17 tests covering every case in the brief |
+| `test/contact.test.mjs` | 21 tests, including D1 storage on a real SQLite |
+
+## Contact records (D1)
+
+Optional, set up once (`docs/CMS_SETUP.md`, step 5). With the `DB` binding,
+each message is saved **before** the email is sent:
+
+- Brevo fails but D1 worked: the visitor still sees success, because the
+  message is safe and shows in the inbox with "email failed".
+- D1 fails: the email is still sent, exactly as before.
+- No IP addresses are stored. Bots, invalid forms and failed captchas are
+  never stored.
 
 ## Environments
 

@@ -236,6 +236,10 @@ async function main() {
         if (to === from) continue;
         const target = join(OUT, to, kind, f);
         wanted.add(target);
+        // Drafts aren't published, so don't spend DeepL quota on them while
+        // they're still changing. They're translated once draft is off.
+        // (An older copy is kept, not deleted.)
+        if (data.draft === true) continue;
         if (existsSync(target)) {
           const { data: t } = readMd(target);
           if (t.locked || t.sourceHash === hash) continue;

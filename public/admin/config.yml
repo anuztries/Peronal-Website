@@ -1,0 +1,217 @@
+# Sveltia CMS settings for anujkhatri.com.np (served at /admin).
+# Every change you save in the CMS becomes a commit on the branch below;
+# the host (Netlify now, Cloudflare later) rebuilds and publishes the site.
+# How to use it: CONTENT_GUIDE.md. One-time setup: docs/CMS_SETUP.md.
+
+backend:
+  name: github
+  # When the repo moves to the anuzdev account, change this one line.
+  repo: anuztries/Peronal-Website
+  # The branch the live site is built from.
+  branch: main
+  commit_messages:
+    create: "content: new {{collection}} “{{slug}}”"
+    update: "content: update {{collection}} “{{slug}}”"
+    delete: "content: delete {{collection}} “{{slug}}”"
+    uploadMedia: "media: upload “{{path}}”"
+    deleteMedia: "media: delete “{{path}}”"
+  # Sign-in: a GitHub personal access token works with no setup. For a
+  # one-click "Sign in with GitHub" button, deploy the free sveltia-cms-auth
+  # Worker (docs/CMS_SETUP.md, step 4) and uncomment this line:
+  # base_url: https://cms-auth.anujkhatri.com.np
+
+site_url: https://anujkhatri.com.np
+display_url: https://anujkhatri.com.np
+logo:
+  src: /favicon.svg
+
+# Small files (images) live in the repo under public/media and are served
+# from /media/... . Big files go to Cloudflare R2 (see media_libraries).
+media_folder: public/media
+public_folder: /media
+
+media_libraries:
+  default:
+    config:
+      # 10 MB before conversion; photos are resized and turned into WebP
+      max_file_size: 10485760
+      slugify_filename: true
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 2400
+          height: 2400
+  # ── Big files: Cloudflare R2 ──────────────────────────────────────────
+  # Uncomment after docs/CMS_SETUP.md step 3. The account ID and access key
+  # ID are not secret; the secret key is typed into the CMS once per
+  # browser (it is stored in that browser only, never in this repo).
+  # cloudflare_r2:
+  #   account_id: YOUR_CLOUDFLARE_ACCOUNT_ID
+  #   access_key_id: YOUR_R2_ACCESS_KEY_ID
+  #   bucket: site-media
+  #   public_url: https://media.anujkhatri.com.np
+  #   prefix: uploads/
+  #   max_file_size: 314572800 # 300 MB
+  #   filename_template: "{{slug}}-{{filename}}"
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  # ───────────────────────────────── Projects ─────────────────────────────
+  - name: projects
+    label: Projects
+    label_singular: Project
+    description: Engineering projects, shown at /projects.
+    folder: src/content/projects
+    extension: md
+    format: yaml-frontmatter
+    create: true
+    # Same file names as before (2024-12-15-esp32-smart-hub.md), so URLs
+    # like /projects/2024-12-15-esp32-smart-hub keep working.
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    identifier_field: title
+    summary: "{{title}}{{draft | ternary(' · DRAFT', '')}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    view_filters:
+      - { label: Drafts, field: draft, pattern: true }
+      - { label: Published, field: draft, pattern: false }
+    media_folder: /public/media/projects
+    public_folder: /media/projects
+    preview_path: "projects/{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { name: title, label: Title, widget: string }
+      - name: description
+        label: Summary
+        widget: text
+        hint: One or two sentences. Shown on the project card and under the title.
+      - name: date
+        label: Date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - name: draft
+        label: Draft (hidden from the website)
+        widget: boolean
+        default: true
+        hint: Leave on while writing. Turn off and save to publish; turn on again to unpublish.
+      - name: status
+        label: Status
+        widget: select
+        options: ["in progress", "completed", "planned", "archived"]
+        default: in progress
+      - name: category
+        label: Category
+        widget: select
+        required: false
+        options: [Embedded, PCB / Hardware, FPGA / Digital, Software, Networking / Infra, Other]
+      - name: tech
+        label: Tech used
+        widget: list
+        required: false
+        hint: e.g. ESP32, KiCad, C++
+      - { name: tags, label: Tags, widget: list, required: false }
+      - name: thumbnail
+        label: Thumbnail
+        widget: image
+        required: false
+        hint: Shown on the project card. A wide image (about 16:9) looks best.
+      - { name: github, label: Source code link, widget: string, required: false }
+      - { name: demo, label: Demo / live link, widget: string, required: false }
+      - name: designator
+        label: Designator
+        widget: string
+        required: false
+        hint: Optional short part label for the card, like U4 or J2.
+      - name: attachments
+        label: Files
+        label_singular: File
+        widget: list
+        required: false
+        hint: Downloads listed under the project (PDFs, Gerbers, KiCad, STEP, firmware…).
+        summary: "{{title}}"
+        fields:
+          - { name: title, label: Name, widget: string }
+          - name: file
+            label: File
+            widget: file
+            hint: Big files (over a few MB) go to Cloudflare R2.
+          - { name: note, label: Note, widget: string, required: false, hint: "e.g. Rev B, 2-layer" }
+      - name: lang
+        label: Written in
+        widget: select
+        default: en
+        options:
+          - { label: English, value: en }
+          - { label: 中文 (Chinese), value: zh }
+        hint: The other language is machine-translated when the site builds.
+      - name: body
+        label: Write-up
+        widget: richtext
+        editor_components: [image, media-file, video-embed, code-block, table, hr]
+
+  # ───────────────────────────────── Writing ──────────────────────────────
+  - name: blog
+    label: Writing
+    label_singular: Post
+    description: Blog posts, shown at /writing.
+    folder: src/content/blog
+    extension: md
+    format: yaml-frontmatter
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    identifier_field: title
+    summary: "{{title}}{{draft | ternary(' · DRAFT', '')}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    view_filters:
+      - { label: Drafts, field: draft, pattern: true }
+      - { label: Published, field: draft, pattern: false }
+    media_folder: /public/media/writing
+    public_folder: /media/writing
+    preview_path: "writing/{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { name: title, label: Title, widget: string }
+      - name: description
+        label: Summary
+        widget: text
+        hint: One or two sentences, shown in the list of posts.
+      - name: date
+        label: Date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - name: draft
+        label: Draft (hidden from the website)
+        widget: boolean
+        default: true
+        hint: Leave on while writing. Turn off and save to publish; turn on again to unpublish.
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: cover, label: Cover image, widget: image, required: false }
+      - { name: coverAlt, label: Cover image description, widget: string, required: false, hint: "For screen readers: what the picture shows." }
+      - name: attachments
+        label: Files
+        label_singular: File
+        widget: list
+        required: false
+        summary: "{{title}}"
+        fields:
+          - { name: title, label: Name, widget: string }
+          - { name: file, label: File, widget: file }
+          - { name: note, label: Note, widget: string, required: false }
+      - name: lang
+        label: Written in
+        widget: select
+        default: en
+        options:
+          - { label: English, value: en }
+          - { label: 中文 (Chinese), value: zh }
+      - name: body
+        label: Post
+        widget: richtext
+        editor_components: [image, media-file, video-embed, code-block, table, hr]

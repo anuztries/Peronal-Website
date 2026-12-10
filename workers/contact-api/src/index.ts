@@ -14,6 +14,7 @@ import { verifyTurnstile } from "./turnstile";
 import { domainAcceptsMail } from "./mx";
 import { sendEmail } from "./brevo";
 import { emailSubject, renderHtml, renderText, type EmailContext } from "./email";
+import { saveSubmission, markEmail, type Saved } from "./store";
 
 type SiteEnv = "test" | "prod" | "local";
 
@@ -31,6 +32,8 @@ export interface Env {
   // local development only (.dev.vars)
   LOCAL_DEV?: string; // "1" allows http://localhost:4321 with Turnstile's dummy keys
   EMAIL_DRY_RUN?: string; // "1" logs the email instead of sending it
+  // D1 database with the contact records (optional until it is set up)
+  DB?: D1Database;
   // rate limiting bindings
   IP_LIMITER?: RateLimit;
   DUP_LIMITER?: RateLimit;
@@ -216,21 +219,43 @@ async function handleContact(request: Request, env: Env, site: SiteEnv, origin: 
     tags: ["contact-form", site],
   };
 
+  // Keep a copy first (D1), then email. Either one alone is enough for the
+  // message to reach Anuj, so a failure of one never stops the other.
+  let saved: Saved | null = null;
+  try {
+    saved = await saveSubmission(env.DB, { ref: ctx.ref, site, sub: data, country: ctx.country });
+  } catch (err) {
+    log({ site, outcome: "store_failed", ref: ctx.ref, error: String(err) });
+  }
+  const mark = async (status: "sent" | "failed" | "dry_run", id?: string) => {
+    try {
+      await markEmail(env.DB, saved, status, id);
+    } catch (err) {
+      log({ site, outcome: "store_update_failed", ref: ctx.ref, error: String(err) });
+    }
+  };
+
   if (site === "local" && env.EMAIL_DRY_RUN === "1") {
-    log({ site, outcome: "dry_run", ref: ctx.ref, subject: mail.subject, to: mail.to });
+    await mark("dry_run");
+    log({ site, outcome: "dry_run", ref: ctx.ref, subject: mail.subject, to: mail.to, stored: Boolean(saved) });
     return json({ ok: true, ref: ctx.ref, dryRun: true }, 200, cors);
   }
   if (!env.BREVO_API_KEY || !env.CONTACT_TO_EMAIL) {
-    log({ site, outcome: "config_missing", what: "BREVO_API_KEY or CONTACT_TO_EMAIL" });
+    log({ site, outcome: "config_missing", what: "BREVO_API_KEY or CONTACT_TO_EMAIL", stored: Boolean(saved) });
+    if (saved) return json({ ok: true, ref: ctx.ref }, 200, cors);
     return fail("server_error", cors);
   }
 
   const sent = await sendEmail(env.BREVO_API_KEY, mail);
   if (!sent.ok) {
-    log({ site, outcome: "send_failed", ref: ctx.ref, status: sent.status, detail: sent.detail });
+    await mark("failed");
+    log({ site, outcome: "send_failed", ref: ctx.ref, status: sent.status, detail: sent.detail, stored: Boolean(saved) });
+    // The message is safe in the inbox, so the visitor's job is done.
+    if (saved) return json({ ok: true, ref: ctx.ref }, 200, cors);
     return fail("send_failed", cors);
   }
-  log({ site, outcome: "sent", ref: ctx.ref, brevoId: sent.id });
+  await mark("sent", sent.id);
+  log({ site, outcome: "sent", ref: ctx.ref, brevoId: sent.id, stored: Boolean(saved) });
   return json({ ok: true, ref: ctx.ref }, 200, cors);
 }
 

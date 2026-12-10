@@ -49,3 +49,6 @@ src/Initial Prompt.md
 !.dev.vars.example
 .wrangler/
 .test-build/
+
+# Sveltia CMS app, copied from node_modules by scripts/copy-cms.mjs
+public/admin/cms/
