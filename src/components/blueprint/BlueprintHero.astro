@@ -19,9 +19,8 @@
  */
 import HeroHologram from "./HeroHologram.astro";
 import HeroScope from "./HeroScope.astro";
-import ThemeToggle from "../layout/ThemeToggle.astro";
+import SettingsMenu from "../layout/SettingsMenu.astro";
 import LifeCircuit from "./LifeCircuit.astro";
-import LangSwitch from "../layout/LangSwitch.astro";
 import { getLang, useT } from "../../i18n";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
@@ -59,7 +58,7 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-zones bp-zones--right">{rows.map((z) => <span>{z}</span>)}</div>
       </div>
 
-      <div class="bp-toggle"><LangSwitch variant="blueprint" /><ThemeToggle variant="blueprint" /></div>
+      <div class="bp-toggle"><SettingsMenu variant="blueprint" /></div>
 
       <div class="bp-canvas">
         <!-- ============ Title box ============ -->
@@ -386,47 +385,69 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* ---------------- Name typer ----------------
-   * Types ANUJ KHATRI, deletes it one character at a time, types अनुज खत्री,
-   * deletes it, and loops. Devanagari is split into grapheme clusters so a
-   * consonant and its vowel sign appear together.
+   * Types ANUJ KHATRI, deletes it one character at a time, types the next
+   * name, deletes it, and loops. English pages: English and Nepali.
+   * Chinese pages: English, 孔浩轩, then Nepali. Devanagari is split into
+   * grapheme clusters so a consonant and its vowel sign appear together.
+   *
+   * Every [data-typer] on the page is driven by the same loop, so the
+   * hero's title box (desktop) and the navbar's name (phones, where the
+   * bar's name IS the hero's title box) always show the same letters.
    */
-  const NAMES = [
-    { text: "ANUJ KHATRI", lang: "en" },
-    { text: "अनुज खत्री", lang: "ne" },
-  ];
+  const NAMES: Record<string, { text: string; lang: string }[]> = {
+    en: [
+      { text: "ANUJ KHATRI", lang: "en" },
+      { text: "अनुज खत्री", lang: "ne" },
+    ],
+    zh: [
+      { text: "ANUJ KHATRI", lang: "en" },
+      { text: "孔浩轩", lang: "zh" },
+      { text: "अनुज खत्री", lang: "ne" },
+    ],
+  };
   const graphemes = (s: string): string[] => {
     const Seg = (Intl as any).Segmenter;
     if (!Seg) return Array.from(s);
     return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x: any) => x.segment);
   };
-  function typer(el: HTMLElement) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  function typer(els: HTMLElement[], siteLang: string) {
+    if (!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const names = NAMES[siteLang] ?? NAMES.en;
     let alive = true;
     const wait = (ms: number) =>
       new Promise<void>((res, rej) => setTimeout(() => (alive ? res() : rej()), ms));
+    const show = (text: string, lang?: string) => {
+      for (const el of els) {
+        el.textContent = text;
+        if (lang) (el.lang = lang), (el.dataset.lang = lang);
+      }
+      // the phone navbar re-centres its name as the width changes
+      dispatchEvent(new Event("bp:name"));
+    };
     (async () => {
       let i = 0;
       await wait(2800);
       for (;;) {
-        const cur = graphemes(NAMES[i].text);
+        const cur = graphemes(names[i].text);
         for (let n = cur.length - 1; n >= 0; n--) {
-          el.textContent = cur.slice(0, n).join("");
+          show(cur.slice(0, n).join(""));
           await wait(55);
         }
         await wait(450);
-        i = (i + 1) % NAMES.length;
-        const next = graphemes(NAMES[i].text);
-        el.lang = NAMES[i].lang;
-        el.dataset.lang = NAMES[i].lang;
+        i = (i + 1) % names.length;
+        const next = graphemes(names[i].text);
+        // Chinese characters are whole words: type them a little slower
+        const step = names[i].lang === "zh" ? 260 : 115;
         for (let n = 1; n <= next.length; n++) {
-          el.textContent = next.slice(0, n).join("");
-          await wait(n === 1 ? 160 : 115);
+          show(next.slice(0, n).join(""), names[i].lang);
+          await wait(n === 1 ? 160 : step);
         }
         await wait(2800);
       }
     })().catch(() => {}); // stopped: the page was left
     return () => {
       alive = false;
+      show(names[0].text, names[0].lang);
     };
   }
 
@@ -434,9 +455,9 @@ const rows = ["A", "B", "C", "D"];
     const sec = document.querySelector<HTMLElement>("[data-bp]");
     if (!sec) return;
     const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
-    const name = document.querySelector<HTMLElement>("[data-typer]");
+    const names = Array.from(document.querySelectorAll<HTMLElement>("[data-typer]"));
     if (lc) lifeCircuit(lc);
-    const stops = [scrollSheets(sec), clock(), name ? typer(name) : undefined];
+    const stops = [scrollSheets(sec), clock(), typer(names, document.documentElement.lang.startsWith("zh") ? "zh" : "en")];
     return () => stops.forEach((stop) => stop?.());
   });
 </script>
@@ -469,14 +490,17 @@ const rows = ["A", "B", "C", "D"];
     --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
     scrollbar-color: var(--sb-thumb) transparent;
   }
+  /* Dark: the same near-black paper as the rest of the site (--paper);
+     the blueprint lives in the ink: pale cyanotype-blue lines and a
+     faint blue grid, so the hero still reads as a drawing sheet. */
   :global(html[data-theme="dark"]) .bp {
-    --bp-paper: #17428f;
-    --bp-paper-shade: #1e4c9c;
-    --bp-ink: #eef4ff;
-    --bp-ink-2: rgb(238 244 255 / 0.62);
-    --bp-ink-3: rgb(238 244 255 / 0.25);
-    --bp-grid: rgb(255 255 255 / 0.04);
-    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-paper: var(--paper);
+    --bp-paper-shade: var(--bg-card);
+    --bp-ink: #dbe8ff;
+    --bp-ink-2: rgb(147 189 255 / 0.66);
+    --bp-ink-3: rgb(147 189 255 / 0.24);
+    --bp-grid: rgb(96 155 250 / 0.05);
+    --bp-grid-major: rgb(96 155 250 / 0.11);
     --bp-red: #f2705a;
   }
 
@@ -643,6 +667,11 @@ const rows = ["A", "B", "C", "D"];
     font-family: "Noto Sans Devanagari", var(--bp-letter);
     font-weight: 500;
     letter-spacing: 0.02em;
+  }
+  .bp-name__text[data-lang="zh"] {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", var(--bp-letter);
+    font-weight: 600;
+    letter-spacing: 0.14em;
   }
   .bp-name__caret {
     display: inline-block;

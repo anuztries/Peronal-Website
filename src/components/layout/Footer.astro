@@ -1,16 +1,12 @@
 ---
 import TitleBlockFooter from "./TitleBlockFooter.astro";
 import { getLang, useT } from "../../i18n";
+import { SOCIALS } from "../../config/social";
 const t = useT(getLang(Astro.url));
 
 const year = new Date().getFullYear();
 
-const socials = [
-  { href: "https://github.com/yourusername", label: "GITHUB" },
-  { href: "https://linkedin.com/in/yourprofile", label: "LINKEDIN" },
-  { href: "https://instagram.com/in/yourprofile", label: "INSTAGRAM" },
-  { href: "mailto:you@email.com", label: "EMAIL" },
-];
+const socials = SOCIALS.map((s) => ({ ...s, label: s.label.toUpperCase() }));
 ---
 
 <footer class="footer">
@@ -24,7 +20,7 @@ const socials = [
     <div class="footer-social">
       {
         socials.map((s) => (
-          <a href={s.href} class="footer-social-link">[{s.label}]</a>
+          <a href={s.href} class="footer-social-link" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>[{s.label}]</a>
         ))
       }
     </div>
@@ -43,7 +39,7 @@ const socials = [
         <span class="fm-value">1.0</span>
       </div>
       <nav class="fm-links" aria-label={t("nav.elsewhere")}>
-        {socials.map((s) => <a href={s.href} class="fm-link">{s.label}</a>)}
+        {socials.map((s) => <a href={s.href} class="fm-link" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>{s.label}</a>)}
       </nav>
     </div>
     <p class="fm-copy"><span>{t("footer.copy", { year })}</span><span>{t("footer.dims")}</span></p>

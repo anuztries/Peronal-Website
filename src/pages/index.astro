@@ -6,6 +6,7 @@ import { getCollection } from "astro:content";
 import BlueprintHero from "../components/blueprint/BlueprintHero.astro";
 import { getLang, useT, lp } from "../i18n";
 import { localizeAll } from "../i18n/content";
+import { SOCIALS } from "../config/social";
 
 const lang = getLang(Astro.url);
 const t = useT(lang);
@@ -22,12 +23,7 @@ const publishedPosts = allPosts
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 4);
 
-const socials = [
-  { label: "GITHUB",    href: "https://github.com/anujkhatri",     external: true },
-  { label: "LINKEDIN",  href: "https://linkedin.com/in/anujkhatri", external: true },
-  { label: "EMAIL",     href: "mailto:anuj@example.com" },
-  { label: "INSTAGRAM", href: "https://instagram.com/anujkhatri",   external: true },
-];
+const socials = SOCIALS.map((s) => ({ label: s.label.toUpperCase(), href: s.href, external: s.external }));
 
 const navs = [
   { label: t("pin.projects"), href: lp("/projects", lang) },

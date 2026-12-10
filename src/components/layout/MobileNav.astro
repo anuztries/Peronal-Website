@@ -17,6 +17,7 @@
 import ThemeToggle from "./ThemeToggle.astro";
 import LangSwitch from "./LangSwitch.astro";
 import { getLang, useT, lp, stripLang } from "../../i18n";
+import { SOCIALS } from "../../config/social";
 
 const lang = getLang(Astro.url);
 const t = useT(lang);
@@ -29,12 +30,7 @@ const pages = [
   { href: "/resume.pdf", label: t("nav.resume"), resume: true },
 ];
 
-const socials = [
-  { href: "https://github.com/anujkhatri", label: "GitHub" },
-  { href: "https://linkedin.com/in/anujkhatri", label: "LinkedIn" },
-  { href: "mailto:anuj@example.com", label: "Email" },
-  { href: "https://instagram.com/anujkhatri", label: "Instagram" },
-];
+const socials = SOCIALS;
 
 const path = stripLang(Astro.url.pathname).replace(/\/$/, "") || "/";
 const isActive = (href: string) =>
@@ -44,7 +40,7 @@ const isActive = (href: string) =>
 <header class="mnav" data-mnav>
   <div class="mnav__bar">
     <a href={lp("/", lang)} class="mnav__id" aria-label={t("nav.homeAria")}>
-      <span class="mnav__name">Anuj Khatri</span>
+      <span class="mnav__name"><span class="mnav__name-text" data-typer>Anuj Khatri</span><span class="mnav__caret" aria-hidden="true"></span></span>
       <span class="mnav__sub">{t("nav.sub")}</span>
     </a>
 
@@ -124,7 +120,7 @@ const isActive = (href: string) =>
       {
         socials.map((s) => (
           <li>
-            <a href={s.href} class="mnav__tag" target={s.href.startsWith("http") ? "_blank" : undefined} rel="noopener">
+            <a href={s.href} class="mnav__tag" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>
               [{s.label}]
             </a>
           </li>
@@ -353,12 +349,16 @@ const isActive = (href: string) =>
       draw();
     };
     setup();
+    // the name types itself (hero typer): keep it centred as its width changes
+    const onName = () => on && draw();
+    addEventListener("bp:name", onName);
     addEventListener("scroll", kick, { passive: true });
     addEventListener("resize", setup);
     phone.addEventListener("change", setup);
     reduce.addEventListener("change", setup);
 
     return () => {
+      removeEventListener("bp:name", onName);
       removeEventListener("scroll", kick);
       removeEventListener("resize", setup);
       phone.removeEventListener("change", setup);
@@ -454,6 +454,32 @@ const isActive = (href: string) =>
       letter-spacing: 0.08em;
       text-transform: uppercase;
       white-space: nowrap;
+    }
+    /* home page: the name types itself in English / Nepali (/ Chinese),
+       driven by the hero's typer (BlueprintHero.astro) */
+    .mnav__name-text[data-lang="ne"] {
+      font-family: "Noto Sans Devanagari", var(--drawing-font);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .mnav__name-text[data-lang="zh"] {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", var(--drawing-font);
+      letter-spacing: 0.14em;
+    }
+    .mnav__caret {
+      display: none;
+    }
+    :global(body:has(.bp)) .mnav__caret {
+      display: inline-block;
+      width: 0.12em;
+      height: 0.9em;
+      margin-left: 0.12em;
+      vertical-align: -0.08em;
+      background: var(--drawing-red);
+      animation: mnav-caret 1s steps(1) infinite;
+    }
+    @keyframes mnav-caret {
+      50% { opacity: 0; }
     }
     .mnav__sub {
       font-family: var(--drawing-font);

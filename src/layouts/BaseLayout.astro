@@ -9,11 +9,10 @@ import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import Crosshair from "../components/layout/Crosshair.jsx";
 import Footer from "../components/layout/Footer.astro";
-import ThemeToggle from "../components/layout/ThemeToggle.astro";
+import SettingsMenu from "../components/layout/SettingsMenu.astro";
 import Navigation from "../components/layout/Navigation.astro";
 import MobileNav from "../components/layout/MobileNav.astro";
 import ResumeViewer from "../components/blueprint/ResumeViewer.astro";
-import LangSwitch from "../components/layout/LangSwitch.astro";
 import { getLang, useT, LANGS, LOCALE, switchPath } from "../i18n";
 
 const lang = getLang(Astro.url);
@@ -67,8 +66,8 @@ const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true }
   <body>
     <!-- phones and tablets only (≤ 880px); hidden on desktop -->
     <MobileNav />
-    {showThemeToggle && <ThemeToggle />}
-    {showThemeToggle && <LangSwitch variant="fixed" />}
+    <!-- desktop: one settings gear (theme + language), top right -->
+    {showThemeToggle && <SettingsMenu variant="fixed" />}
     <!-- {showNav && <Navigation />} -->
     <!-- the crosshair cursor stays put across page changes -->
     <Crosshair client:load transition:persist="crosshair" />
