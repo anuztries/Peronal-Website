@@ -42,3 +42,10 @@ src/AGENT.md
 src/Initial Prompt.md
 
 .i18n-cache/
+
+# Cloudflare Worker (workers/contact-api): local secrets and build output
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.test-build/

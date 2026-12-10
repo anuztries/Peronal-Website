@@ -3,7 +3,34 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import BackLink from "../components/layout/BackLink.astro";
 import { getLang, useT } from "../i18n";
 
-const t = useT(getLang(Astro.url));
+const lang = getLang(Astro.url);
+const t = useT(lang);
+
+// The contact form posts to an independent API (workers/contact-api).
+// Both values are public; they are set per site at build time
+// (Netlify → Environment variables, later Cloudflare build variables).
+const apiUrl = import.meta.env.PUBLIC_CONTACT_API_URL ?? "";
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const contactEmail = "contact@anujkhatri.com.np";
+const msgs = {
+  send: t("contact.send"),
+  sending: t("contact.sending"),
+  ok: t("contact.ok"),
+  okRef: t("contact.okRef"),
+  required: t("contact.errRequired"),
+  email: t("contact.errEmail"),
+  emailDomain: t("contact.errEmailDomain"),
+  short: t("contact.errShort"),
+  long: t("contact.errLong"),
+  fields: t("contact.errFields"),
+  captcha: t("contact.errCaptcha"),
+  captchaWait: t("contact.errCaptchaWait"),
+  rate: t("contact.errRate"),
+  duplicate: t("contact.errDuplicate"),
+  network: t("contact.errNetwork"),
+  server: t("contact.errServer", { email: contactEmail }),
+  offline: t("contact.errOffline", { email: contactEmail }),
+};
 ---
 
 <BaseLayout title={t("contact.title")}>
@@ -35,14 +62,14 @@ const t = useT(getLang(Astro.url));
           <h3 class="info-title">{t("contact.channels")}</h3>
           
           <div class="channel-list">
-            <a href="mailto:anuj@example.com" class="channel-item">
+            <a href={`mailto:${contactEmail}`} class="channel-item">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                 <polyline points="22,6 12,13 2,6"/>
               </svg>
               <div class="channel-details">
                 <span class="channel-label">{t("contact.email")}</span>
-                <span class="channel-value">anuj@example.com</span>
+                <span class="channel-value">{contactEmail}</span>
               </div>
             </a>
             
@@ -112,7 +139,15 @@ const t = useT(getLang(Astro.url));
       
       <!-- Contact Form Side -->
       <div class="form-container">
-        <form class="engineering-form" action="#" method="POST">
+        <form
+          class="engineering-form"
+          id="contact-form"
+          novalidate
+          data-api={apiUrl}
+          data-sitekey={siteKey}
+          data-lang={lang}
+          data-msgs={JSON.stringify(msgs)}
+        >
           <div class="form-header">
             <span class="form-designator">FORM-001</span>
             <h3 class="form-title">{t("contact.formTitle")}</h3>
@@ -130,8 +165,12 @@ const t = useT(getLang(Astro.url));
                 name="name" 
                 class="form-input" 
                 placeholder={t("contact.namePh")}
+                autocomplete="name"
+                maxlength="100"
+                aria-describedby="err-name"
                 required
               />
+              <p class="field-error" id="err-name" hidden></p>
             </div>
             
             <div class="form-group">
@@ -145,8 +184,13 @@ const t = useT(getLang(Astro.url));
                 name="email" 
                 class="form-input" 
                 placeholder="your@email.com"
+                autocomplete="email"
+                inputmode="email"
+                maxlength="254"
+                aria-describedby="err-email"
                 required
               />
+              <p class="field-error" id="err-email" hidden></p>
             </div>
             
             <div class="form-group full-width">
@@ -160,8 +204,11 @@ const t = useT(getLang(Astro.url));
                 name="subject" 
                 class="form-input" 
                 placeholder={t("contact.subjectPh")}
+                maxlength="150"
+                aria-describedby="err-subject"
                 required
               />
+              <p class="field-error" id="err-subject" hidden></p>
             </div>
             
             <div class="form-group full-width">
@@ -176,6 +223,7 @@ const t = useT(getLang(Astro.url));
                 <option value="speaking">{t("contact.type4")}</option>
                 <option value="other">{t("contact.type5")}</option>
               </select>
+              <p class="field-error" id="err-type" hidden></p>
             </div>
             
             <div class="form-group full-width">
@@ -189,13 +237,26 @@ const t = useT(getLang(Astro.url));
                 class="form-textarea" 
                 rows="6"
                 placeholder={t("contact.messagePh")}
+                minlength="10"
+                maxlength="5000"
+                aria-describedby="err-message"
                 required
               ></textarea>
+              <p class="field-error" id="err-message" hidden></p>
             </div>
             
+            <!-- Honeypot: hidden from people and screen readers; bots fill it. -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Website</label>
+              <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <!-- Cloudflare Turnstile renders here (see the script below). -->
+            <div class="turnstile-slot full-width" data-turnstile></div>
+
             <div class="form-actions">
               <button type="submit" class="submit-button">
-                <span>{t("contact.send")}</span>
+                <span class="submit-label">{t("contact.send")}</span>
                 <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="22" y1="2" x2="11" y2="13"/>
                   <polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -203,6 +264,8 @@ const t = useT(getLang(Astro.url));
               </button>
             </div>
             
+            <div class="form-status" role="status" aria-live="polite" hidden></div>
+
             <p class="form-note">
               <span class="note-icon">⚠</span>
               {t("contact.note")}
@@ -219,7 +282,309 @@ const t = useT(getLang(Astro.url));
   </div>
 </BaseLayout>
 
+<script>
+  /**
+   * Contact form: client side.
+   * Checks fields for a quick answer, gets a Turnstile token, posts JSON to
+   * the contact API and shows the result without leaving the page. The API
+   * repeats every check; nothing here is trusted on its own.
+   */
+  import { onPage } from "../scripts/lifecycle";
+
+  type Msgs = Record<string, string>;
+  type Turnstile = {
+    render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+    reset: (id: string) => void;
+    remove: (id: string) => void;
+  };
+  const w = window as unknown as { turnstile?: Turnstile };
+
+  const LIMITS = { name: [1, 100], subject: [1, 150], message: [10, 5000] } as const;
+  const EMAIL = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[a-z]{2,}$/i;
+
+  // One <script> tag for the whole visit, even across page swaps.
+  let loading: Promise<Turnstile> | null = null;
+  function loadTurnstile(): Promise<Turnstile> {
+    if (w.turnstile) return Promise.resolve(w.turnstile);
+    loading ??= new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => (w.turnstile ? resolve(w.turnstile) : reject(new Error("turnstile")));
+      s.onerror = () => {
+        loading = null;
+        reject(new Error("turnstile"));
+      };
+      document.head.appendChild(s);
+    });
+    return loading;
+  }
+
+  const chars = (s: string) => [...s].length;
+  const fill = (s: string, vars: Record<string, string | number>) =>
+    Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, String(v)), s);
+
+  onPage(() => {
+    const form = document.getElementById("contact-form") as HTMLFormElement | null;
+    if (!form) return;
+
+    const api = form.dataset.api ?? "";
+    const siteKey = form.dataset.sitekey ?? "";
+    const lang = form.dataset.lang ?? "en";
+    const m: Msgs = JSON.parse(form.dataset.msgs ?? "{}");
+    const button = form.querySelector<HTMLButtonElement>(".submit-button")!;
+    const label = form.querySelector<HTMLElement>(".submit-label")!;
+    const status = form.querySelector<HTMLElement>(".form-status")!;
+    const slot = form.querySelector<HTMLElement>("[data-turnstile]")!;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+    let token = "";
+    let widget: string | null = null;
+    let busy = false;
+    let startedAt = Date.now();
+    let alive = true;
+
+    function showStatus(kind: "info" | "ok" | "error", text: string) {
+      status.dataset.kind = kind;
+      status.textContent = text;
+      status.hidden = false;
+    }
+
+    function setError(name: string, text: string) {
+      const el = field(name);
+      const slotEl = document.getElementById(`err-${name}`);
+      if (el) el.setAttribute("aria-invalid", text ? "true" : "false");
+      if (slotEl) {
+        slotEl.textContent = text;
+        slotEl.hidden = !text;
+      }
+    }
+
+    function messageFor(name: string, code: string): string {
+      if (code === "required") return m.required;
+      if (code === "invalid") return name === "email" ? m.email : m.fields;
+      const [min, max] = LIMITS[name as keyof typeof LIMITS] ?? [0, 0];
+      if (code === "too_short") return fill(m.short, { n: min });
+      if (code === "too_long") return fill(m.long, { n: max });
+      return m.fields;
+    }
+
+    /** Same rules as the API (workers/contact-api/src/validate.ts). */
+    function check(): Record<string, string> {
+      const errors: Record<string, string> = {};
+      for (const name of ["name", "subject", "message"] as const) {
+        const v = field(name).value.trim();
+        const [min, max] = LIMITS[name];
+        if (!v) errors[name] = "required";
+        else if (chars(v) < min) errors[name] = "too_short";
+        else if (chars(v) > max) errors[name] = "too_long";
+      }
+      const email = field("email").value.trim();
+      if (!email) errors.email = "required";
+      else if (!EMAIL.test(email) || email.includes("..")) errors.email = "invalid";
+      return errors;
+    }
+
+    function showErrors(errors: Record<string, string>) {
+      for (const name of ["name", "email", "subject", "type", "message"]) {
+        setError(name, errors[name] ? messageFor(name, errors[name]) : "");
+      }
+      const first = Object.keys(errors)[0];
+      if (first) field(first)?.focus();
+    }
+
+    // Clear a field's error as soon as it is edited.
+    const onInput = (e: Event) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name && t.getAttribute("aria-invalid") === "true") setError(t.name, "");
+    };
+    form.addEventListener("input", onInput);
+
+    function resetWidget() {
+      token = "";
+      if (widget && w.turnstile) w.turnstile.reset(widget);
+    }
+
+    if (api && siteKey) {
+      loadTurnstile()
+        .then((ts) => {
+          if (!alive) return;
+          widget = ts.render(slot, {
+            sitekey: siteKey,
+            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+            language: lang === "zh" ? "zh-cn" : "en",
+            size: "flexible",
+            action: "contact",
+            callback: (t: string) => (token = t),
+            "expired-callback": () => (token = ""),
+            "error-callback": () => {
+              token = "";
+              return false; // let Turnstile retry by itself
+            },
+          });
+        })
+        .catch(() => showStatus("error", m.network));
+    }
+
+    async function onSubmit(e: SubmitEvent) {
+      e.preventDefault();
+      if (busy) return; // double clicks, Enter twice
+      status.hidden = true;
+
+      const errors = check();
+      showErrors(errors);
+      if (Object.keys(errors).length) {
+        showStatus("error", m.fields);
+        return;
+      }
+      if (!api || !siteKey) {
+        showStatus("error", m.offline);
+        return;
+      }
+      if (!token) {
+        showStatus("error", m.captchaWait);
+        return;
+      }
+
+      busy = true;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      label.textContent = m.sending;
+      showStatus("info", m.sending);
+
+      const body = {
+        name: field("name").value,
+        email: field("email").value,
+        subject: field("subject").value,
+        type: field("type").value,
+        message: field("message").value,
+        website: field("website").value,
+        token,
+        elapsed: Date.now() - startedAt,
+        page: location.pathname,
+      };
+
+      try {
+        const res = await fetch(api, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(20000),
+        });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; fields?: Record<string, string> };
+        if (!alive) return;
+        if (res.ok && out.ok) {
+          form.reset();
+          startedAt = Date.now();
+          showStatus("ok", out.ref ? m.ok + (lang === "zh" ? "" : " ") + fill(m.okRef, { ref: out.ref }) : m.ok);
+          return;
+        }
+        switch (out.error) {
+          case "invalid_fields":
+            showErrors(out.fields ?? {});
+            showStatus("error", m.fields);
+            break;
+          case "email_domain":
+            setError("email", m.emailDomain);
+            field("email").focus();
+            showStatus("error", m.emailDomain);
+            break;
+          case "captcha_failed":
+            showStatus("error", m.captcha);
+            break;
+          case "rate_limited":
+            showStatus("error", m.rate);
+            break;
+          case "duplicate":
+            showStatus("error", m.duplicate);
+            break;
+          default:
+            showStatus("error", m.server);
+        }
+      } catch {
+        if (alive) showStatus("error", m.network);
+      } finally {
+        if (alive) {
+          busy = false;
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+          label.textContent = m.send;
+          resetWidget(); // every token works once; get a fresh one
+        }
+      }
+    }
+    form.addEventListener("submit", onSubmit);
+
+    return () => {
+      alive = false;
+      form.removeEventListener("submit", onSubmit);
+      form.removeEventListener("input", onInput);
+      if (widget && w.turnstile) w.turnstile.remove(widget);
+    };
+  });
+</script>
+
 <style>
+
+  /* ── Form behaviour: errors, status, honeypot, Turnstile ── */
+  .field-error {
+    margin: 0;
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--drawing-red);
+  }
+
+  .form-input[aria-invalid="true"],
+  .form-select[aria-invalid="true"],
+  .form-textarea[aria-invalid="true"] {
+    border-color: var(--drawing-red);
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .turnstile-slot {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  .turnstile-slot:empty {
+    display: none;
+  }
+
+  .submit-button[disabled] {
+    cursor: progress;
+    opacity: 0.75;
+    transform: none;
+  }
+
+  .form-status {
+    grid-column: 1 / -1;
+    padding: 12px 16px;
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+  }
+  .form-status[data-kind="info"] {
+    border-style: dashed;
+    border-color: var(--schematic-blue);
+  }
+  .form-status[data-kind="ok"] {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .form-status[data-kind="error"] {
+    border-color: var(--drawing-red);
+    background: color-mix(in srgb, var(--drawing-red) 7%, transparent);
+  }
   .page-container {
     max-width: 1400px;
     margin: 0 auto;

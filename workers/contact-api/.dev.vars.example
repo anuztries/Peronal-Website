@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `npm run dev` (wrangler dev). .dev.vars is git-ignored.
+# These are Cloudflare's public DUMMY Turnstile keys and fake values:
+# nothing here is a real secret.
+LOCAL_DEV=1
+EMAIL_DRY_RUN=1
+TURNSTILE_SECRET_TEST=1x0000000000000000000000000000000AA
+TURNSTILE_SECRET_PROD=1x0000000000000000000000000000000AA
+CONTACT_TO_EMAIL=you@example.com
+BREVO_API_KEY=not-used-while-EMAIL_DRY_RUN-is-1

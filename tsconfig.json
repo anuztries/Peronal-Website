@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"],
+  "exclude": ["dist", "workers"],
   // TurnOff Typescript Complaints because this uses plain javascript:
   "compilerOptions": {
     "strictNullChecks": false,
