@@ -2,16 +2,17 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BackLink from "../components/layout/BackLink.astro";
 import { getLang, useT } from "../i18n";
+import { CONTACT_API_URL, CONTACT_EMAIL, TURNSTILE_SITE_KEYS } from "../config/contact";
 
 const lang = getLang(Astro.url);
 const t = useT(lang);
 
 // The contact form posts to an independent API (workers/contact-api).
-// Both values are public; they are set per site at build time
-// (Netlify → Environment variables, later Cloudflare build variables).
-const apiUrl = import.meta.env.PUBLIC_CONTACT_API_URL ?? "";
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
-const contactEmail = "contact@anujkhatri.com.np";
+// Public settings live in src/config/contact.ts; the Turnstile site key is
+// chosen in the browser from the hostname, so one build fits every host.
+const apiUrl = import.meta.env.PUBLIC_CONTACT_API_URL || CONTACT_API_URL;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
+const contactEmail = CONTACT_EMAIL;
 const msgs = {
   send: t("contact.send"),
   sending: t("contact.sending"),
@@ -145,6 +146,7 @@ const msgs = {
           novalidate
           data-api={apiUrl}
           data-sitekey={siteKey}
+          data-sitekeys={JSON.stringify(TURNSTILE_SITE_KEYS)}
           data-lang={lang}
           data-msgs={JSON.stringify(msgs)}
         >
@@ -329,7 +331,8 @@ const msgs = {
     if (!form) return;
 
     const api = form.dataset.api ?? "";
-    const siteKey = form.dataset.sitekey ?? "";
+    const siteKeys: Record<string, string> = JSON.parse(form.dataset.sitekeys ?? "{}");
+    const siteKey = form.dataset.sitekey || siteKeys[location.hostname] || "";
     const lang = form.dataset.lang ?? "en";
     const m: Msgs = JSON.parse(form.dataset.msgs ?? "{}");
     const button = form.querySelector<HTMLButtonElement>(".submit-button")!;

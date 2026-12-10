@@ -57,15 +57,11 @@ Set these once in the Cloudflare dashboard (Workers & Pages → `contact-api`
 | `TURNSTILE_SECRET_PROD` | Cloudflare → Turnstile → "Contact (production)" → secret key |
 | `CONTACT_TO_EMAIL` | The inbox that receives the notifications |
 
-The website itself needs two **public** build variables, set where the
-site is built (Netlify now, Cloudflare later):
-
-| Name | Value |
-| --- | --- |
-| `PUBLIC_CONTACT_API_URL` | `https://api.anujkhatri.com.np/contact` |
-| `PUBLIC_TURNSTILE_SITE_KEY` | The site key of that site's Turnstile widget |
-
-Without them the page still builds, and the form says it isn't connected.
+The website's public settings (API URL, one Turnstile site key per
+hostname) are in `src/config/contact.ts`. The page picks the site key from
+the hostname it runs on, so no build settings are needed on Netlify or
+Cloudflare. For local development you can override them with the build
+variables `PUBLIC_CONTACT_API_URL` and `PUBLIC_TURNSTILE_SITE_KEY`.
 
 ## Commands
 
@@ -92,6 +88,6 @@ Transactional → Logs shows delivery, bounces and spam reports.
 
 ## Moving the website to Cloudflare
 
-Nothing here changes. Deploy the Astro site, set the two `PUBLIC_…` build
-variables there (production site key), and point the domain at it. When the
+Nothing here changes. Deploy the Astro site and point the domain at it;
+the page already knows the production site key. When the
 Netlify site is retired, remove it from `SITES` and delete the test widget.
