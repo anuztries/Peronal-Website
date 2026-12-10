@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import BackLink from "../../components/layout/BackLink.astro";
 import ProjectCard from "../../components/cards/ProjectCard.astro";
 import { getCollection } from "astro:content";
 
@@ -73,9 +74,7 @@ const publishedProjects = allProjects
 
     <!-- Back to home -->
     <div class="back-link-container">
-      <a href="/" class="back-link">
-        [RETURN TO HOME]
-      </a>
+      <BackLink href="/" label="Back to home" />
     </div>
   </div>
 </BaseLayout>
@@ -197,21 +196,7 @@ const publishedProjects = allProjects
   }
 
   .back-link-container {
-    padding-top: 40px;
-    border-top: 1px dashed var(--border-color);
-  }
-
-  .back-link {
-    font-family: var(--drawing-font);
-    font-size: 11px;
-    color: var(--drawing-red);
-    text-decoration: none;
-    letter-spacing: 0.05em;
-    transition: color var(--ui-fast) var(--ui-ease);
-  }
-
-  .back-link:hover {
-    color: var(--drawing-red-light);
+    margin-top: 8px;
   }
 
   @media (max-width: 768px) {
@@ -226,6 +211,33 @@ const publishedProjects = allProjects
 
     .projects-full-grid {
       grid-template-columns: 1fr;
+    }
+  }
+  /* Phones: the stats become one short strip under the title,
+     count on the left, latest revision on the right. */
+  @media (max-width: 880px) {
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+      margin-bottom: 32px;
+      padding-bottom: 22px;
+    }
+    .title-block {
+      gap: 8px;
+    }
+    .specs-block {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+    }
+    .spec-item {
+      gap: 8px;
+    }
+    .spec-item:last-child {
+      justify-content: flex-end;
     }
   }
 </style>

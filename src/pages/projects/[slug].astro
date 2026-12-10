@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import BackLink from "../../components/layout/BackLink.astro";
 import { getCollection, render } from "astro:content";
 
 export async function getStaticPaths() {
@@ -73,17 +74,7 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
           <Content />
         </article>
 
-        <!-- Divider -->
-        <hr class="border-gray-200" />
-
-        <!-- Back link -->
-
-        <a
-          href="/projects"
-          class="pj-back font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
-        >
-          ← back to projects
-        </a>
+        <BackLink href="/projects" label="Back to projects" />
       </div>
 
       <!-- Fixed sidebar (desktop) -->
@@ -205,20 +196,6 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
       fill: none;
       stroke: currentColor;
       stroke-width: 1.4;
-    }
-
-    .pj-back {
-      display: inline-flex;
-      align-items: center;
-      min-height: 40px;
-      padding: 0 14px;
-      border: 1px solid var(--border-color);
-      border-radius: var(--drawing-radius);
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      color: var(--text-secondary);
     }
   }
 </style>

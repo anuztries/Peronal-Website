@@ -70,6 +70,10 @@ const rows = ["A", "B", "C", "D"];
           <p class="bp-role">Electronic Information Engineering student</p>
         </header>
 
+        <!-- Phones: an empty title box; the navbar's name is drawn over it and
+             travels up into the bar as you scroll (MobileNav.astro, morph) -->
+        <div class="bp-nameslot" data-nameslot aria-hidden="true"></div>
+
         <!-- ============ Phones only: who / where, in place of the portrait ============ -->
         <dl class="bp-spec" aria-label="About">
           <div class="bp-spec__cell bp-spec__cell--prog">
@@ -222,6 +226,16 @@ const rows = ["A", "B", "C", "D"];
   <!-- The résumé, opened in place from any résumé link -->
   <ResumeViewer />
 </section>
+<script is:inline>
+  // Phones: mark the hero before first paint so the navbar's name and MENU
+  // key start in their "still in the hero" state (no flash). MobileNav's
+  // script does the rest.
+  (function () {
+    var s = document.querySelector("[data-bp]");
+    if (s && matchMedia("(max-width: 880px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      s.classList.add("is-morph");
+  })();
+</script>
 
 <script>
   /* Everything here runs once per page visit (see scripts/lifecycle.ts):
@@ -832,7 +846,8 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* Phones only (see the mobile block at the end) */
-  .bp-spec { display: none; }
+  .bp-spec,
+  .bp-nameslot { display: none; }
 
   /* ---------- Sheet 2: portrait ---------- */
   .bp-portrait {
@@ -1330,11 +1345,23 @@ const rows = ["A", "B", "C", "D"];
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
       grid-template-areas:
-        "title"
-        "spec"
-        "main";
+        "slot"
+        "main"
+        "spec";
       gap: 20px;
     }
+    /* the name lives in the navbar on phones (it travels there from the
+       title box below); the hero's own typed name is desktop-only */
+    .bp-title { display: none; }
+    .bp-nameslot {
+      grid-area: slot;
+      display: none;
+      justify-self: center;
+      width: 280px;
+      height: 84px;
+    }
+    .bp.is-morph .bp-nameslot { display: block; }
+    .bp-canvas { padding-top: 22px; }
     .bp-name__line { font-size: clamp(26px, 8vw, 34px); }
     .bp-role { font-size: 11.5px; letter-spacing: 0.12em; }
     .bp-main { display: flex; gap: 14px; padding-right: 0; }
@@ -1352,7 +1379,7 @@ const rows = ["A", "B", "C", "D"];
       outline: 1px solid var(--bp-ink-3);
       outline-offset: 3px;
       background: color-mix(in srgb, var(--bp-paper) 82%, transparent);
-      animation: plot 0.7s ease-out 0.3s both;
+      will-change: transform, opacity;
     }
     .bp-spec__cell {
       display: grid;
@@ -1409,7 +1436,7 @@ const rows = ["A", "B", "C", "D"];
     }
   }
   @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
-    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "spec" "main"; }
+    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "slot" "main" "spec"; }
     .bp-paper { transform: none; }
   }
 </style>

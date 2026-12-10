@@ -45,7 +45,7 @@ const socials = [
         {socials.map((s) => <a href={s.href} class="fm-link">{s.label}</a>)}
       </nav>
     </div>
-    <p class="fm-copy">© {year} Anuj Khatri · dimensions in px</p>
+    <p class="fm-copy"><span>© {year} Anuj Khatri</span><span>Dimensions in px</span></p>
   </div>
 </footer>
 
@@ -107,6 +107,7 @@ const socials = [
   }
   @media (max-width: 880px) {
     .footer {
+      margin-top: auto; /* bottom of the screen on short pages (BaseLayout) */
       padding: 8px 16px 20px;
     }
     .footer-full {
@@ -179,6 +180,9 @@ const socials = [
       outline-offset: -4px;
     }
     .fm-copy {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
       margin: 8px 0 0;
       font-family: var(--drawing-font);
       font-size: 9.5px;

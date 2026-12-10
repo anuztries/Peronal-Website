@@ -78,4 +78,19 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     margin: 0;
     width: 100%;
   }
+  /* Phones: on a short page (a brief post) the footer sits at the bottom
+     of the screen, not straight after the content halfway up. */
+  @media (max-width: 880px) {
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+    body > :global(*) {
+      width: 100%;
+    }
+    body > :global(footer) {
+      margin-top: auto;
+    }
+  }
 </style>

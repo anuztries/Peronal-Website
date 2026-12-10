@@ -49,6 +49,10 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
         </button>
       </div>
     </header>
+    <!-- phones, full screen: the only control, shown for a moment on tap -->
+    <button type="button" class="rv__exitfs" data-rv-exitfs aria-label="Exit full screen">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2 V6 H2 M14 6 H10 V2 M10 14 V10 H14 M2 10 H6 V14" /></svg>
+    </button>
     <div class="rv__body" data-rv-body tabindex="0" aria-label="Résumé pages">
       <div class="rv__pages" data-rv-pages>
         <p class="rv__status" data-rv-status>Loading drawing…</p>
@@ -261,7 +265,10 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
   @media (max-width: 640px) {
     .rv {
       width: calc(100vw - 16px);
-      height: auto;
+      /* fit-content, not auto: a modal dialog with auto height stretches to
+         the whole screen, which left the sheet stuck at the top with an
+         empty band below it. Now it hugs the page and sits centred. */
+      height: fit-content;
       max-height: calc(100svh - 16px);
     }
     .rv__sheet {
@@ -269,12 +276,39 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
       max-height: calc(100svh - 16px);
       outline-offset: -7px;
     }
+    /* Full screen on phones: only the résumé. No frame, no toolbar; the
+       paper around the page is white, so the page runs edge to edge and
+       the screen reads as the sheet itself. Tap to show the exit key. */
     .rv.is-full,
     .rv.is-full .rv__sheet {
-      height: 100svh;
-      max-height: 100svh;
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
     }
-    .rv.is-full { width: 100vw; }
+    .rv.is-full::backdrop { background: #fff; }
+    .rv.is-full .rv__sheet {
+      position: relative;
+      border: 0;
+      outline: 0;
+      background: #fff;
+      animation: none;
+    }
+    .rv.is-full .rv__head { display: none; }
+    .rv.is-full .rv__body {
+      margin: 0;
+      padding: 0;
+      min-height: 0;
+    }
+    .rv.is-full .rv__pages {
+      min-height: 100%;
+      justify-content: center;
+      gap: 0;
+    }
+    .rv.is-full .rv__pages :global(.rv-page) { outline: 0; }
+    .rv.is-full.show-ui .rv__exitfs {
+      opacity: 1;
+      pointer-events: auto;
+    }
     .rv__head { margin: 7px 7px 0; padding: 6px 4px 6px 10px; gap: 6px; }
     .rv__head h2 { font-size: 13px; letter-spacing: 0.12em; }
     .rv__head h2 span { display: none; }
@@ -290,6 +324,30 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     .rv__sep { margin: 0 2px; }
     .rv-btn { width: 30px; height: 30px; }
     .rv-btn::after, .rv-btn::before { display: none; } /* no hover on touch */
+  }
+  .rv__exitfs {
+    position: absolute;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #1b4aa6;
+    background: rgb(255 255 255 / 0.92);
+    color: #1b4aa6;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .rv__exitfs svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
   }
   @media (max-width: 360px) {
     /* the zoom read-out is the first thing to go on the smallest phones */
@@ -313,6 +371,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     const level = dlg.querySelector<HTMLOutputElement>("[data-rv-level]")!;
     const fullBtn = dlg.querySelector<HTMLButtonElement>("[data-rv-full]")!;
     const zoomBtns = Array.from(dlg.querySelectorAll<HTMLButtonElement>("[data-rv-zoom]"));
+    const phone = matchMedia("(max-width: 640px)");
     const STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
     let doc: any = null;
@@ -331,7 +390,8 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     const computeFit = () => {
       if (!pages.length) return;
       const cs = getComputedStyle(body);
-      const avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 12;
+      const edge = dlg.classList.contains("is-full") && phone.matches;
+      const avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (edge ? 0 : 12);
       fit = Math.max(0.3, Math.min(1.6, avail / pages[0].w));
     };
 
@@ -434,16 +494,48 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     };
 
     zoomBtns.forEach((b) => b.addEventListener("click", () => setZoom(Number(b.dataset.rvZoom))));
-    fullBtn.addEventListener("click", () => {
-      const on = dlg.classList.toggle("is-full");
+    // Full screen. Desktop: the sheet fills the tab. Phones: the page
+    // fills the actual screen (Fullscreen API where the browser has it),
+    // with every control hidden; a tap shows a small exit key for a moment.
+    const exitFs = dlg.querySelector<HTMLButtonElement>("[data-rv-exitfs]")!;
+    let uiTimer = 0;
+    const setFull = (on: boolean) => {
+      dlg.classList.toggle("is-full", on);
+      dlg.classList.remove("show-ui");
       fullBtn.setAttribute("aria-pressed", String(on));
       fullBtn.dataset.tip = on ? "Exit full screen" : "Full screen";
       fullBtn.setAttribute("aria-label", fullBtn.dataset.tip);
+      if (phone.matches) {
+        const fsEl = document.fullscreenElement;
+        if (on && !fsEl && dlg.requestFullscreen) dlg.requestFullscreen().catch(() => {});
+        if (!on && fsEl) document.exitFullscreen().catch(() => {});
+        if (on) exitFs.focus({ preventScroll: true });
+      }
       // refit after the size transition
       setTimeout(() => {
         computeFit();
         layout();
-      }, 380);
+      }, phone.matches ? 120 : 380);
+    };
+    fullBtn.addEventListener("click", () => setFull(!dlg.classList.contains("is-full")));
+    exitFs.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFull(false);
+    });
+    body.addEventListener("click", (e) => {
+      if (!dlg.classList.contains("is-full") || !phone.matches) return;
+      if ((e.target as Element).closest("a")) return;
+      dlg.classList.add("show-ui");
+      clearTimeout(uiTimer);
+      uiTimer = window.setTimeout(() => dlg.classList.remove("show-ui"), 2600);
+    });
+    // leaving browser full screen (back gesture, Esc) leaves ours too
+    const onFsChange = () => {
+      if (!document.fullscreenElement && phone.matches && dlg.classList.contains("is-full")) setFull(false);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    dlg.addEventListener("close", () => {
+      if (dlg.classList.contains("is-full")) setFull(false);
     });
     dlg.querySelector("[data-rv-close]")!.addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => {
@@ -476,6 +568,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     document.addEventListener("click", onClick, true);
 
     return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
       removeEventListener("resize", onResize);
       document.removeEventListener("click", onClick, true);
       if (dlg.open) dlg.close();

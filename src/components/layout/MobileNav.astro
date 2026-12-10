@@ -8,6 +8,11 @@
  * hero's red tick on the left, the theme switch and a MENU key on the
  * right. The menu drops down as a small "sheet index": numbered rows for
  * the pages, then the outside links as bracketed tags, like the footer.
+ *
+ * On the home page (phones) the bar is assembled from the hero as you
+ * scroll, see morph() below: the name starts in a title box at the top of
+ * the hero and travels up into the bar, the chip's pin links stream into
+ * the MENU key, and the spec card's EIE · UESTC folds in under the name.
  */
 import ThemeToggle from "./ThemeToggle.astro";
 
@@ -126,11 +131,153 @@ const isActive = (href: string) =>
     addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
+    const stopMorph = morph(nav);
+
     return () => {
+      stopMorph?.();
       document.removeEventListener("keydown", onKey);
       removeEventListener("scroll", onScroll);
     };
   });
+
+  /* ---------------- Home page: hero → navbar ----------------
+   * Scroll-scrubbed, so it runs both ways. Three things move:
+   *
+   * 1. The name. It is the navbar's own name, drawn over an empty title box
+   *    ([data-nameslot]) at the top of the hero, scaled up and framed. It
+   *    rides with the page until the box reaches the bar, shrinking as it
+   *    rises, so it docks in the centre of the bar; the next stretch of
+   *    scrolling slides it to its place on the left and the frame fades.
+   * 2. The chip's pin links. As each row nears the bar it drifts toward
+   *    the MENU key, shrinks and fades; once they have all gone in, the
+   *    key opens out (it is folded away while the pins are on screen).
+   * 3. The spec card. As it passes under the bar it fades and tips toward
+   *    the name, and EIE · UESTC wipes in beneath the name.
+   *
+   * Phones only, not with reduced motion. Everything is undone on leave.
+   */
+  function morph(nav: HTMLElement) {
+    const sec = document.querySelector<HTMLElement>("[data-bp]");
+    const slot = sec?.querySelector<HTMLElement>("[data-nameslot]");
+    const spec = sec?.querySelector<HTMLElement>(".bp-spec");
+    const bar = nav.querySelector<HTMLElement>(".mnav__bar");
+    const id = nav.querySelector<HTMLElement>(".mnav__id");
+    const menu = nav.querySelector<HTMLElement>(".mnav__menu");
+    if (!sec || !slot || !bar || !id || !menu) return;
+
+    const phone = matchMedia("(max-width: 880px)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const pins = Array.from(sec.querySelectorAll<HTMLElement>(".pin"));
+    const S = 1.9; // the name's size in the hero box, relative to the bar
+    const D2 = 120; // scroll distance for the slide from centre to left
+    const ZONE = 150; // how far above the bar the pins / spec start to move
+    let raf = 0;
+    let on = false;
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+    const reset = () => {
+      on = false;
+      sec.classList.remove("is-morph");
+      nav.classList.remove("is-morphing", "has-menu");
+      id.style.transform = "";
+      nav.style.removeProperty("--box");
+      nav.style.removeProperty("--sub");
+      slot.style.height = "";
+      slot.style.width = "";
+      for (const p of pins) (p.style.transform = ""), (p.style.opacity = "");
+      if (spec) (spec.style.transform = ""), (spec.style.opacity = "");
+    };
+
+    const frame = () => {
+      raf = 0;
+      if (!on) return;
+      const y = scrollY;
+      const vw = document.documentElement.clientWidth;
+      const b = bar.getBoundingClientRect();
+      const w = id.offsetWidth;
+      const h = id.offsetHeight;
+      const fL = b.left + id.offsetLeft; // the name's resting place
+      const fT = b.top + id.offsetTop;
+      const fcx = fL + w / 2;
+      const fcy = fT + h / 2;
+
+      // 1. name
+      const r = slot.getBoundingClientRect();
+      const hcy = r.top + r.height / 2; // centre of the hero box, now
+      const d0 = hcy + y - fcy; // scroll at which the box reaches the bar
+      const p1 = d0 > 0 ? clamp(y / d0) : 1;
+      const p2 = clamp((y - d0) / D2);
+      const sc = S + (1 - S) * ease(p1);
+      const cy = Math.max(fcy, hcy);
+      const cx = vw / 2 + (fcx - vw / 2) * ease(p2);
+      id.style.transform = `translate(${(cx - fcx).toFixed(2)}px, ${(cy - fcy).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      nav.style.setProperty("--box", (1 - clamp(p1 * 0.6 + p2 * 0.8)).toFixed(3));
+
+      // 2. pins → MENU key
+      const mr = menu.getBoundingClientRect();
+      const mx = nav.classList.contains("has-menu") ? mr.left + mr.width / 2 : b.right - 36;
+      const my = b.top + b.height / 2;
+      for (const p of pins) {
+        const pr = p.getBoundingClientRect();
+        const k = clamp((b.bottom + ZONE - pr.top) / ZONE);
+        const kk = ease(k);
+        const dx = (mx - (pr.left + pr.width / 2)) * kk * 0.85;
+        const dy = Math.min(0, my - (pr.top + pr.height / 2)) * kk * 0.15;
+        p.style.transform = k ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 - 0.55 * kk).toFixed(3)})` : "";
+        p.style.opacity = k ? (1 - kk).toFixed(3) : "";
+      }
+      const pinsIn = pins.length
+        ? Math.min(...pins.map((p) => clamp((b.bottom + ZONE - p.getBoundingClientRect().top) / ZONE)))
+        : 1;
+      nav.classList.toggle("has-menu", pinsIn > 0.55);
+
+      // 3. spec card → EIE · UESTC under the name
+      if (spec) {
+        const sr = spec.getBoundingClientRect();
+        // starts when the card is 240px below the bar, done by its middle
+        const k = clamp((b.bottom + 240 - sr.top) / (240 + sr.height * 0.5));
+        const kk = ease(k);
+        spec.style.transformOrigin = "0 0";
+        spec.style.transform = k ? `translateY(${(kk * 10).toFixed(1)}px) scale(${(1 - 0.12 * kk).toFixed(3)})` : "";
+        spec.style.opacity = k ? (1 - kk * 0.85).toFixed(3) : "";
+        nav.style.setProperty("--sub", kk.toFixed(3));
+      } else {
+        nav.style.setProperty("--sub", "1");
+      }
+    };
+    const tick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const setup = () => {
+      reset();
+      if (!phone.matches || reduce.matches) return;
+      on = true;
+      sec.classList.add("is-morph");
+      nav.classList.add("is-morphing");
+      // the hero box is sized to hold the scaled-up name
+      id.style.transform = "";
+      slot.style.width = `${Math.ceil(id.offsetWidth * S + 44)}px`;
+      slot.style.height = `${Math.ceil(id.offsetHeight * S + 26)}px`;
+      frame();
+    };
+    setup();
+    addEventListener("scroll", tick, { passive: true });
+    addEventListener("resize", tick);
+    phone.addEventListener("change", setup);
+    reduce.addEventListener("change", setup);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("scroll", tick);
+      removeEventListener("resize", tick);
+      phone.removeEventListener("change", setup);
+      reduce.removeEventListener("change", setup);
+      reset();
+    };
+  }
 </script>
 
 <style>
@@ -222,6 +369,63 @@ const isActive = (href: string) =>
       align-items: center;
       gap: 8px;
       flex: none;
+    }
+
+    /* ---- home page morph (see morph() in the script) ---- */
+    .mnav__id {
+      position: relative;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    /* the hero's title box, drawn around the name; fades as it docks */
+    .mnav__id::before {
+      content: "";
+      position: absolute;
+      inset: -6px -10px -6px -12px;
+      border: 1px solid currentColor;
+      outline: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      outline-offset: 2px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .mnav.is-morphing .mnav__id::before {
+      opacity: var(--box, 0);
+    }
+    .mnav.is-morphing .mnav__sub {
+      opacity: var(--sub, 0);
+      clip-path: inset(0 calc((1 - var(--sub, 0)) * 100%) 0 0);
+    }
+    /* before the script has placed the name, don't show it in the bar */
+    :global(body:has(.bp.is-morph)) .mnav:not(.is-morphing) .mnav__id {
+      opacity: 0;
+    }
+    /* the MENU key folds away while the chip's pins are on screen */
+    .mnav__menu {
+      max-width: 120px;
+      transition:
+        max-width 0.4s var(--ui-ease),
+        padding 0.4s var(--ui-ease),
+        opacity 0.25s ease,
+        border-color var(--ui-fast) var(--ui-ease),
+        color var(--ui-fast) var(--ui-ease);
+    }
+    :global(body:has(.bp.is-morph)) .mnav:not(.has-menu) .mnav__menu {
+      max-width: 0;
+      padding-inline: 0;
+      border-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    :global(body:has(.bp.is-morph)) .mnav:not(.has-menu) .mnav__tools {
+      gap: 0;
+    }
+    .mnav.is-morphing.has-menu .mnav__menu {
+      animation: menu-take 0.5s var(--ui-ease);
+    }
+    @keyframes menu-take {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--schematic-blue) 45%, transparent); }
+      100% { box-shadow: 0 0 0 8px transparent; }
     }
 
     .mnav__menu {
@@ -374,6 +578,7 @@ const isActive = (href: string) =>
     .mnav__socials {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 6px 14px;
       margin-top: 8px;
       padding-top: 12px;

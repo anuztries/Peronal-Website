@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import BackLink from "../../components/layout/BackLink.astro";
 import { getCollection } from "astro:content";
 import { render } from "astro:content";
 
@@ -51,17 +52,7 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
       <Content />
     </article>
 
-    <!-- Divider -->
-    <hr class="border-gray-200" />
-
-    <!-- Back link -->
-
-    <a
-      href="/writing"
-      class="wr-back font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
-    >
-      ← back to writing
-    </a>
+    <BackLink href="/writing" label="Back to writing" />
   </div>
 </BaseLayout>
 
@@ -82,19 +73,6 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
     .wr-date {
       font-size: 12px;
       letter-spacing: 0.04em;
-    }
-    .wr-back {
-      display: inline-flex;
-      align-items: center;
-      min-height: 40px;
-      padding: 0 14px;
-      border: 1px solid var(--border-color);
-      border-radius: var(--drawing-radius);
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      color: var(--text-secondary);
     }
   }
 </style>

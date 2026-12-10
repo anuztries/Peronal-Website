@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BackLink from "../components/layout/BackLink.astro";
 ---
 
 <BaseLayout title="CONTACT | Anuj Khatri">
@@ -14,11 +15,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">STATUS:</span>
-          <span class="spec-value status-active">● AVAILABLE</span>
+          <span class="spec-label spec-label--status">STATUS:</span>
+          <span class="spec-value status-active"><span class="st-dot">● </span>AVAILABLE</span>
         </div>
         <div class="spec-item">
-          <span class="spec-label">RESPONSE TIME:</span>
+          <span class="spec-label"><span class="lbl-long">RESPONSE TIME:</span><span class="lbl-short">REPLY</span></span>
           <span class="spec-value">&lt; 48 HRS</span>
         </div>
       </div>
@@ -210,7 +211,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     
     <!-- Back to home -->
     <div class="back-link-container">
-      <a href="/" class="back-link">[RETURN TO HOME]</a>
+      <BackLink href="/" label="Back to home" />
     </div>
   </div>
 </BaseLayout>
@@ -557,23 +558,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     font-size: 12px;
   }
   
-  .back-link-container {
-    padding-top: 40px;
-    border-top: 1px dashed var(--border-color);
-  }
-  
-  .back-link {
-    font-family: var(--drawing-font);
-    font-size: 11px;
-    color: var(--drawing-red);
-    text-decoration: none;
-    letter-spacing: 0.05em;
-    transition: color var(--ui-fast) var(--ui-ease);
-  }
-  
-  .back-link:hover {
-    color: var(--drawing-red-light);
-  }
   
   @media (max-width: 1024px) {
     .contact-layout {
@@ -598,13 +582,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         form      form
         focus     focus
      Desktop (and the 881–1024px tablet layout) is unchanged. */
-  .channel-short {
+  .channel-short,
+  .lbl-short {
     display: none;
   }
   @media (max-width: 880px) {
     .page-container {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      /* channels ≈ 80%, status ≈ 20%, same height */
+      grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
       grid-template-areas:
         "title    title"
         "channels status"
@@ -630,38 +616,58 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       font-size: clamp(22px, 7vw, 28px);
     }
 
-    /* status: a small tag block on the right */
+    /* status: a narrow tag column on the right, as tall as the channels */
     .specs-block {
       grid-area: status;
-      align-self: start;
-      gap: 10px;
-      padding: 12px;
+      align-self: stretch;
+      justify-content: space-evenly;
+      gap: 8px;
+      padding: 10px 6px;
       background: var(--bg-card);
+      text-align: center;
     }
     .specs-block .spec-item {
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       gap: 3px;
     }
     .specs-block .spec-label {
-      font-size: 8px;
-      letter-spacing: 0.14em;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 7.5px;
+      letter-spacing: 0.12em;
     }
     .specs-block .spec-value {
-      font-size: 11px;
+      font-size: 9.5px;
+      letter-spacing: 0.02em;
       white-space: nowrap;
+    }
+    .st-dot,
+    .lbl-long {
+      display: none;
+    }
+    .lbl-short {
+      display: inline;
+    }
+    .spec-label--status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
     }
 
     /* channels: compact card with one small key per channel */
     .channels-card {
       grid-area: channels;
       min-width: 0;
-      padding: 12px;
+      padding: 10px;
     }
     .info-title {
       font-size: 10px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
     }
     .channels-card .info-title {
       white-space: nowrap;
@@ -670,16 +676,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     }
     .channels-card .channel-list {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
     }
     .channels-card .channel-item {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      min-height: 52px;
-      padding: 8px 4px;
+      gap: 4px;
+      min-height: 46px;
+      padding: 6px 2px;
       border: 1px solid var(--border-color);
       border-radius: var(--drawing-radius);
       background: rgba(125, 125, 125, 0.03);
@@ -695,8 +701,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       outline-offset: 2px;
     }
     .channels-card .channel-icon {
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
     }
     .channels-card .channel-details {
       align-items: center;
@@ -705,8 +711,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       display: none;
     }
     .channels-card .channel-label {
-      font-size: 8.5px;
-      letter-spacing: 0.1em;
+      font-size: 7.5px;
+      letter-spacing: 0.06em;
       color: var(--text-primary);
       white-space: nowrap;
     }
@@ -721,8 +727,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     .channels-card .channel-short {
       display: block;
       font-family: var(--drawing-font);
-      font-size: 8.5px;
-      letter-spacing: 0.1em;
+      font-size: 7.5px;
+      letter-spacing: 0.06em;
       color: var(--text-secondary);
     }
 
@@ -736,7 +742,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     }
     .back-link-container {
       grid-area: back;
-      padding-top: 24px;
       margin-top: 8px;
     }
   }

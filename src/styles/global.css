@@ -429,6 +429,36 @@ body {
     @apply my-6;
     border-color: var(--border-color);
   }
+  /* tables, like a parts list on a drawing */
+  .prose-content table {
+    width: 100%;
+    margin: 0.5rem 0 1.25rem;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .prose-content th,
+  .prose-content td {
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose-content th {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  }
+  .prose-content li:has(> input[type="checkbox"]) {
+    list-style: none;
+  }
+  .prose-content input[type="checkbox"] {
+    margin-right: 0.5em;
+    accent-color: var(--schematic-blue);
+  }
 }
 /* ── Long-form reading on phones (project + writing pages) ──
    Desktop keeps the rules above; these only tune size and rhythm for a
@@ -497,10 +527,12 @@ body {
     height: auto;
   }
   .prose-content table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    font-size: 14px;
+    font-size: 13px;
+  }
+  .prose-content th,
+  .prose-content td {
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
   }
   .prose-content blockquote {
     margin: 1.2rem 0;
