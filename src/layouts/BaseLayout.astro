@@ -12,6 +12,7 @@ import Footer from "../components/layout/Footer.astro";
 import ThemeToggle from "../components/layout/ThemeToggle.astro";
 import Navigation from "../components/layout/Navigation.astro";
 import MobileNav from "../components/layout/MobileNav.astro";
+import ResumeViewer from "../components/blueprint/ResumeViewer.astro";
 
 const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
   Astro.props;
@@ -67,6 +68,8 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     <Crosshair client:load transition:persist="crosshair" />
     <slot />
     <Footer />
+    <!-- the résumé opens in place from any résumé link, on every page -->
+    <ResumeViewer />
     <script>
       import "../scripts/reveal";
     </script>

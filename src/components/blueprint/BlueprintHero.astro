@@ -21,7 +21,6 @@ import HeroHologram from "./HeroHologram.astro";
 import HeroScope from "./HeroScope.astro";
 import ThemeToggle from "../layout/ThemeToggle.astro";
 import LifeCircuit from "./LifeCircuit.astro";
-import ResumeViewer from "./ResumeViewer.astro";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
 import "@fontsource/ibm-plex-sans-condensed/600.css";
@@ -223,8 +222,6 @@ const rows = ["A", "B", "C", "D"];
     </div>
   </dialog>
 
-  <!-- The résumé, opened in place from any résumé link -->
-  <ResumeViewer />
 </section>
 <script is:inline>
   // Phones: mark the hero before first paint so the navbar's name and MENU
@@ -1353,20 +1350,27 @@ const rows = ["A", "B", "C", "D"];
     /* the name lives in the navbar on phones (it travels there from the
        title box below); the hero's own typed name is desktop-only */
     .bp-title { display: none; }
+    /* Home, phones: the hero runs up under the (at first invisible) navbar,
+       so the name's title box and the settings gear share the top row */
+    .bp.is-morph { margin-top: -56px; }
     .bp-nameslot {
       grid-area: slot;
       display: none;
-      justify-self: center;
-      width: 280px;
-      height: 84px;
+      justify-self: start;
+      margin-left: 3vw;
+      width: 240px;
+      height: 70px;
     }
     .bp.is-morph .bp-nameslot { display: block; }
-    .bp-canvas { padding-top: 22px; }
+    .bp.is-morph .bp-canvas { padding-top: 14px; }
     .bp-name__line { font-size: clamp(26px, 8vw, 34px); }
     .bp-role { font-size: 11.5px; letter-spacing: 0.12em; }
     .bp-main { display: flex; gap: 14px; padding-right: 0; }
     .bp-chip { width: 100%; transform: none; }
-    .bp-chip :global(.stage) { width: 92%; justify-self: center; }
+    /* The isometric board's drawing overhangs its square box, more to the
+       right than the left. A smaller box nudged left keeps the whole
+       drawing (dimension arrows included) centred and on screen. */
+    .bp-chip :global(.stage) { width: 80%; justify-self: center; position: relative; left: -3.7%; }
     .bp-chip .bp-caption { font-size: 9.5px; letter-spacing: 0.14em; text-align: center; }
 
     /* ---- spec card: EIE and UESTC up front ---- */

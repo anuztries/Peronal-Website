@@ -147,7 +147,10 @@ const posts = allPosts
     flex-direction: column;
     gap: 12px;
     padding: 16px 20px;
-    background: rgba(125, 125, 125, 0.03);
+    /* frosted: the card colour at ~70%, the grid softly visible behind */
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     border: 1px solid var(--border-color);
   }
 
