@@ -1,5 +1,7 @@
 ---
 import TitleBlockFooter from "./TitleBlockFooter.astro";
+import { getLang, useT } from "../../i18n";
+const t = useT(getLang(Astro.url));
 
 const year = new Date().getFullYear();
 
@@ -17,8 +19,7 @@ const socials = [
 
   <div class="footer-meta">
     <span class="copyright-text"
-      >© {year} ANUJ KHATRI · ALL DIMENSIONS IN PIXELS UNLESS OTHERWISE
-      NOTED</span
+      >{t("footer.copyright", { year })}</span
     >
     <div class="footer-social">
       {
@@ -34,18 +35,18 @@ const socials = [
   <div class="footer-mini">
     <div class="fm-block">
       <div class="fm-cell fm-title">
-        <span class="fm-label">Title</span>
-        <span class="fm-value">Personal portfolio</span>
+        <span class="fm-label">{t("footer.title")}</span>
+        <span class="fm-value">{t("footer.portfolio")}</span>
       </div>
       <div class="fm-cell fm-rev">
-        <span class="fm-label">Rev</span>
+        <span class="fm-label">{t("footer.rev")}</span>
         <span class="fm-value">1.0</span>
       </div>
-      <nav class="fm-links" aria-label="Elsewhere">
+      <nav class="fm-links" aria-label={t("nav.elsewhere")}>
         {socials.map((s) => <a href={s.href} class="fm-link">{s.label}</a>)}
       </nav>
     </div>
-    <p class="fm-copy"><span>© {year} Anuj Khatri</span><span>Dimensions in px</span></p>
+    <p class="fm-copy"><span>{t("footer.copy", { year })}</span><span>{t("footer.dims")}</span></p>
   </div>
 </footer>
 

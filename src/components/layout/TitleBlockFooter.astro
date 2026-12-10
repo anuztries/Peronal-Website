@@ -1,4 +1,7 @@
 ---
+import { getLang, useT } from "../../i18n";
+const lang = getLang(Astro.url);
+const t = useT(lang);
 interface Props {
   title?: string;
   drawnBy?: string;
@@ -13,32 +16,32 @@ interface Props {
 }
 
 const {
-  title = "PERSONAL PORTFOLIO",
+  title = lang === "zh" ? "个人作品集" : "PERSONAL PORTFOLIO",
   drawnBy = "ANUJ KHATRI",
   material = "ASTRO / TAILWIND / VANILLA JS",
   finish = "KICAD LIGHT, SCHEMATIC",
   scale = "1:1",
   revision = "1.0",
-  sheet = "1 OF 1",
+  sheet = lang === "zh" ? "第 1 / 1 张" : "1 OF 1",
   date = new Date().toISOString().slice(0, 10),
-  tolerance = "±0 KNOWN BUGS",
-  status = "IN DEVELOPMENT",
+  tolerance = lang === "zh" ? "±0 已知缺陷" : "±0 KNOWN BUGS",
+  status = lang === "zh" ? "开发中" : "IN DEVELOPMENT",
 } = Astro.props;
 
 const row1 = [
-  { label: "TITLE", value: title, span: 4 },
-  { label: "DRAWN BY", value: drawnBy, span: 3 },
-  { label: "MATERIAL", value: material, span: 3 },
-  { label: "FINISH", value: finish, span: 2 },
+  { label: t("tb.title"), value: title, span: 4 },
+  { label: t("tb.drawnBy"), value: drawnBy, span: 3 },
+  { label: t("tb.material"), value: material, span: 3 },
+  { label: t("tb.finish"), value: finish, span: 2 },
 ];
 
 const row2 = [
-  { label: "SCALE", value: scale, span: 2 },
-  { label: "REV", value: revision, span: 2 },
-  { label: "SHEET", value: sheet, span: 2 },
-  { label: "DATE", value: date, span: 2 },
-  { label: "TOLERANCE", value: tolerance, span: 2 },
-  { label: "STATUS", value: status, span: 2 },
+  { label: t("tb.scale"), value: scale, span: 2 },
+  { label: t("tb.rev"), value: revision, span: 2 },
+  { label: t("tb.sheet"), value: sheet, span: 2 },
+  { label: t("tb.date"), value: date, span: 2 },
+  { label: t("tb.tolerance"), value: tolerance, span: 2 },
+  { label: t("tb.status"), value: status, span: 2 },
 ];
 
 const colCount = 12;

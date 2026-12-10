@@ -1,0 +1,3 @@
+# Keeps machine translations (scripts/translate.mjs) between builds.
+[[plugins]]
+  package = "./netlify/plugins/i18n-cache"

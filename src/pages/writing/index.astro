@@ -3,10 +3,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
 import BlogCard from "../../components/cards/BlogCard.astro";
 import { getCollection } from "astro:content";
+import { getLang, useT, lp, fmtDate } from "../../i18n";
+import { localizeAll } from "../../i18n/content";
 
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const allPosts = await getCollection("blog");
 
-const posts = allPosts
+const posts = (await localizeAll("blog", allPosts, lang))
   .filter(function (post) {
     return !post.data.draft;
   })
@@ -15,32 +19,32 @@ const posts = allPosts
   });
 ---
 
-<BaseLayout title="WRITING | Anuj Khatri">
+<BaseLayout title={t("writing.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-002</span>
 
-        <h1 class="page-title">MY WRITING</h1>
+        <h1 class="page-title">{t("writing.heading")}</h1>
 
         <p class="page-subtitle">
-          Occasional essays and notes. No schedule, no promises.
+          {t("writing.subtitle")}
         </p>
       </div>
 
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">TOTAL POSTS:</span>
+          <span class="spec-label">{t("writing.total")}</span>
           <span class="spec-value">{posts.length}</span>
         </div>
 
         <div class="spec-item">
-          <span class="spec-label">LATEST REV:</span>
+          <span class="spec-label">{t("writing.latest")}</span>
           <span class="spec-value">
             {posts[0]?.data?.date
-              ? new Date(posts[0].data.date).toLocaleDateString()
-              : "N/A"}
+              ? fmtDate(posts[0].data.date, lang, { year: "numeric", month: "numeric", day: "numeric" })
+              : t("common.na")}
           </span>
         </div>
       </div>
@@ -51,19 +55,19 @@ const posts = allPosts
       <!-- Newsletter Signup -->
       <div class="flex flex-col gap-3">
         <p class="signup-lead font-mono text-sm">
-          Sign up to be notified when I write stuff:
+          {t("writing.signup")}
         </p>
 
         <div class="flex flex-row gap-2">
           <input
             type="email"
             placeholder="your@email.com"
-            aria-label="Email address"
+            aria-label={t("writing.emailAria")}
             class="signup-input font-sans text-sm rounded px-3 py-2 flex-1 min-w-0 focus:outline-none transition-colors"
           />
 
           <button class="signup-btn shrink-0 whitespace-nowrap font-mono text-sm px-4 py-2 rounded transition-colors">
-            [ SUBMIT ]
+            {t("writing.submit")}
           </button>
         </div>
       </div>
@@ -74,7 +78,7 @@ const posts = allPosts
       <!-- Posts Grid: Two Columns -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full" data-reveal="stagger">
         {posts.length === 0 && (
-          <p class="font-mono text-sm text-gray-400">[ no posts yet ]</p>
+          <p class="font-mono text-sm text-gray-400">{t("writing.empty")}</p>
         )}
 
         {posts.map(function (post, index) {
@@ -84,13 +88,13 @@ const posts = allPosts
               title={post.data.title}
               description={post.data.description}
               date={post.data.date}
-              url={"/writing/" + post.id}
+              url={lp("/writing/" + post.id, lang)}
             />
           );
         })}
       </div>
 
-      <BackLink href="/" label="Back to home" />
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>

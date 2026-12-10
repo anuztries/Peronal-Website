@@ -8,7 +8,9 @@ interface Props {
   variant?: "fixed" | "blueprint" | "nav";
 }
 
+import { getLang, useT } from "../../i18n";
 const { variant = "fixed" } = Astro.props;
+const t = useT(getLang(Astro.url));
 ---
 
 <button
@@ -23,19 +25,21 @@ const { variant = "fixed" } = Astro.props;
   ]}
   type="button"
   aria-pressed="false"
-  aria-label="Switch to dark theme"
+  aria-label={t("theme.toDark")}
+  data-label-dark={t("theme.toDark")}
+  data-label-light={t("theme.toLight")}
 >
   {
     variant === "blueprint" ? (
       <span class="toggle-label" aria-hidden="true">
-        <span class="lbl-k">Sheet</span>
+        <span class="lbl-k">{t("theme.sheet")}</span>
         <span class="lbl-v">
-          <span class="lbl-light">Paper</span>
-          <span class="lbl-dark">Blueprint</span>
+          <span class="lbl-light">{t("theme.paper")}</span>
+          <span class="lbl-dark">{t("theme.blueprint")}</span>
         </span>
       </span>
     ) : variant === "nav" ? null : (
-      <span class="toggle-label" aria-hidden="true">THEME</span>
+      <span class="toggle-label" aria-hidden="true">{t("theme.label")}</span>
     )
   }
   <span class="theme-track" aria-hidden="true">
@@ -76,7 +80,7 @@ const { variant = "fixed" } = Astro.props;
       const isDark = html.getAttribute("data-theme") === "dark";
       for (const toggle of toggles) {
         toggle.setAttribute("aria-pressed", String(isDark));
-        toggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+        toggle.setAttribute("aria-label", (isDark ? toggle.dataset.labelLight : toggle.dataset.labelDark) ?? "");
       }
     };
     const flip = () => {

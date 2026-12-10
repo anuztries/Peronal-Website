@@ -4,9 +4,13 @@ import FeaturedProjects from "../components/home/FeaturedProjects.astro";
 import RecentBlogs from "../components/home/RecentBlogs.astro";
 import { getCollection } from "astro:content";
 import BlueprintHero from "../components/blueprint/BlueprintHero.astro";
+import { getLang, useT, lp } from "../i18n";
+import { localizeAll } from "../i18n/content";
 
-const allProjects = await getCollection("projects");
-const allPosts = await getCollection("blog");
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const allProjects = await localizeAll("projects", await getCollection("projects"), lang);
+const allPosts = await localizeAll("blog", await getCollection("blog"), lang);
 
 const publishedProjects = allProjects
   .filter((p) => !p.data.draft)
@@ -26,14 +30,14 @@ const socials = [
 ];
 
 const navs = [
-  { label: "PROJECTS", href: "/projects" },
-  { label: "WRITING",  href: "/writing" },
-  { label: "CONTACT",  href: "/contact" },
-  { label: "RESUME",   href: "/resume.pdf" },
+  { label: t("pin.projects"), href: lp("/projects", lang) },
+  { label: t("pin.writing"),  href: lp("/writing", lang) },
+  { label: t("pin.contact"),  href: lp("/contact", lang) },
+  { label: t("pin.resume"),   href: "/resume.pdf" },
 ];
 ---
 
-<BaseLayout title="Anuj Khatri | Electronic Information Engineering" showThemeToggle={false}>
+<BaseLayout title={t("site.titleHome")} showThemeToggle={false}>
   <!-- Hero: an engineering blueprint. See components/blueprint/BlueprintHero.astro -->
   <BlueprintHero navs={navs} socials={socials} />
 

@@ -3,37 +3,41 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
 import ProjectCard from "../../components/cards/ProjectCard.astro";
 import { getCollection } from "astro:content";
+import { getLang, useT, lp, fmtDate } from "../../i18n";
+import { localizeAll } from "../../i18n/content";
 
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const allProjects = await getCollection("projects");
 
-const publishedProjects = allProjects
+const publishedProjects = (await localizeAll("projects", allProjects, lang))
   .filter((post) => !post.data.draft)
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
-<BaseLayout title="PROJECTS | Anuj Khatri">
+<BaseLayout title={t("projects.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-001</span>
-        <h1 class="page-title">ENGINEERING PROJECTS</h1>
+        <h1 class="page-title">{t("projects.heading")}</h1>
         <p class="page-subtitle">
-          A collection of hardware and embedded systems designs
+          {t("projects.subtitle")}
         </p>
       </div>
 
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">TOTAL PROJECTS:</span>
+          <span class="spec-label">{t("projects.total")}</span>
           <span class="spec-value">{publishedProjects.length}</span>
         </div>
         <div class="spec-item">
-          <span class="spec-label">LATEST REV:</span>
+          <span class="spec-label">{t("projects.latest")}</span>
           <span class="spec-value">
             {publishedProjects[0]?.data?.date
-              ? new Date(publishedProjects[0].data.date).toLocaleDateString()
-              : "N/A"}
+              ? fmtDate(publishedProjects[0].data.date, lang, { year: "numeric", month: "numeric", day: "numeric" })
+              : t("common.na")}
           </span>
         </div>
       </div>
@@ -43,7 +47,7 @@ const publishedProjects = allProjects
     <div class="projects-full-grid" data-reveal="stagger">
       {publishedProjects.map((project, index) => (
         <ProjectCard
-          url={`/projects/${project.id}`}
+          url={lp(`/projects/${project.id}`, lang)}
           title={project.data.title}
           description={project.data.description}
           thumbnail={project.data.thumbnail}
@@ -67,14 +71,14 @@ const publishedProjects = allProjects
           <rect x="3" y="3" width="18" height="18" rx="2" />
           <path d="M9 9h6M9 13h6M9 17h4" />
         </svg>
-        <p class="empty-text">[ NO PROJECTS LOADED ]</p>
-        <p class="empty-subtext">Check back soon for new designs</p>
+        <p class="empty-text">{t("projects.empty")}</p>
+        <p class="empty-subtext">{t("projects.emptySub")}</p>
       </div>
     )}
 
     <!-- Back to home -->
     <div class="back-link-container">
-      <BackLink href="/" label="Back to home" />
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>

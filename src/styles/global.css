@@ -538,3 +538,21 @@ body {
     margin: 1.2rem 0;
   }
 }
+
+/* ==================================================================
+   Chinese pages (/zh/…): Latin text keeps the site's fonts; Chinese
+   characters, which those fonts don't have, use the system's CJK face.
+   Upper-case tracking is relaxed, since it spreads Hanzi apart.
+   ================================================================== */
+:root:lang(zh) {
+  --cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-mono: "IBM Plex Mono", var(--cjk);
+  --font-sans: "Inter", var(--cjk);
+  --drawing-font: "IBM Plex Mono", var(--cjk);
+}
+:root:lang(zh) body {
+  font-family: "Inter", var(--cjk);
+}
+:root:lang(zh) .prose-content {
+  line-height: 1.85;
+}

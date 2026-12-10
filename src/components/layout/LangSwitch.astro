@@ -1,0 +1,158 @@
+---
+/**
+ * LangSwitch.astro: English / 中文, as two cells of a title block. Each
+ * cell is a plain link to the same page in that language, so it works
+ * without JavaScript and every language has its own URL (/…, /zh/…).
+ *
+ * variant "nav"       — inside the phone Settings popover
+ * variant "fixed"     — desktop, top right beside the theme switch
+ * variant "blueprint" — desktop home hero, beside the sheet's theme switch
+ */
+import { LANGS, LANG_NAME, LANG_SHORT, getLang, switchPath, useT } from "../../i18n";
+
+interface Props {
+  variant?: "nav" | "fixed" | "blueprint";
+}
+const { variant = "nav" } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
+---
+
+<nav class:list={["lang", `lang--${variant}`]} aria-label={t("lang.label")}>
+  {variant !== "nav" && <span class="lang__k" aria-hidden="true">{variant === "blueprint" ? t("lang.label") : lang === "zh" ? "语言" : "LANG"}</span>}
+  <span class="lang__cells">
+    {
+      LANGS.map((l) => (
+        <a
+          href={switchPath(Astro.url, l)}
+          hreflang={l}
+          lang={l}
+          class:list={["lang__cell", { "is-on": l === lang }]}
+          aria-current={l === lang ? "true" : undefined}
+          aria-label={l === lang ? LANG_NAME[l] : useT(l)("lang.switchTo", { lang: LANG_NAME[l] })}
+        >
+          {LANG_SHORT[l]}
+        </a>
+      ))
+    }
+  </span>
+</nav>
+
+<style>
+  .lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--drawing-font);
+  }
+  .lang__k {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .lang__cells {
+    display: inline-flex;
+    border: 1px solid var(--lang-ink, var(--text-primary));
+    border-radius: var(--drawing-radius, 2px);
+    overflow: hidden;
+  }
+  .lang__cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--lang-ink, var(--text-primary));
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .lang__cell:lang(zh) {
+    letter-spacing: 0.02em;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  }
+  .lang__cell + .lang__cell {
+    border-left: 1px solid var(--lang-ink, var(--text-primary));
+  }
+  .lang__cell:hover {
+    background: color-mix(in srgb, var(--schematic-blue) 10%, transparent);
+    color: var(--lang-ink, var(--text-primary));
+  }
+  .lang__cell.is-on {
+    background: var(--lang-ink, var(--text-primary));
+    color: var(--lang-paper, var(--bg-card));
+    pointer-events: none;
+  }
+  .lang__cell:focus-visible {
+    outline: 2px dashed var(--drawing-red);
+    outline-offset: 2px;
+  }
+
+  /* phone settings row: a little taller, matches the 30px theme track */
+
+  /* desktop, other pages: left of the fixed theme switch (top right),
+     drawn to match it: tiny label above a 26px track */
+  .lang--fixed {
+    position: fixed;
+    top: 20px;
+    right: 100px;
+    z-index: 1000;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .lang--fixed .lang__k {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    line-height: 1;
+  }
+  :is(.lang--fixed, .lang--nav) .lang__cells {
+    border-color: var(--border-color);
+    background: var(--bg-card);
+  }
+  :is(.lang--fixed, .lang--nav):hover .lang__cells {
+    border-color: var(--text-primary);
+  }
+  .lang--fixed .lang__cell {
+    height: 24px;
+    min-width: 33px;
+    font-size: 10px;
+  }
+  :is(.lang--fixed, .lang--nav) .lang__cell + .lang__cell {
+    border-left-color: var(--border-color);
+  }
+  :is(.lang--fixed, .lang--nav) .lang__cell.is-on {
+    background: var(--schematic-blue);
+    color: #fff;
+  }
+  :global(html[data-theme="dark"]) :is(.lang--fixed, .lang--nav) .lang__cell.is-on {
+    color: #0d1117;
+  }
+  .lang--nav .lang__cell {
+    height: 28px;
+    min-width: 40px;
+    font-size: 11px;
+  }
+  @media (max-width: 880px) {
+    .lang--fixed {
+      display: none;
+    }
+  }
+
+  /* desktop home: drawn into the blueprint sheet with --bp-* ink */
+  .lang--blueprint {
+    --lang-ink: var(--bp-ink);
+    --lang-paper: var(--bp-paper);
+    flex-direction: row;
+  }
+  .lang--blueprint .lang__k {
+    font-family: "IBM Plex Sans Condensed", var(--drawing-font);
+    font-size: 10px;
+    color: var(--bp-ink-2, var(--bp-ink));
+  }
+</style>

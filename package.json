@@ -7,9 +7,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/translate.mjs && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "translate": "node scripts/translate.mjs",
+    "translate:check": "node scripts/translate.mjs --check"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@astrojs/react": "^5.0.7",
     "@tailwindcss/postcss": "^4.3.0",
+    "js-yaml": "^4.3.3",
     "postcss": "^8.5.15",
     "tailwindcss": "^4.3.0"
   }

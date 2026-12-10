@@ -1,16 +1,19 @@
 ---
 import BlogCard from "../cards/BlogCard.astro";
+import { getLang, useT, lp } from "../../i18n";
 
 const { publishedPosts } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
 ---
 
 <section class="section-shell">
   <div class="section-header" data-reveal>
     <div class="section-title-block">
-      <span class="section-designator">SEC-02 // DATA STREAM</span>
-      <h2 class="section-title">TECHNICAL DOCUMENTATION</h2>
+      <span class="section-designator">{t("home.writingDesignator")}</span>
+      <h2 class="section-title">{t("home.writingTitle")}</h2>
     </div>
-    <a href="/writing" class="view-all-link">[READ ALL] →</a>
+    <a href={lp("/writing", lang)} class="view-all-link">{t("home.readAll")}</a>
   </div>
 
   <div class="blogs-stacked-grid" data-reveal="stagger">
@@ -20,7 +23,7 @@ const { publishedPosts } = Astro.props;
           title={post.data.title}
           description={post.data.description}
           date={post.data.date}
-          url={`/writing/${post.id}`}
+          url={lp(`/writing/${post.id}`, lang)}
           docNumber={`DOC-${String(index + 1).padStart(3, "0")}`}
         />
       ))

@@ -1,6 +1,11 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+// Every post and project can say which language it is written in. Leave
+// it out for English; write `lang: zh` for a post written in Chinese, and
+// it will be translated into English instead (see scripts/translate.mjs).
+const lang = z.enum(['en', 'zh']).default('en');
+
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
@@ -8,6 +13,7 @@ const blog = defineCollection({
     description: z.string(),
     date: z.coerce.date(),
     draft: z.boolean().default(false),
+    lang,
   }),
 });
 
@@ -27,7 +33,25 @@ const projects = defineCollection({
       .enum(["in progress", "completed", "planned", "archived"])
       .default("planned"),
     designator: z.string().optional(),
+    lang,
   }),
 });
 
-export const collections = { blog, projects };
+// Generated translations: src/content/i18n/<lang>/<collection>/<id>.md.
+// Written by scripts/translate.mjs; only title, description and the body
+// are translated, everything else is read from the original.
+const translations = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/i18n' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    source: z.string(),
+    sourceHash: z.string(),
+    sourceLang: z.enum(['en', 'zh']),
+    translator: z.string().default('deepl'),
+    // true: hand-edited, the translator will never overwrite it
+    locked: z.boolean().default(false),
+  }),
+});
+
+export const collections = { blog, projects, translations };

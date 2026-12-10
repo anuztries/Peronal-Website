@@ -1,35 +1,21 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
-import { getCollection, render } from "astro:content";
+import MachineNote from "../../components/layout/MachineNote.astro";
+import { render } from "astro:content";
+import { getLang, useT, fmtDate } from "../../i18n";
+import { localize, entryPaths } from "../../i18n/content";
 
 export async function getStaticPaths() {
-  const allProjects = await getCollection("projects");
-
-  return allProjects
-    .filter(function (project) {
-      return !project.data.draft;
-    })
-    .map(function (project) {
-      const slug = project.id
-        .replace(/\.md$/, "")
-        .replace(/\s+/g, "-")
-        .toLowerCase();
-      return {
-        params: { slug },
-        props: { project },
-      };
-    });
+  return entryPaths("projects");
 }
 
-const { project } = Astro.props;
-const { Content } = await render(project);
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const project = await localize("projects", Astro.props.entry, lang);
+const { Content } = await render(project.body$);
 
-const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
+const dateStr = fmtDate(project.data.date, lang);
 ---
 
 <BaseLayout title={project.data.title + " — Anuj Khatri"}>
@@ -46,19 +32,20 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
           <p class="pj-summary font-sans text-base text-gray-600 leading-relaxed mt-1">
             {project.data.description}
           </p>
+          {project.translatedFrom && <MachineNote from={project.translatedFrom} />}
 
           <!-- Phones: the links sit under the summary, on one line -->
           {(project.data.demo || project.data.github) && (
             <div class="pj-actions">
               {project.data.demo && (
                 <a href={project.data.demo} target="_blank" rel="noopener" class="pj-btn pj-btn--primary">
-                  <span>Try project</span>
+                  <span>{t("project.try")}</span>
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 H9.5 V7.5 M9.5 2.5 L3 9" /></svg>
                 </a>
               )}
               {project.data.github && (
                 <a href={project.data.github} target="_blank" rel="noopener" class="pj-btn">
-                  <span>Source code</span>
+                  <span>{t("project.source")}</span>
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 3 L1.5 6 L4 9 M8 3 L10.5 6 L8 9" /></svg>
                 </a>
               )}
@@ -74,13 +61,13 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
           <Content />
         </article>
 
-        <BackLink href="/projects" label="Back to projects" />
+        <BackLink href="/projects" label={t("project.back")} />
       </div>
 
       <!-- Fixed sidebar (desktop) -->
       <aside class="pj-aside sticky top-12 flex flex-col gap-3 w-48 shrink-0">
         <span class="font-mono text-xs text-gray-400 uppercase tracking-widest">
-          Links
+          {t("project.links")}
         </span>
 
         {project.data.demo && (
@@ -89,7 +76,7 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
             target="_blank"
             class="crosshair-mask focus-corners link-button text-center"
           >
-            [Try Project]
+            {t("project.tryBracket")}
           </a>
         )}
 
@@ -99,7 +86,7 @@ const dateStr = new Date(project.data.date).toLocaleDateString("en-US", {
             target="_blank"
             class="crosshair-mask focus-corners link-button text-center"
           >
-            [Source Code]
+            {t("project.sourceBracket")}
           </a>
         )}
       </aside>

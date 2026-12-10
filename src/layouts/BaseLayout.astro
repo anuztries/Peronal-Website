@@ -13,13 +13,17 @@ import ThemeToggle from "../components/layout/ThemeToggle.astro";
 import Navigation from "../components/layout/Navigation.astro";
 import MobileNav from "../components/layout/MobileNav.astro";
 import ResumeViewer from "../components/blueprint/ResumeViewer.astro";
+import LangSwitch from "../components/layout/LangSwitch.astro";
+import { getLang, useT, LANGS, LOCALE, switchPath } from "../i18n";
 
-const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true } =
   Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={LOCALE[lang]}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
@@ -28,8 +32,9 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     <meta name="generator" content={Astro.generator} />
     <meta
       name="description"
-      content="Computer/Electronics Hardware Engineer portfolio - PCB design, embedded systems, FPGA development"
+      content={t("site.description")}
     />
+    {LANGS.map((l) => <link rel="alternate" hreflang={LOCALE[l]} href={new URL(switchPath(Astro.url, l), Astro.site ?? Astro.url).href} />)}
     <title>{title}</title>
     <!--
       Page-to-page view transitions for every page that uses this layout
@@ -63,6 +68,7 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     <!-- phones and tablets only (≤ 880px); hidden on desktop -->
     <MobileNav />
     {showThemeToggle && <ThemeToggle />}
+    {showThemeToggle && <LangSwitch variant="fixed" />}
     <!-- {showNav && <Navigation />} -->
     <!-- the crosshair cursor stays put across page changes -->
     <Crosshair client:load transition:persist="crosshair" />

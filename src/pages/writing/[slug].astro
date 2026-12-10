@@ -1,37 +1,21 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
-import { getCollection } from "astro:content";
+import MachineNote from "../../components/layout/MachineNote.astro";
 import { render } from "astro:content";
+import { getLang, useT, fmtDate } from "../../i18n";
+import { localize, entryPaths } from "../../i18n/content";
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("blog");
-
-  return allPosts
-    .filter(function (post) {
-      return !post.data.draft;
-    })
-    .map(function (post) {
-      const slug = post.id
-        .replace(/\.md$/, "")
-        .replace(/\s+/g, "-")
-        .toLowerCase();
-
-      return {
-        params: { slug },
-        props: { post },
-      };
-    });
+  return entryPaths("blog");
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const post = await localize("blog", Astro.props.entry, lang);
+const { Content } = await render(post.body$);
 
-const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
+const dateStr = fmtDate(post.data.date, lang);
 ---
 
 <BaseLayout title={post.data.title}>
@@ -42,6 +26,7 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
         {post.data.title}
       </h1>
       <span class="wr-date font-mono text-sm text-gray-400">{dateStr}</span>
+      {post.translatedFrom && <MachineNote from={post.translatedFrom} />}
     </div>
 
     <!-- Divider -->
@@ -52,7 +37,7 @@ const dateStr = new Date(post.data.date).toLocaleDateString("en-US", {
       <Content />
     </article>
 
-    <BackLink href="/writing" label="Back to writing" />
+    <BackLink href="/writing" label={t("post.back")} />
   </div>
 </BaseLayout>
 

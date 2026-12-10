@@ -1,4 +1,6 @@
 ---
+import { getLang, useT } from "../../i18n";
+const t = useT(getLang(Astro.url));
 /**
  * HeroHologram.astro: the exploded-view processor at the centre of the hero,
  * drawn as blueprint line art (white ink on cyanotype blue, or blue ink on
@@ -126,10 +128,10 @@ const padXs = [0, 1, 2, 3, 4, 5].map((k) => 160 + k * 16);
 const SIDES = [0, 90, 180, 270];
 // Exploded-view item balloons (numbered top to bottom, like a parts list)
 const ITEMS = [
-  { k: "lid", n: 1, name: "Lid" },
-  { k: "die", n: 2, name: "Silicon die" },
-  { k: "pkg", n: 3, name: "Lead frame" },
-  { k: "pcb", n: 4, name: "PCB" },
+  { k: "lid", n: 1, name: t("holo.lid") },
+  { k: "die", n: 2, name: t("holo.die") },
+  { k: "pkg", n: 3, name: t("holo.pkg") },
+  { k: "pcb", n: 4, name: t("holo.pcb") },
 ];
 const corners = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
 
@@ -202,7 +204,7 @@ const holes = [
 <div class:list={["holo", className]} data-holo>
 <div class="holo-grid">
   <!-- ============ Pin callouts: left edge (pins 2, 4, 5, 7) ============ -->
-  <nav class="pins pins--l" aria-label="Site sections">
+  <nav class="pins pins--l" aria-label={t("holo.sections")}>
     {
       leftRoutes.map((r, i) => (
         <a
@@ -223,7 +225,7 @@ const holes = [
   <div
     class="stage"
     role="img"
-    aria-label="Blueprint of the life-circuit board with its processor in exploded view. Its pins are wired to the site's links."
+    aria-label={t("holo.aria")}
   >
     <div class="persp">
       <div class="tilt">
@@ -446,7 +448,7 @@ const holes = [
   </div>
 
   <!-- ============ Pin callouts: right edge (pins 23, 21, 20, 18) ============ -->
-  <nav class="pins pins--r" aria-label="Elsewhere">
+  <nav class="pins pins--r" aria-label={t("holo.elsewhere")}>
     {
       rightRoutes.map((r, i) => (
         <a

@@ -1,4 +1,10 @@
 ---
+import { getLang, useT } from "../../i18n";
+import { lifeWords } from "../../i18n/ui";
+const lang = getLang(Astro.url);
+const t = useT(lang);
+/** English drawing label → the reader's language */
+const L = (w: string) => (lang === "zh" ? lifeWords[w] ?? w : w);
 /**
  * LifeCircuit.astro: "engineering / student life" drawn as a real schematic
  * around U1, the hero's chip. Every symbol is a standard component, and its
@@ -187,7 +193,7 @@ const legend = [
   class:list={["lc-svg", { "lc-svg--mini": mini }]}
   viewBox="0 0 960 512"
   role={mini ? undefined : "img"}
-  aria-label={mini ? undefined : "Schematic: student life drawn as a circuit around U1"}
+  aria-label={mini ? undefined : t("lc.aria")}
   aria-hidden={mini ? "true" : undefined}
   focusable="false"
 >
@@ -202,7 +208,7 @@ const legend = [
     <path d="M440 182 a12 12 0 0 0 12 -12" class="sym" />
     <text x="520" y="272" class="u1-name">U1</text>
     <text x="520" y="292" class="u1-sub">EIE-32</text>
-    <text x="520" y="306" class="u1-sub">(you are here)</text>
+    <text x="520" y="306" class="u1-sub">{t("lc.youAreHere")}</text>
     {J1.map((p, i) => <>
       <text x="446" y={p.y + 3} class="pinname" data-net={`j1-${i}`}>IO{pad(p.pin)}</text>
       <text x="434" y={p.y - 3} class="pinno end">{pad(p.pin)}</text>
@@ -229,14 +235,14 @@ const legend = [
     <text x="250" y="58" class="pinname mid">7805</text>
     <text x="250" y="72" class="pinname mid">IN · OUT</text>
     <text x="250" y="30" class="ref mid">U2</text>
-    <text x="250" y="20" class="life mid">Routine</text>
+    <text x="250" y="20" class="life mid">{t("lc.routine")}</text>
   </g>
 
   {parts.map((p) => (
     <g class="lc-part" data-ref={key(p.ref)} data-net={p.net}>
       <path d={SYM[p.sym]} transform={rot(p)} class="sym" />
       <text x={p.tx} y={p.ty} class:list={["ref", anchorCls(p.anchor)]}>{p.ref}</text>
-      {p.life && <text x={p.tx} y={p.ty + 11} class:list={["life", anchorCls(p.anchor)]}>{p.life}</text>}
+      {p.life && <text x={p.tx} y={p.ty + 11} class:list={["life", anchorCls(p.anchor)]}>{L(p.life)}</text>}
     </g>
   ))}
 
@@ -245,24 +251,24 @@ const legend = [
   ))}
   <g class="lc-part" data-ref="GND">
     <text x="900" y="436" class="ref end">GND</text>
-    <text x="900" y="447" class="life end">Home · Nepal</text>
+    <text x="900" y="447" class="life end">{t("lc.home")}</text>
   </g>
 
   {dots.map(([x, y]) => <circle cx={x} cy={y} r="2.6" class="dot" />)}
 
   <!-- input terminal -->
   <circle cx="106" cy="475" r="4" class="term" />
-  <text x="98" y="479" class="life end">Lectures</text>
+  <text x="98" y="479" class="life end">{t("lc.lectures")}</text>
 
   <!-- net names -->
-  <text x="560" y="52" class="life mid">+5 V · Motivation</text>
+  <text x="560" y="52" class="life mid">{t("lc.motivation")}</text>
   <text x="337" y="433" class="net">+5 V</text>
-  <text x="445" y="455" class="net mid">KNOWLEDGE</text>
+  <text x="445" y="455" class="net mid">{t("lc.knowledge")}</text>
 
   <!-- J1 / J2: the hero's links. The connector label is the part (it pairs
        with the BOM row); each link highlights only its own net on hover. -->
-  <g class="lc-part" data-ref="J1"><text x="262" y="182" class="ref end">J1 · this site</text></g>
-  <g class="lc-part" data-ref="J2"><text x="738" y="182" class="ref">J2 · elsewhere</text></g>
+  <g class="lc-part" data-ref="J1"><text x="262" y="182" class="ref end">{t("lc.thisSite")}</text></g>
+  <g class="lc-part" data-ref="J2"><text x="738" y="182" class="ref">{t("lc.elsewhere")}</text></g>
   {J1.map((p, i) => (
     <a href={p.href} class="lc-link" data-net={`j1-${i}`} tabindex={mini ? -1 : undefined}>
       <circle cx="262" cy={p.y} r="4" class="term" />
@@ -277,26 +283,26 @@ const legend = [
   ))}
 </svg>
 {!mini && (
-  <ol class="lc-notes" aria-label="Notes">
-    <li>RST is active low with an internal pull-up; SW1 pulls it to GND.</li>
-    <li>Learning gain = 1 + RF / RG.</li>
-    <li>All voltages referenced to home (GND).</li>
-    <li>R1–R10 1 kΩ, R11 330 Ω, C2 0.33 µF, C3 C4 100 nF, C5 C6 22 pF.</li>
-    <li>A concept drawing: values are plausible, not bench-tested.</li>
+  <ol class="lc-notes" aria-label={t("lc.notes")}>
+    <li>{t("lc.note1")}</li>
+    <li>{t("lc.note2")}</li>
+    <li>{t("lc.note3")}</li>
+    <li>{t("lc.note4")}</li>
+    <li>{t("lc.note5")}</li>
   </ol>
 )}
 </Wrap>
 
 {!mini && (
   <table class="lc-legend">
-    <caption>Bill of materials</caption>
-    <thead><tr><th>Ref</th><th>Part</th><th>Life interpretation</th></tr></thead>
+    <caption>{t("lc.bom")}</caption>
+    <thead><tr><th>{t("lc.ref")}</th><th>{t("lc.part")}</th><th>{t("lc.life")}</th></tr></thead>
     <tbody>
       {legend.map((r) => (
         <tr data-refs={r.refs ?? r.ref}>
           <td class="mono">{r.ref}</td>
-          <td>{r.what}</td>
-          <td>{r.life}</td>
+          <td>{L(r.what)}</td>
+          <td>{L(r.life)}</td>
         </tr>
       ))}
     </tbody>

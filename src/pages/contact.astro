@@ -1,26 +1,29 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BackLink from "../components/layout/BackLink.astro";
+import { getLang, useT } from "../i18n";
+
+const t = useT(getLang(Astro.url));
 ---
 
-<BaseLayout title="CONTACT | Anuj Khatri">
+<BaseLayout title={t("contact.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-003</span>
-        <h1 class="page-title">CONTACT ENGINEER</h1>
-        <p class="page-subtitle">Initiate communication protocol for project inquiries</p>
+        <h1 class="page-title">{t("contact.heading")}</h1>
+        <p class="page-subtitle">{t("contact.subtitle")}</p>
       </div>
       
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label spec-label--status">STATUS:</span>
-          <span class="spec-value status-active"><span class="st-dot">● </span>AVAILABLE</span>
+          <span class="spec-label spec-label--status">{t("contact.status")}</span>
+          <span class="spec-value status-active"><span class="st-dot">● </span>{t("contact.available")}</span>
         </div>
         <div class="spec-item">
-          <span class="spec-label"><span class="lbl-long">RESPONSE TIME:</span><span class="lbl-short">REPLY TIME</span></span>
-          <span class="spec-value">&lt; 48 HRS</span>
+          <span class="spec-label"><span class="lbl-long">{t("contact.responseTime")}</span><span class="lbl-short">{t("contact.replyTime")}</span></span>
+          <span class="spec-value">{t("contact.hours")}</span>
         </div>
       </div>
     </div>
@@ -29,7 +32,7 @@ import BackLink from "../components/layout/BackLink.astro";
       <!-- Contact Info Side -->
       <div class="contact-info">
         <div class="info-card channels-card">
-          <h3 class="info-title">COMMUNICATION CHANNELS</h3>
+          <h3 class="info-title">{t("contact.channels")}</h3>
           
           <div class="channel-list">
             <a href="mailto:anuj@example.com" class="channel-item">
@@ -38,7 +41,7 @@ import BackLink from "../components/layout/BackLink.astro";
                 <polyline points="22,6 12,13 2,6"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">EMAIL</span>
+                <span class="channel-label">{t("contact.email")}</span>
                 <span class="channel-value">anuj@example.com</span>
               </div>
             </a>
@@ -50,7 +53,7 @@ import BackLink from "../components/layout/BackLink.astro";
                 <circle cx="4" cy="4" r="2"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">LINKEDIN</span>
+                <span class="channel-label">{t("contact.linkedin")}</span>
                 <span class="channel-value">linkedin.com/in/anuj</span>
               </div>
             </a>
@@ -60,7 +63,7 @@ import BackLink from "../components/layout/BackLink.astro";
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">GITHUB</span>
+                <span class="channel-label">{t("contact.github")}</span>
                 <span class="channel-value">github.com/anuj</span>
               </div>
             </a>
@@ -71,9 +74,9 @@ import BackLink from "../components/layout/BackLink.astro";
                 <circle cx="12" cy="10" r="3"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">LOCATION</span>
-                <span class="channel-value">Available Remote / Worldwide</span>
-                <span class="channel-short" aria-hidden="true">REMOTE</span>
+                <span class="channel-label">{t("contact.location")}</span>
+                <span class="channel-value">{t("contact.remoteLong")}</span>
+                <span class="channel-short" aria-hidden="true">{t("contact.remote")}</span>
               </div>
             </div>
           </div>
@@ -81,27 +84,27 @@ import BackLink from "../components/layout/BackLink.astro";
         
         <!-- Technical Specs Card -->
         <div class="info-card tech-specs">
-          <h3 class="info-title">ENGINEERING FOCUS</h3>
+          <h3 class="info-title">{t("contact.focus")}</h3>
           <ul class="specs-list">
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>PCB Design & Layout</span>
+              <span>{t("contact.focus1")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>Embedded Systems (ESP32, STM32)</span>
+              <span>{t("contact.focus2")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>FPGA Development (Verilog/VHDL)</span>
+              <span>{t("contact.focus3")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>Firmware Development (C/C++)</span>
+              <span>{t("contact.focus4")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>RISC-V Architecture</span>
+              <span>{t("contact.focus5")}</span>
             </li>
           </ul>
         </div>
@@ -112,13 +115,13 @@ import BackLink from "../components/layout/BackLink.astro";
         <form class="engineering-form" action="#" method="POST">
           <div class="form-header">
             <span class="form-designator">FORM-001</span>
-            <h3 class="form-title">TRANSMIT MESSAGE</h3>
+            <h3 class="form-title">{t("contact.formTitle")}</h3>
           </div>
           
           <div class="form-grid">
             <div class="form-group">
               <label for="name" class="form-label">
-                <span class="label-text">CALLSIGN (NAME)</span>
+                <span class="label-text">{t("contact.name")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -126,14 +129,14 @@ import BackLink from "../components/layout/BackLink.astro";
                 id="name" 
                 name="name" 
                 class="form-input" 
-                placeholder="Enter your identifier"
+                placeholder={t("contact.namePh")}
                 required
               />
             </div>
             
             <div class="form-group">
               <label for="email" class="form-label">
-                <span class="label-text">RETURN ADDRESS (EMAIL)</span>
+                <span class="label-text">{t("contact.emailLabel")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -148,7 +151,7 @@ import BackLink from "../components/layout/BackLink.astro";
             
             <div class="form-group full-width">
               <label for="subject" class="form-label">
-                <span class="label-text">SUBJECT LINE</span>
+                <span class="label-text">{t("contact.subject")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -156,28 +159,28 @@ import BackLink from "../components/layout/BackLink.astro";
                 id="subject" 
                 name="subject" 
                 class="form-input" 
-                placeholder="Project inquiry / Collaboration"
+                placeholder={t("contact.subjectPh")}
                 required
               />
             </div>
             
             <div class="form-group full-width">
               <label for="type" class="form-label">
-                <span class="label-text">TRANSMISSION TYPE</span>
+                <span class="label-text">{t("contact.type")}</span>
               </label>
               <select id="type" name="type" class="form-select">
-                <option value="">Select communication type...</option>
-                <option value="project">Project Inquiry</option>
-                <option value="collaboration">Collaboration Request</option>
-                <option value="consulting">Consulting Services</option>
-                <option value="speaking">Speaking Engagement</option>
-                <option value="other">Other</option>
+                <option value="">{t("contact.typePh")}</option>
+                <option value="project">{t("contact.type1")}</option>
+                <option value="collaboration">{t("contact.type2")}</option>
+                <option value="consulting">{t("contact.type3")}</option>
+                <option value="speaking">{t("contact.type4")}</option>
+                <option value="other">{t("contact.type5")}</option>
               </select>
             </div>
             
             <div class="form-group full-width">
               <label for="message" class="form-label">
-                <span class="label-text">DATA PAYLOAD (MESSAGE)</span>
+                <span class="label-text">{t("contact.message")}</span>
                 <span class="required">*</span>
               </label>
               <textarea 
@@ -185,14 +188,14 @@ import BackLink from "../components/layout/BackLink.astro";
                 name="message" 
                 class="form-textarea" 
                 rows="6"
-                placeholder="Describe your project requirements..."
+                placeholder={t("contact.messagePh")}
                 required
               ></textarea>
             </div>
             
             <div class="form-actions">
               <button type="submit" class="submit-button">
-                <span>TRANSMIT MESSAGE</span>
+                <span>{t("contact.send")}</span>
                 <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="22" y1="2" x2="11" y2="13"/>
                   <polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -202,7 +205,7 @@ import BackLink from "../components/layout/BackLink.astro";
             
             <p class="form-note">
               <span class="note-icon">⚠</span>
-              This is a design mockup. Form functionality not implemented.
+              {t("contact.note")}
             </p>
           </div>
         </form>
@@ -211,7 +214,7 @@ import BackLink from "../components/layout/BackLink.astro";
     
     <!-- Back to home -->
     <div class="back-link-container">
-      <BackLink href="/" label="Back to home" />
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>

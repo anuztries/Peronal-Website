@@ -21,6 +21,8 @@ import HeroHologram from "./HeroHologram.astro";
 import HeroScope from "./HeroScope.astro";
 import ThemeToggle from "../layout/ThemeToggle.astro";
 import LifeCircuit from "./LifeCircuit.astro";
+import LangSwitch from "../layout/LangSwitch.astro";
+import { getLang, useT } from "../../i18n";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
 import "@fontsource/ibm-plex-sans-condensed/600.css";
@@ -36,12 +38,14 @@ interface Props {
   socials: Link[];
 }
 const { navs, socials } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
 
 const zones = [1, 2, 3, 4, 5, 6];
 const rows = ["A", "B", "C", "D"];
 ---
 
-<section class="bp" data-bp aria-label="Introduction">
+<section class="bp" data-bp aria-label={t("hero.aria")}>
   <div class="bp-sticky">
     <div class="bp-sheet">
       <!-- Paper grid: moves slower than the drawing (parallax) -->
@@ -55,7 +59,7 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-zones bp-zones--right">{rows.map((z) => <span>{z}</span>)}</div>
       </div>
 
-      <div class="bp-toggle"><ThemeToggle variant="blueprint" /></div>
+      <div class="bp-toggle"><LangSwitch variant="blueprint" /><ThemeToggle variant="blueprint" /></div>
 
       <div class="bp-canvas">
         <!-- ============ Title box ============ -->
@@ -66,7 +70,7 @@ const rows = ["A", "B", "C", "D"];
               <span class="bp-name__text" data-typer>ANUJ KHATRI</span><span class="bp-name__caret"></span>
             </span>
           </h1>
-          <p class="bp-role">Electronic Information Engineering student</p>
+          <p class="bp-role">{t("hero.role")}</p>
         </header>
 
         <!-- Phones: an empty title box; the navbar's name is drawn over it and
@@ -74,21 +78,21 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-nameslot" data-nameslot aria-hidden="true"></div>
 
         <!-- ============ Phones only: who / where, in place of the portrait ============ -->
-        <dl class="bp-spec" aria-label="About">
+        <dl class="bp-spec" aria-label={t("hero.about")}>
           <div class="bp-spec__cell bp-spec__cell--prog">
-            <dt>Program</dt>
-            <dd><b>EIE</b><span>Electronic Information Engineering</span></dd>
+            <dt>{t("hero.program")}</dt>
+            <dd><b>EIE</b><span>{t("hero.programName")}</span></dd>
           </div>
           <div class="bp-spec__cell bp-spec__cell--uni">
-            <dt>University</dt>
-            <dd><b>UESTC</b><span>Chengdu, China</span></dd>
+            <dt>{t("hero.university")}</dt>
+            <dd><b>UESTC</b><span>{t("hero.city")}</span></dd>
           </div>
           <div class="bp-spec__cell bp-spec__cell--from">
-            <dt>Origin</dt>
-            <dd><b>Nepal</b></dd>
+            <dt>{t("hero.origin")}</dt>
+            <dd><b>{t("hero.nepal")}</b></dd>
           </div>
           <div class="bp-spec__cell bp-spec__cell--time">
-            <dt>Local time</dt>
+            <dt>{t("hero.localTime")}</dt>
             <dd><b><span class="bp-spec__live" aria-hidden="true"></span><time class="bp-num" data-clock>--:--</time></b><span>UTC+8</span></dd>
           </div>
         </dl>
@@ -96,7 +100,7 @@ const rows = ["A", "B", "C", "D"];
         <!-- ============ Main view: exploded chip ============ -->
         <div class="bp-main">
           <div class="bp-chip">
-            <p class="bp-caption">Isometric exploded view · U1, LQFP-32 · items 1–4</p>
+            <p class="bp-caption">{t("hero.caption")}</p>
             <HeroHologram left={navs} right={socials} />
           </div>
 
@@ -104,7 +108,7 @@ const rows = ["A", "B", "C", "D"];
           <!-- ============ Sheet 2: the designer ============ -->
           <figure class="bp-portrait">
             <div class="pt-fig">
-              <div class="pt-lines" role="img" aria-label="Blueprint-style drawing of Anuj Khatri"></div>
+              <div class="pt-lines" role="img" aria-label={t("hero.portraitAria")}></div>
               <img class="pt-color" src="/hero/portrait-color.webp" alt="" width="900" height="1180" loading="lazy" decoding="async" />
               <div class="pt-accent" aria-hidden="true"></div>
               <svg class="pt-dims" viewBox="0 0 100 131" preserveAspectRatio="none" aria-hidden="true">
@@ -124,31 +128,31 @@ const rows = ["A", "B", "C", "D"];
               </svg>
               <span class="pt-dimtxt pt-dimtxt--h">H</span>
               <span class="pt-dimtxt pt-dimtxt--w">W</span>
-              <dl class="pt-call pt-call--1"><dt>Origin</dt><dd>Nepal</dd></dl>
-              <dl class="pt-call pt-call--2"><dt>Program</dt><dd>Electronic Information Engineering</dd></dl>
-              <dl class="pt-call pt-call--3"><dt>Based in</dt><dd>Chengdu · UESTC</dd></dl>
+              <dl class="pt-call pt-call--1"><dt>{t("hero.origin")}</dt><dd>{t("hero.nepal")}</dd></dl>
+              <dl class="pt-call pt-call--2"><dt>{t("hero.program")}</dt><dd>{t("hero.programName")}</dd></dl>
+              <dl class="pt-call pt-call--3"><dt>{t("hero.basedIn")}</dt><dd>{t("hero.basedInValue")}</dd></dl>
             </div>
-            <figcaption class="bp-caption">Detail B · the designer, front elevation</figcaption>
+            <figcaption class="bp-caption">{t("hero.portraitCaption")}</figcaption>
           </figure>
         </div>
 
         <!-- ============ Notes ============ -->
         <aside class="bp-notes">
           <table class="bp-parts">
-            <caption>Parts list</caption>
-            <thead><tr><th>Item</th><th>Part</th></tr></thead>
+            <caption>{t("hero.partsList")}</caption>
+            <thead><tr><th>{t("hero.item")}</th><th>{t("hero.part")}</th></tr></thead>
             <tbody>
-              <tr><td>1</td><td>Lid, marked EIE</td></tr>
-              <tr class="red"><td>2</td><td>Silicon die</td></tr>
-              <tr><td>3</td><td>Lead frame, 32 leads</td></tr>
-              <tr><td>4</td><td>PCB, 34 × 34 mm</td></tr>
+              <tr><td>1</td><td>{t("hero.part1")}</td></tr>
+              <tr class="red"><td>2</td><td>{t("hero.part2")}</td></tr>
+              <tr><td>3</td><td>{t("hero.part3")}</td></tr>
+              <tr><td>4</td><td>{t("hero.part4")}</td></tr>
             </tbody>
           </table>
-          <h2>Notes</h2>
+          <h2>{t("hero.notes")}</h2>
           <ol>
-            <li>Studying Electronic Information Engineering at UESTC, Chengdu.</li>
-            <li>Originally from Nepal.</li>
-            <li>Every pin is a link. Hover one to probe its signal below.</li>
+            <li>{t("hero.note1")}</li>
+            <li>{t("hero.note2")}</li>
+            <li>{t("hero.note3")}</li>
           </ol>
         </aside>
 
@@ -156,11 +160,11 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-status-row">
           <div class="bp-status">
             <span class="bp-status__live" aria-hidden="true"></span>
-            <span>Chengdu <time class="bp-num" data-clock>--:--</time> UTC+8</span>
+            <span>{t("hero.statusCity")} <time class="bp-num" data-clock>--:--</time> UTC+8</span>
             <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>From Nepal</span>
+            <span>{t("hero.fromNepal")}</span>
             <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>EIE, UESTC</span>
+            <span>{t("hero.eieUestc")}</span>
           </div>
         </div>
 
@@ -169,9 +173,9 @@ const rows = ["A", "B", "C", "D"];
           <button class="bp-view bp-view--lc" type="button" data-lc-open aria-haspopup="dialog">
             <span class="lc-thumb"><LifeCircuit mini /></span>
             <span class="lc-cap">
-              <span class="lc-cap__t">Schematic · life circuit</span>
-              <span class="lc-cap__s">U1 in context: student life, drawn as a circuit</span>
-              <span class="lc-cap__go">Open drawing</span>
+              <span class="lc-cap__t">{t("hero.lcTitle")}</span>
+              <span class="lc-cap__s">{t("hero.lcSub")}</span>
+              <span class="lc-cap__go">{t("hero.lcGo")}</span>
             </span>
           </button>
           <div class="bp-view bp-view--scope">
@@ -182,26 +186,26 @@ const rows = ["A", "B", "C", "D"];
         <!-- ============ Title block ============ -->
         <table class="bp-block">
           <tbody>
-            <tr><th>Title</th><td colspan="3">Anuj Khatri · portfolio</td></tr>
+            <tr><th>{t("hero.tbTitle")}</th><td colspan="3">{t("hero.tbTitleValue")}</td></tr>
             <tr>
-              <th>Drawing</th>
+              <th>{t("hero.tbDrawing")}</th>
               <td colspan="3">
-                <span class="s1">U1 exploded assembly</span><span class="s2">Designer, front elevation</span>
+                <span class="s1">{t("hero.tbDrawing1")}</span><span class="s2">{t("hero.tbDrawing2")}</span>
               </td>
             </tr>
-            <tr><th>Drawn by</th><td colspan="3">Anuj Khatri</td></tr>
+            <tr><th>{t("hero.tbDrawnBy")}</th><td colspan="3">Anuj Khatri</td></tr>
             <tr>
-              <th>Sheet</th>
+              <th>{t("hero.tbSheet")}</th>
               <td class="bp-sheetno">
                 <span class="bp-num"><span class="s1">01 / 02</span><span class="s2">02 / 02</span></span>
                 <!-- the way to the other sheet, part of the title block -->
                 <button class="bp-next" type="button" data-next>
-                  <span class="s1"><span class="bp-next__long">Next sheet</span><span class="bp-next__short">Next</span></span>
-                  <span class="s2"><span class="bp-next__long">Previous sheet</span><span class="bp-next__short">Prev</span></span>
+                  <span class="s1"><span class="bp-next__long">{t("hero.nextSheet")}</span><span class="bp-next__short">{t("hero.next")}</span></span>
+                  <span class="s2"><span class="bp-next__long">{t("hero.prevSheet")}</span><span class="bp-next__short">{t("hero.prev")}</span></span>
                   <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 V8.5 M2 5.5 L5 8.5 L8 5.5" /></svg>
                 </button>
               </td>
-              <th>Rev</th><td class="bp-num">C</td>
+              <th>{t("hero.tbRev")}</th><td class="bp-num">C</td>
             </tr>
           </tbody>
         </table>
@@ -213,8 +217,8 @@ const rows = ["A", "B", "C", "D"];
   <dialog class="lc" data-lc aria-labelledby="lc-title">
     <div class="lc__sheet">
       <header class="lc__head">
-        <h2 id="lc-title">Life circuit <span>· schematic LC-01, sheet 3 / 3</span></h2>
-        <button type="button" class="lc__close" data-lc-close>Close <span aria-hidden="true">✕</span></button>
+        <h2 id="lc-title">{t("hero.lcDialog")} <span>{t("hero.lcDialogSub")}</span></h2>
+        <button type="button" class="lc__close" data-lc-close>{t("hero.close")} <span aria-hidden="true">✕</span></button>
       </header>
       <div class="lc__body">
         <div class="lc__draw"><LifeCircuit navs={navs} socials={socials} /></div>
@@ -577,6 +581,9 @@ const rows = ["A", "B", "C", "D"];
     top: 38px;
     right: 38px;
     z-index: 6;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
   }
 
   /* ==================================================================

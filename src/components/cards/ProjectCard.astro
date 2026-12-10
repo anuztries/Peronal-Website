@@ -1,4 +1,7 @@
 ---
+import { getLang, useT, fmtDate } from "../../i18n";
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const {
   title,
   description,
@@ -21,7 +24,7 @@ const statusClassMap = {
 const statusClass = statusClassMap[status] || "status-planned";
 
 const formattedDate = date
-  ? new Date(date).toLocaleDateString("en-US", {
+  ? fmtDate(date, lang, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -52,7 +55,7 @@ if (tech && tech.length > 0) {
       <!-- Status Group -->
       <div class={`status-group ${statusClass}`}>
         <span class="status-indicator"></span>
-        <span class="status-text">{status.toUpperCase()}</span>
+        <span class="status-text">{t(`status.${status}` as any) ?? status.toUpperCase()}</span>
       </div>
     </div>
 
@@ -80,7 +83,7 @@ if (tech && tech.length > 0) {
               <circle cx="16" cy="16" r="1.5" fill="currentColor" />
               <path d="M8 4v2M16 4v2M8 18v2M16 18v2M4 8h2M4 16h2M18 8h2M18 16h2" />
             </svg>
-            <span class="placeholder-text">PCB PREVIEW</span>
+            <span class="placeholder-text">{t("card.pcbPreview")}</span>
           </div>
         )
       }
@@ -109,7 +112,7 @@ if (tech && tech.length > 0) {
 
       <div class="card-footer">
         <span class="card-date">{formattedDate}</span>
-        <span class="view-project">[ VIEW PROJECT ]</span>
+        <span class="view-project">{t("card.viewProject")}</span>
       </div>
     </div>
   </div>

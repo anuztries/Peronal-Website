@@ -9,7 +9,11 @@ interface Props {
   href: string;
   label: string;
 }
-const { href, label } = Astro.props;
+import { getLang, lp } from "../../i18n";
+const { label } = Astro.props;
+// links are written in English ("/projects"); this points them at the
+// page in the reader's language
+const href = lp(Astro.props.href, getLang(Astro.url));
 ---
 
 <div class="backlink-row">
