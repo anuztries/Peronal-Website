@@ -264,6 +264,7 @@ async function main() {
   if (CHECK) return;
   if (!KEY) return log("DEEPL_API_KEY is not set: skipping. These pages show their original text until it is.");
 
+  log(`using ${HOST.replace(/^https?:\/\//, "")} (${KEY.endsWith(":fx") ? "free" : "pro"} key)`);
   let ok = 0;
   for (const t of todo) {
     try {
