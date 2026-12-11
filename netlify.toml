@@ -1,3 +1,13 @@
 # Keeps machine translations (scripts/translate.mjs) between builds.
 [[plugins]]
   package = "./netlify/plugins/i18n-cache"
+
+# Error pages
+# Any address with no page gets dist/404.html (src/pages/404.astro) with a
+# 404 status: Netlify does that by itself for static sites. Missing Chinese
+# addresses get the Chinese 404 instead. This only applies when no real
+# file matches (it isn't "force"d), so existing /zh/ pages are untouched.
+[[redirects]]
+  from = "/zh/*"
+  to = "/zh/404/index.html"
+  status = 404

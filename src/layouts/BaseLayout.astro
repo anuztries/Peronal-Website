@@ -17,7 +17,7 @@ import { getLang, useT, LANGS, LOCALE, switchPath } from "../i18n";
 
 const lang = getLang(Astro.url);
 const t = useT(lang);
-const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true } =
+const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true, noindex = false } =
   Astro.props;
 ---
 
@@ -29,6 +29,7 @@ const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta
       name="description"
       content={t("site.description")}
@@ -66,7 +67,7 @@ const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true }
   <body>
     <!-- phones and tablets only (≤ 880px); hidden on desktop -->
     <MobileNav />
-    <!-- desktop: one settings gear (theme + language), top right -->
+    <!-- desktop: settings + menu keys, top right (on home: once past the hero) -->
     {showThemeToggle && <SettingsMenu variant="fixed" />}
     <!-- {showNav && <Navigation />} -->
     <!-- the crosshair cursor stays put across page changes -->

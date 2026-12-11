@@ -1,44 +1,87 @@
 ---
 /**
- * SettingsMenu.astro: the desktop settings gear. One button with a small
- * popover holding the theme switch and the language switch, the same
- * pattern as the phone navbar's gear (MobileNav.astro), so every screen
- * size has one place for preferences.
+ * SettingsMenu.astro: the desktop controls, top right. A settings gear with
+ * a small popover (theme + language), the same pattern as the phone
+ * navbar's gear (MobileNav.astro), so every screen size has one place for
+ * preferences.
  *
- * variant "fixed"     — every page but home: fixed to the top right
- * variant "blueprint" — the home hero: drawn into the sheet with --bp-* ink
+ * variant "blueprint" — the home hero: one "⚙ SETTINGS" key drawn into the
+ *                       sheet with --bp-* ink. No menu: the chip's pins are
+ *                       the hero's navigation.
+ * variant "fixed"     — everywhere else: one bordered key split in two,
+ *                       [ ⚙ | ≡ ]. The gear opens the settings, the lines
+ *                       open the "sheet index" (the site's pages and
+ *                       outside links, same content as the phone menu).
+ *                       On the home page it stays hidden until the hero
+ *                       has scrolled away, since the hero has its own key.
  *
  * To add a setting, add another <li class="dset__row"> (label left,
- * control right). Hidden on phones/tablets (≤ 880px), where the navbar's
- * gear does this job.
+ * control right). Hidden on phones/tablets (≤ 880px), where the navbar
+ * does this job.
  */
 import ThemeToggle from "./ThemeToggle.astro";
 import LangSwitch from "./LangSwitch.astro";
-import { getLang, useT } from "../../i18n";
+import { getLang, useT, lp, stripLang } from "../../i18n";
+import { SOCIALS } from "../../config/social";
 
 interface Props {
   variant?: "fixed" | "blueprint";
 }
 const { variant = "fixed" } = Astro.props;
-const t = useT(getLang(Astro.url));
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const panelId = `dset-panel-${variant}`;
+const withMenu = variant === "fixed";
+
+const pages = [
+  { href: "/", label: t("nav.home") },
+  { href: "/projects", label: t("nav.projects") },
+  { href: "/writing", label: t("nav.writing") },
+  { href: "/contact", label: t("nav.contact") },
+  { href: "/resume.pdf", label: t("nav.resume"), resume: true },
+];
+const path = stripLang(Astro.url.pathname).replace(/\/$/, "") || "/";
+const isActive = (href: string) =>
+  href === "/" ? path === "/" || path === "/index" : path === href || path.startsWith(href + "/");
 ---
 
 <div class:list={["dset", `dset--${variant}`]} data-dset>
-  <button
-    type="button"
-    class="dset__btn"
-    aria-expanded="false"
-    aria-controls={panelId}
-    aria-label={t("settings.title")}
-    data-dset-btn
-  >
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-    <span class="dset__word">{t("settings.title")}</span>
-  </button>
+  <div class="dset__keys">
+    <button
+      type="button"
+      class="dset__btn"
+      aria-expanded="false"
+      aria-controls={panelId}
+      aria-label={t("settings.title")}
+      data-tip={withMenu ? t("settings.title") : undefined}
+      data-dset-btn
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      {!withMenu && <span class="dset__word">{t("settings.title")}</span>}
+    </button>
+    {
+      withMenu && (
+        <button
+          type="button"
+          class="dset__btn dset__btn--menu"
+          aria-expanded="false"
+          aria-controls="dset-menu"
+          aria-label={t("nav.menu")}
+          data-tip={t("nav.menu")}
+          data-dset-menu-btn
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path class="l1" d="M2 4.5 H14" />
+            <path class="l2" d="M2 8 H14" />
+            <path class="l3" d="M2 11.5 H14" />
+          </svg>
+        </button>
+      )
+    }
+  </div>
   <div id={panelId} class="dset__panel" role="group" aria-label={t("settings.title")} data-dset-panel>
     <p class="dset__cap"><span>{t("settings.title")}</span><span>{t("settings.group")}</span></p>
     <ul class="dset__list">
@@ -52,6 +95,39 @@ const panelId = `dset-panel-${variant}`;
       </li>
     </ul>
   </div>
+  {
+    withMenu && (
+      <nav id="dset-menu" class="dset__panel dset__panel--menu" aria-label={t("nav.site")} data-dset-menu>
+        <p class="dset__cap"><span>{t("nav.sheetIndex")}</span><span>Rev C</span></p>
+        <ol class="dset__pages">
+          {pages.map((p, i) => (
+            <li>
+              <a
+                href={lp(p.href, lang)}
+                class:list={["dset__page", { "is-active": isActive(p.href) }]}
+                aria-current={isActive(p.href) ? "page" : undefined}
+                data-astro-reload={p.resume ? true : undefined}
+                data-resume={p.resume ? true : undefined}
+              >
+                <span class="dset__no">{String(i + 1).padStart(2, "0")}</span>
+                <span class="dset__lbl">{p.label}</span>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6 H9 M6.5 3.5 L9 6 L6.5 8.5" /></svg>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <ul class="dset__socials">
+          {SOCIALS.map((s) => (
+            <li>
+              <a href={s.href} class="dset__tag" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>
+                [{s.label}]
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
 </div>
 
 <script>
@@ -63,27 +139,68 @@ const panelId = `dset-panel-${variant}`;
     const offs: (() => void)[] = [];
 
     for (const menu of menus) {
-      const btn = menu.querySelector<HTMLButtonElement>("[data-dset-btn]")!;
-      const set = (open: boolean) => {
+      const sBtn = menu.querySelector<HTMLButtonElement>("[data-dset-btn]")!;
+      const mBtn = menu.querySelector<HTMLButtonElement>("[data-dset-menu-btn]");
+      const mPanel = menu.querySelector<HTMLElement>("[data-dset-menu]");
+
+      // one popup at a time: the settings or the menu
+      const setSettings = (open: boolean) => {
         menu.classList.toggle("is-open", open);
-        btn.setAttribute("aria-expanded", String(open));
+        sBtn.setAttribute("aria-expanded", String(open));
+        if (open) setMenu(false);
       };
-      const onClick = () => set(!menu.classList.contains("is-open"));
-      // close on a click anywhere else, or on Escape
+      const setMenu = (open: boolean) => {
+        if (!mBtn) return;
+        menu.classList.toggle("is-menu-open", open);
+        mBtn.setAttribute("aria-expanded", String(open));
+        if (open) setSettings(false);
+      };
+      const closeAll = () => (setSettings(false), setMenu(false));
+
+      const onS = () => setSettings(!menu.classList.contains("is-open"));
+      const onM = () => setMenu(!menu.classList.contains("is-menu-open"));
+      // close on a click anywhere else, on a link in the menu, or on Escape
       const onDoc = (e: PointerEvent) => {
-        if (menu.classList.contains("is-open") && !menu.contains(e.target as Node)) set(false);
+        if (!menu.contains(e.target as Node)) closeAll();
+      };
+      const onPick = (e: MouseEvent) => {
+        if ((e.target as Element).closest("a")) setMenu(false);
       };
       const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape" && menu.classList.contains("is-open")) (set(false), btn.focus());
+        if (e.key !== "Escape") return;
+        if (menu.classList.contains("is-open")) (setSettings(false), sBtn.focus());
+        if (mBtn && menu.classList.contains("is-menu-open")) (setMenu(false), mBtn.focus());
       };
-      btn.addEventListener("click", onClick);
+      sBtn.addEventListener("click", onS);
+      mBtn?.addEventListener("click", onM);
+      mPanel?.addEventListener("click", onPick);
       document.addEventListener("pointerdown", onDoc);
       document.addEventListener("keydown", onKey);
       offs.push(() => {
-        btn.removeEventListener("click", onClick);
+        sBtn.removeEventListener("click", onS);
+        mBtn?.removeEventListener("click", onM);
+        mPanel?.removeEventListener("click", onPick);
         document.removeEventListener("pointerdown", onDoc);
         document.removeEventListener("keydown", onKey);
       });
+
+      // Home page: the hero has its own settings key and its chip is the
+      // navigation, so the fixed keys wait until the hero has scrolled away.
+      const hero = document.querySelector<HTMLElement>("[data-bp]");
+      if (menu.classList.contains("dset--fixed") && hero && "IntersectionObserver" in window) {
+        menu.classList.add("is-away");
+        const io = new IntersectionObserver(
+          ([entry]) => {
+            const away = entry.isIntersecting;
+            menu.classList.toggle("is-away", away);
+            if (away) closeAll();
+          },
+          // "over the hero" until its bottom edge passes 80px from the top
+          { rootMargin: "-80px 0px 0px 0px" },
+        );
+        io.observe(hero);
+        offs.push(() => io.disconnect());
+      }
     }
     return () => offs.forEach((off) => off());
   });
@@ -145,15 +262,110 @@ const panelId = `dset-panel-${variant}`;
     stroke-width: 1.5;
     transition: transform 0.5s var(--ui-ease, ease);
   }
-  .dset__btn:hover svg {
+  [data-dset-btn]:hover svg {
     transform: rotate(30deg);
   }
-  .dset.is-open .dset__btn {
+  .dset.is-open [data-dset-btn] {
     border-color: var(--ds-accent);
     color: var(--ds-accent);
   }
-  .dset.is-open .dset__btn svg {
+  .dset.is-open [data-dset-btn] svg {
     transform: rotate(60deg);
+  }
+
+  .dset__keys {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  /* ---- fixed variant: one key split in two, [ gear | menu ] ---- */
+  .dset--fixed .dset__keys {
+    border: 1px solid var(--ds-line);
+    border-radius: var(--drawing-radius, 2px);
+    background: var(--ds-paper);
+    transition: border-color var(--ui-fast, 0.15s) ease;
+  }
+  .dset--fixed .dset__keys:hover,
+  .dset--fixed.is-open .dset__keys,
+  .dset--fixed.is-menu-open .dset__keys {
+    border-color: var(--ds-ink);
+  }
+  .dset--fixed .dset__btn {
+    position: relative;
+    justify-content: center;
+    width: 38px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    transition: color var(--ui-fast, 0.15s) ease, background-color var(--ui-fast, 0.15s) ease;
+  }
+  /* a drafted rule between the two halves */
+  .dset--fixed .dset__btn + .dset__btn {
+    border-left: 1px solid var(--ds-line);
+  }
+  /* each half lights up on its own, so the two targets read as separate */
+  .dset--fixed .dset__btn:hover {
+    background: color-mix(in srgb, var(--ds-accent) 8%, transparent);
+  }
+  .dset--fixed.is-open [data-dset-btn],
+  .dset--fixed.is-menu-open .dset__btn--menu {
+    color: var(--ds-accent);
+    background: color-mix(in srgb, var(--ds-accent) 8%, transparent);
+  }
+  .dset__btn--menu svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dset__btn--menu path {
+    transform-origin: 8px 8px;
+    transition: transform 0.3s var(--ui-ease, ease), opacity 0.15s ease;
+  }
+  .dset.is-menu-open .dset__btn--menu .l1 { transform: translateY(3.5px) rotate(45deg); }
+  .dset.is-menu-open .dset__btn--menu .l2 { opacity: 0; }
+  .dset.is-menu-open .dset__btn--menu .l3 { transform: translateY(-3.5px) rotate(-45deg); }
+
+  /* name tag under a key on hover (the label the icon replaces) */
+  .dset__btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 10px);
+    right: -1px;
+    padding: 4px 7px;
+    border: 1px solid var(--text-primary);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: 500 9.5px/1 var(--drawing-font);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 -3px;
+    transition: opacity 0.15s ease, translate 0.15s ease;
+  }
+  .dset__btn[data-tip]:hover::after,
+  .dset__btn[data-tip]:focus-visible::after {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0.25s;
+  }
+  .dset.is-open .dset__btn::after,
+  .dset.is-menu-open .dset__btn::after {
+    opacity: 0 !important;
+  }
+
+  /* home page: hidden while the hero (with its own key) is on screen */
+  .dset--fixed {
+    transition: opacity 0.25s ease, translate 0.3s var(--ui-ease, ease), visibility 0s;
+  }
+  .dset--fixed.is-away {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -8px;
+    pointer-events: none;
+    transition: opacity 0.2s ease, translate 0.25s ease, visibility 0s linear 0.25s;
   }
   .dset__btn:focus-visible {
     outline: 2px dashed var(--drawing-red);
@@ -196,7 +408,8 @@ const panelId = `dset-panel-${variant}`;
     border-top: 1px solid var(--text-primary);
     transform: rotate(45deg);
   }
-  .dset.is-open .dset__panel {
+  .dset.is-open .dset__panel:not(.dset__panel--menu),
+  .dset.is-menu-open .dset__panel--menu {
     opacity: 1;
     visibility: visible;
     transform: none;
@@ -236,6 +449,122 @@ const panelId = `dset-panel-${variant}`;
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+  }
+
+  /* fixed: the settings notch points at the gear (the left half) */
+  .dset--fixed .dset__panel {
+    transform-origin: calc(100% - 57px) 0;
+  }
+  .dset--fixed .dset__panel::before {
+    right: 52px;
+  }
+
+  /* ---- the menu: a "sheet index", like the phone menu ---- */
+  .dset--fixed .dset__panel--menu {
+    width: 340px;
+    padding: 12px 14px 12px;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    transform-origin: calc(100% - 19px) 0;
+  }
+  .dset--fixed .dset__panel--menu::before {
+    right: 14px;
+  }
+  .dset__pages,
+  .dset__socials {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .dset__pages li + li {
+    border-top: 1px solid var(--border-color);
+  }
+  .dset__page {
+    display: grid;
+    grid-template-columns: 2.4em 1fr auto;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 6px 0 4px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-primary);
+    font: 500 12px/1 var(--drawing-font);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background-color var(--ui-fast, 0.15s) ease;
+  }
+  .dset__page:hover {
+    background: color-mix(in srgb, var(--schematic-blue) 7%, transparent);
+    color: var(--text-primary);
+  }
+  .dset__page:focus-visible,
+  .dset__tag:focus-visible {
+    outline: 2px dashed var(--drawing-red);
+    outline-offset: 2px;
+  }
+  .dset__no {
+    font-size: 10px;
+    color: var(--drawing-red);
+    font-variant-numeric: tabular-nums;
+  }
+  .dset__page svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: 1.3;
+    transition: transform var(--ui-fast, 0.15s) ease;
+  }
+  .dset__page:hover svg {
+    transform: translateX(2px);
+  }
+  .dset__page.is-active {
+    color: var(--schematic-blue);
+  }
+  .dset__page.is-active .dset__lbl::after {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 9px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--schematic-blue);
+  }
+  .dset__page.is-active svg {
+    stroke: var(--schematic-blue);
+  }
+  .dset__socials {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 14px;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+  }
+  .dset__tag {
+    display: inline-block;
+    padding: 4px 0;
+    border: 0;
+    font: 400 10.5px/1 var(--drawing-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .dset__tag:hover {
+    background: none;
+    color: var(--drawing-red);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dset__btn--menu path,
+    .dset--fixed,
+    .dset--fixed.is-away {
+      transition: none;
+    }
   }
 
   @media (max-width: 880px) {

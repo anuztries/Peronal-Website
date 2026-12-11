@@ -1,0 +1,15 @@
+---
+/**
+ * 404 page. Astro builds this to dist/404.html, which Netlify serves (with
+ * a 404 status) for any address that has no page. See NotFoundSheet.astro.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import NotFoundSheet from "../components/layout/NotFoundSheet.astro";
+import { getLang, useT } from "../i18n";
+
+const t = useT(getLang(Astro.url));
+---
+
+<BaseLayout title={t("err404.title")} noindex>
+  <NotFoundSheet />
+</BaseLayout>

@@ -1,0 +1,445 @@
+---
+/**
+ * NotFoundSheet.astro: the body of the 404 page, drawn like every other
+ * sheet in the set (DWG designator, title, spec block), plus a small
+ * schematic of an open circuit between the visitor's request and a page,
+ * and a sheet index to get back on track.
+ *
+ * Used by src/pages/404.astro (English) and src/pages/zh/404.astro.
+ * Netlify serves dist/404.html for any path that doesn't exist; the /zh/*
+ * rule in netlify.toml sends missing Chinese paths to the Chinese one.
+ * The page is served AT the missing address, so the script below reads
+ * location.pathname to show which address failed.
+ */
+import BackLink from "./BackLink.astro";
+import { getLang, useT, lp } from "../../i18n";
+
+const lang = getLang(Astro.url);
+const t = useT(lang);
+
+const sheets = [
+  { href: "/", label: t("nav.home"), no: "01" },
+  { href: "/projects", label: t("nav.projects"), no: "02" },
+  { href: "/writing", label: t("nav.writing"), no: "03" },
+  { href: "/contact", label: t("nav.contact"), no: "04" },
+];
+---
+
+<div class="page-container">
+  <div class="page-header">
+    <div class="title-block">
+      <span class="page-designator">{t("err404.designator")}</span>
+      <h1 class="page-title">{t("err404.heading")}</h1>
+      <p class="page-subtitle">{t("err404.subtitle")}</p>
+    </div>
+
+    <div class="specs-block">
+      <div class="spec-item">
+        <span class="spec-label">{t("err404.status")}</span>
+        <span class="spec-value spec-value--err"><span class="err-dot" aria-hidden="true"></span>{t("err404.statusValue")}</span>
+      </div>
+      <div class="spec-item">
+        <span class="spec-label">{t("err404.requested")}</span>
+        <code class="spec-value spec-path" data-err-path>/404</code>
+      </div>
+    </div>
+  </div>
+
+  <figure class="err-fig" data-reveal>
+    <svg class="err-svg" viewBox="0 0 640 170" role="img" aria-label={t("err404.figure")}>
+      <!-- request terminal -->
+      <g class="t-node">
+        <circle cx="48" cy="96" r="9" />
+        <circle cx="48" cy="96" r="3" class="fill" />
+      </g>
+      <text x="48" y="128" class="lbl" text-anchor="middle">{t("err404.request")}</text>
+      <!-- trace with a resistor, then the open switch -->
+      <path class="trace" d="M57 96 H150 l8 -12 l16 24 l16 -24 l16 24 l16 -24 l16 24 l8 -12 H300" />
+      <circle cx="300" cy="96" r="4" class="pad" />
+      <!-- the switch blade, lifted: no contact -->
+      <path class="blade" d="M300 96 L372 58" />
+      <circle cx="388" cy="96" r="4" class="pad" />
+      <path class="trace" d="M392 96 H583" />
+      <!-- page terminal -->
+      <g class="t-node">
+        <circle cx="592" cy="96" r="9" />
+        <circle cx="592" cy="96" r="3" class="fill" />
+      </g>
+      <text x="592" y="128" class="lbl" text-anchor="middle">{t("err404.page")}</text>
+      <!-- the gap, dimensioned like a drawing: ∞ Ω -->
+      <path class="dim" d="M300 132 V146 M388 132 V146 M306 140 H382" />
+      <path class="dim-arrow" d="M306 140 l7 -3 v6 z M382 140 l-7 -3 v6 z" />
+      <text x="344" y="160" class="dim-txt" text-anchor="middle">∞ Ω</text>
+      <!-- red leader + callout -->
+      <path class="leader" d="M346 86 L410 28 H436" />
+      <circle cx="346" cy="86" r="2.5" class="leader-dot" />
+      <text x="442" y="32" class="callout">{t("err404.open")}</text>
+      <text x="200" y="74" class="ref" text-anchor="middle">R404</text>
+      <text x="336" y="48" class="ref" text-anchor="middle">S1</text>
+    </svg>
+    <figcaption class="err-cap">
+      <span>{t("err404.figure")}</span>
+    </figcaption>
+  </figure>
+
+  <p class="err-note">{t("err404.note")}</p>
+
+  <nav class="err-index" aria-label={t("err404.index")}>
+    <p class="err-index__cap">{t("err404.index")}</p>
+    <ol class="err-index__list">
+      {
+        sheets.map((s) => (
+          <li>
+            <a href={lp(s.href, lang)} class="err-sheet">
+              <span class="err-sheet__no">{s.no}</span>
+              <span class="err-sheet__lbl">{s.label}</span>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6 H9 M6.5 3.5 L9 6 L6.5 8.5" /></svg>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="back-link-container">
+    <BackLink href="/" label={t("common.backHome")} />
+  </div>
+</div>
+
+<script>
+  import { onPage } from "../../scripts/lifecycle";
+
+  onPage(() => {
+    const el = document.querySelector<HTMLElement>("[data-err-path]");
+    if (!el) return;
+    // decode %20 etc. for display; textContent keeps it inert
+    let p = location.pathname;
+    try {
+      p = decodeURI(p);
+    } catch {}
+    el.textContent = p;
+    el.title = p;
+  });
+</script>
+
+<style>
+  .page-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 72px 20px 40px;
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 30px;
+    margin-bottom: 44px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid var(--border-color);
+  }
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .page-designator {
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    color: var(--drawing-red);
+    letter-spacing: 0.15em;
+  }
+  .page-title {
+    font-family: var(--drawing-font);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: 0.05em;
+  }
+  .page-subtitle {
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+    max-width: 520px;
+    line-height: 1.6;
+  }
+  .specs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    max-width: 420px;
+    padding: 16px 20px;
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    border: 1px solid var(--border-color);
+  }
+  .spec-item {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+  }
+  .spec-label {
+    flex: none;
+    font-family: var(--drawing-font);
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+  }
+  .spec-value {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .spec-value--err {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--drawing-red);
+  }
+  .err-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--drawing-red);
+    animation: err-blink 1.6s steps(1) infinite;
+  }
+  @keyframes err-blink {
+    50% { opacity: 0.25; }
+  }
+  .spec-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: none;
+    padding: 0;
+  }
+
+  /* ---- figure: the open circuit ---- */
+  .err-fig {
+    margin: 0 0 28px;
+    padding: 28px 24px 14px;
+    border: 1px solid var(--border-color);
+    outline: 1px solid var(--border-color);
+    outline-offset: -7px;
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+  }
+  .err-svg {
+    display: block;
+    width: 100%;
+    max-width: 760px;
+    height: auto;
+    margin: 0 auto;
+    overflow: visible;
+    font-family: var(--drawing-font);
+  }
+  .err-svg .trace,
+  .err-svg .t-node circle:first-child {
+    fill: none;
+    stroke: var(--text-primary);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+  .err-svg .fill {
+    fill: var(--text-primary);
+  }
+  .err-svg .pad {
+    fill: var(--bg-card);
+    stroke: var(--text-primary);
+    stroke-width: 1.6;
+  }
+  .err-svg .blade {
+    stroke: var(--text-primary);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    transform-origin: 300px 96px;
+    animation: err-blade 4s var(--ui-ease, ease) infinite;
+  }
+  /* the switch keeps trying to close, and never quite makes contact */
+  @keyframes err-blade {
+    0%, 55%, 100% { transform: rotate(0deg); }
+    68% { transform: rotate(18deg); }
+    74% { transform: rotate(15deg); }
+  }
+  .err-svg .lbl,
+  .err-svg .ref {
+    fill: var(--text-secondary);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+  .err-svg .ref {
+    font-size: 10px;
+  }
+  .err-svg .dim {
+    stroke: var(--text-secondary);
+    stroke-width: 1;
+    fill: none;
+  }
+  .err-svg .dim-arrow {
+    fill: var(--text-secondary);
+  }
+  .err-svg .dim-txt {
+    fill: var(--text-secondary);
+    font-size: 11px;
+  }
+  .err-svg .leader {
+    fill: none;
+    stroke: var(--drawing-red);
+    stroke-width: 1.2;
+  }
+  .err-svg .leader-dot {
+    fill: var(--drawing-red);
+  }
+  .err-svg .callout {
+    fill: var(--drawing-red);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+  }
+  .err-cap {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+    font-family: var(--drawing-font);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .err-note {
+    margin: 0 0 22px;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  /* ---- sheet index: where to go instead ---- */
+  .err-index {
+    margin-bottom: 40px;
+  }
+  .err-index__cap {
+    margin: 0 0 10px;
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--text-secondary);
+  }
+  .err-index__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .err-sheet {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 0 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--drawing-radius, 2px);
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    color: var(--text-primary);
+    font: 500 12px/1 var(--drawing-font);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color var(--ui-fast, 0.15s) ease, background-color var(--ui-fast, 0.15s) ease;
+  }
+  .err-sheet:hover {
+    border-color: var(--schematic-blue);
+    background: color-mix(in srgb, var(--schematic-blue) 7%, var(--bg-card));
+    color: var(--text-primary);
+  }
+  .err-sheet:focus-visible {
+    outline: 2px dashed var(--drawing-red);
+    outline-offset: 2px;
+  }
+  .err-sheet__no {
+    font-size: 10px;
+    color: var(--drawing-red);
+    font-variant-numeric: tabular-nums;
+  }
+  .err-sheet svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: 1.3;
+    transition: transform var(--ui-fast, 0.15s) ease, stroke var(--ui-fast, 0.15s) ease;
+  }
+  .err-sheet:hover svg {
+    stroke: var(--schematic-blue);
+    transform: translateX(3px);
+  }
+
+  .back-link-container {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 880px) {
+    .page-container {
+      padding: 28px 16px 32px;
+    }
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+      margin-bottom: 24px;
+      padding-bottom: 22px;
+    }
+    .title-block {
+      gap: 8px;
+    }
+    .page-title {
+      font-size: clamp(22px, 7vw, 28px);
+    }
+    .specs-block {
+      max-width: none;
+      padding: 12px 14px;
+      gap: 8px;
+    }
+    .err-fig {
+      padding: 18px 10px 10px;
+      margin-bottom: 20px;
+    }
+    /* the drawing scales down to about half: draw its lettering larger
+       so it still reads at phone size */
+    .err-svg .lbl,
+    .err-svg .ref,
+    .err-svg .dim-txt {
+      font-size: 17px;
+      letter-spacing: 0.08em;
+    }
+    .err-svg .callout {
+      font-size: 18px;
+      letter-spacing: 0.06em;
+    }
+    .err-index__list {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .err-sheet {
+      min-height: 48px;
+      padding: 0 12px;
+      font-size: 11px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .err-svg .blade,
+    .err-dot {
+      animation: none;
+    }
+  }
+</style>
