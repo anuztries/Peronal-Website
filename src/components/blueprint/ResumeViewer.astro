@@ -79,13 +79,15 @@ const t = useT(lang);
     --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
     scrollbar-color: var(--sb-thumb) transparent;
   }
+  /* Dark: the site's own black paper (same tokens as the dark hero), so the
+     viewer matches every other page; the blueprint stays in the ink and grid. */
   :global(html[data-theme="dark"]) .rv {
-    --bp-paper: #17428f;
-    --bp-ink: #eef4ff;
-    --bp-ink-2: rgb(238 244 255 / 0.62);
-    --bp-ink-3: rgb(238 244 255 / 0.25);
-    --bp-grid: rgb(255 255 255 / 0.04);
-    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-paper: var(--paper);
+    --bp-ink: #dbe8ff;
+    --bp-ink-2: rgb(147 189 255 / 0.66);
+    --bp-ink-3: rgb(147 189 255 / 0.24);
+    --bp-grid: rgb(96 155 250 / 0.05);
+    --bp-grid-major: rgb(96 155 250 / 0.11);
     --bp-red: #f2705a;
   }
   .rv {

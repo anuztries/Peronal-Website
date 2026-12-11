@@ -207,13 +207,21 @@ const isActive = (href: string) =>
     const bar = nav.querySelector<HTMLElement>(".mnav__bar");
     const id = nav.querySelector<HTMLElement>(".mnav__id");
     const menu = nav.querySelector<HTMLElement>(".mnav__menu");
-    if (!sec || !slot || !bar || !id || !menu) return;
+    const nameBox = nav.querySelector<HTMLElement>(".mnav__name");
+    const nameText = nav.querySelector<HTMLElement>(".mnav__name-text");
+    const gear = nav.querySelector<HTMLElement>(".mset");
+    if (!sec || !slot || !bar || !id || !menu || !nameBox || !nameText) return;
+    let names: { text: string; lang: string }[] = [];
+    try {
+      names = JSON.parse(sec.dataset.names || "[]");
+    } catch {}
 
     const phone = matchMedia("(max-width: 880px)");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     // the chip's link labels (not the hidden ones in the life-circuit drawing)
     const pins = Array.from(sec.querySelectorAll<HTMLElement>(".bp-chip .pin"));
-    const S = 1.55; // the name's size in the hero, relative to the bar
+    const S_MAX = 1.55; // the name's size in the hero, relative to the bar
+    let S = S_MAX; // smaller on narrow phones, so the box clears the gear
     const NAME_RUN = 150; // scroll distance over which the name docks
     const ZONE = 190; // how far below the bar the pins / spec start to move
     const SYNC = 0.2; // share of the remaining distance covered per frame
@@ -241,6 +249,32 @@ const isActive = (href: string) =>
       if (spec) (spec.style.transform = ""), (spec.style.opacity = "");
       slot.style.width = "";
       slot.style.height = "";
+      nameBox.style.width = "";
+      nameBox.style.height = "";
+    };
+
+    // The typer swaps the name between scripts (Latin, Devanagari, Chinese)
+    // of different widths. Size the name for the widest one, once, so the
+    // title box keeps one size for the whole loop and the text never shifts.
+    const fixNameSize = () => {
+      if (!names.length) return;
+      const keep = { text: nameText.textContent, lang: nameText.lang, data: nameText.dataset.lang };
+      let w = 0;
+      let h = 0;
+      for (const n of names) {
+        nameText.textContent = n.text;
+        nameText.lang = n.lang;
+        nameText.dataset.lang = n.lang;
+        const r = nameBox.getBoundingClientRect();
+        w = Math.max(w, r.width);
+        h = Math.max(h, r.height);
+      }
+      nameText.textContent = keep.text;
+      nameText.lang = keep.lang;
+      if (keep.data) nameText.dataset.lang = keep.data;
+      else delete nameText.dataset.lang;
+      nameBox.style.width = `${Math.ceil(w)}px`;
+      nameBox.style.height = `${Math.ceil(h)}px`;
     };
 
     // where everything should be for the current scroll position
@@ -334,6 +368,12 @@ const isActive = (href: string) =>
       // the open MENU key's width, and where the name sits in the hero
       menuW = menu.scrollWidth + 20;
       id.style.transform = "";
+      fixNameSize();
+      // Scale the name up as far as S_MAX, but keep the drawn box (the name
+      // plus the frame's 22px of insets) clear of the gear on both sides, so
+      // a centred box never runs into it on a narrow phone.
+      const side = (gear?.offsetWidth ?? 34) + 16 + 12;
+      S = Math.max(1.1, Math.min(S_MAX, (innerWidth - 2 * side) / (id.offsetWidth + 22)));
       // the hero's title box is sized to hold the scaled-up name
       slot.style.width = `${Math.ceil(id.offsetWidth * S + 30)}px`;
       slot.style.height = `${Math.ceil(id.offsetHeight * S + 22)}px`;
@@ -349,7 +389,17 @@ const isActive = (href: string) =>
       draw();
     };
     setup();
-    // the name types itself (hero typer): keep it centred as its width changes
+    // The Devanagari web font only downloads once Nepali text is drawn, and
+    // it changes that name's width: load it now, then measure again.
+    let live = true;
+    if (document.fonts && names.some((n) => n.lang === "ne")) {
+      const ne = names.find((n) => n.lang === "ne")!.text;
+      document.fonts
+        .load(`500 15px "Noto Sans Devanagari"`, ne)
+        .then(() => live && setup())
+        .catch(() => {});
+    }
+    // the name types itself (hero typer): keep it centred as it changes
     const onName = () => on && draw();
     addEventListener("bp:name", onName);
     addEventListener("scroll", kick, { passive: true });
@@ -358,6 +408,7 @@ const isActive = (href: string) =>
     reduce.addEventListener("change", setup);
 
     return () => {
+      live = false;
       removeEventListener("bp:name", onName);
       removeEventListener("scroll", kick);
       removeEventListener("resize", setup);
@@ -468,6 +519,12 @@ const isActive = (href: string) =>
     }
     .mnav__caret {
       display: none;
+    }
+    /* home page: morph() gives the name one fixed size for every language;
+       keep the letters and caret level in the middle of that box */
+    .mnav.is-morphing .mnav__name {
+      display: flex;
+      align-items: center;
     }
     :global(body:has(.bp)) .mnav__caret {
       display: inline-block;

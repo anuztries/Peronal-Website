@@ -1,0 +1,15 @@
+---
+/**
+ * Chinese 404 page (/zh/404/). netlify.toml sends any missing /zh/… address
+ * here with a 404 status. See NotFoundSheet.astro.
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NotFoundSheet from "../../components/layout/NotFoundSheet.astro";
+import { getLang, useT } from "../../i18n";
+
+const t = useT(getLang(Astro.url));
+---
+
+<BaseLayout title={t("err404.title")} noindex>
+  <NotFoundSheet />
+</BaseLayout>

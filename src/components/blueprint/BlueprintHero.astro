@@ -40,11 +40,27 @@ const { navs, socials } = Astro.props;
 const lang = getLang(Astro.url);
 const t = useT(lang);
 
+// The names the title box types in turn (see "Name typer" in the script).
+// English pages: English and Nepali. Chinese pages add 孔浩轩.
+// Also read by the phone navbar (MobileNav.astro) to size its title box
+// for the widest name, so the box never changes size while typing.
+const typerNames =
+  lang === "zh"
+    ? [
+        { text: "ANUJ KHATRI", lang: "en" },
+        { text: "孔浩轩", lang: "zh" },
+        { text: "अनुज खत्री", lang: "ne" },
+      ]
+    : [
+        { text: "ANUJ KHATRI", lang: "en" },
+        { text: "अनुज खत्री", lang: "ne" },
+      ];
+
 const zones = [1, 2, 3, 4, 5, 6];
 const rows = ["A", "B", "C", "D"];
 ---
 
-<section class="bp" data-bp aria-label={t("hero.aria")}>
+<section class="bp" data-bp data-names={JSON.stringify(typerNames)} aria-label={t("hero.aria")}>
   <div class="bp-sticky">
     <div class="bp-sheet">
       <!-- Paper grid: moves slower than the drawing (parallax) -->
@@ -390,29 +406,19 @@ const rows = ["A", "B", "C", "D"];
    * Chinese pages: English, 孔浩轩, then Nepali. Devanagari is split into
    * grapheme clusters so a consonant and its vowel sign appear together.
    *
+   * The names come from typerNames in the frontmatter (data-names).
    * Every [data-typer] on the page is driven by the same loop, so the
    * hero's title box (desktop) and the navbar's name (phones, where the
    * bar's name IS the hero's title box) always show the same letters.
    */
-  const NAMES: Record<string, { text: string; lang: string }[]> = {
-    en: [
-      { text: "ANUJ KHATRI", lang: "en" },
-      { text: "अनुज खत्री", lang: "ne" },
-    ],
-    zh: [
-      { text: "ANUJ KHATRI", lang: "en" },
-      { text: "孔浩轩", lang: "zh" },
-      { text: "अनुज खत्री", lang: "ne" },
-    ],
-  };
+  type TyperName = { text: string; lang: string };
   const graphemes = (s: string): string[] => {
     const Seg = (Intl as any).Segmenter;
     if (!Seg) return Array.from(s);
     return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x: any) => x.segment);
   };
-  function typer(els: HTMLElement[], siteLang: string) {
-    if (!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const names = NAMES[siteLang] ?? NAMES.en;
+  function typer(els: HTMLElement[], names: TyperName[]) {
+    if (!els.length || !names.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let alive = true;
     const wait = (ms: number) =>
       new Promise<void>((res, rej) => setTimeout(() => (alive ? res() : rej()), ms));
@@ -457,7 +463,7 @@ const rows = ["A", "B", "C", "D"];
     const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
     const names = Array.from(document.querySelectorAll<HTMLElement>("[data-typer]"));
     if (lc) lifeCircuit(lc);
-    const stops = [scrollSheets(sec), clock(), typer(names, document.documentElement.lang.startsWith("zh") ? "zh" : "en")];
+    const stops = [scrollSheets(sec), clock(), typer(names, JSON.parse(sec.dataset.names || "[]") as TyperName[])];
     return () => stops.forEach((stop) => stop?.());
   });
 </script>
@@ -1389,11 +1395,11 @@ const rows = ["A", "B", "C", "D"];
     /* Home, phones: the hero runs up under the (at first invisible) navbar,
        so the name's title box and the settings gear share the top row */
     .bp.is-morph { margin-top: -56px; }
+    /* centred: the navbar's name is drawn over this box (MobileNav morph) */
     .bp-nameslot {
       grid-area: slot;
       display: none;
-      justify-self: start;
-      margin-left: 3vw;
+      justify-self: center;
       width: 240px;
       height: 70px;
     }
