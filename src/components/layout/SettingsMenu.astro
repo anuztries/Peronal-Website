@@ -216,10 +216,13 @@ const isActive = (href: string) =>
     position: relative;
     font-family: var(--drawing-font);
   }
+  /* Pinned to the top right corner. BaseLayout keeps every page's content
+     out of the band this key sits in (--ctl-* there), so it never covers
+     anything; change one, change the other. */
   .dset--fixed {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: 14px;
+    right: 12px;
     z-index: 1000;
   }
   /* the hero sheet: same ink as the drawing */
