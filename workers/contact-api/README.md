@@ -60,6 +60,7 @@ The Worker decides test or production from the page's `Origin` header:
 | Site | Turnstile secret | Email subject |
 | --- | --- | --- |
 | `https://anuzclaude1.netlify.app` | `TURNSTILE_SECRET_TEST` | `[TEST] New message: …` |
+| `https://anuzkhatry.netlify.app` (builds `main`) | `TURNSTILE_SECRET_TEST` | `[TEST] New message: …` |
 | `https://anujkhatri.com.np`, `https://www.anujkhatri.com.np` | `TURNSTILE_SECRET_PROD` | `New message: …` |
 | `http://localhost:4321` (only with `LOCAL_DEV=1`) | dummy key | `[LOCAL] New message: …` |
 

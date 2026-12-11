@@ -270,7 +270,7 @@ export default {
     const origin = request.headers.get("Origin");
 
     if (url.pathname === "/" && request.method === "GET") {
-      return json({ service: "contact-api", ok: true }, 200);
+      return json({ service: "contact-api", ok: true, routes: ["/contact", "/subscribe"] }, 200);
     }
     const route = url.pathname === "/contact" ? "contact" : url.pathname === "/subscribe" ? "subscribe" : null;
     if (!route) return json({ ok: false, error: "not_found" }, 404);

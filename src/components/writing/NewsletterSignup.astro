@@ -16,7 +16,7 @@ const t = useT(lang);
 const apiUrl = import.meta.env.PUBLIC_NEWSLETTER_API_URL || NEWSLETTER_API_URL;
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
 const msgs = {
-  submit: t("writing.submit"),
+  submit: t("writing.subscribe"),
   sending: t("writing.sending"),
   ok: t("writing.ok"),
   already: t("writing.already"),
@@ -40,44 +40,60 @@ const msgs = {
 
 <form
   id="newsletter-form"
-  class="signup flex flex-col gap-3"
+  class="signup"
   novalidate
+  aria-labelledby="signup-title"
   data-api={apiUrl}
   data-sitekey={siteKey}
   data-sitekeys={JSON.stringify(TURNSTILE_SITE_KEYS)}
   data-lang={lang}
   data-msgs={JSON.stringify(msgs)}
 >
-  <p class="signup-lead font-mono text-sm" id="signup-lead">
-    {t("writing.signup")}
-  </p>
+  <div class="signup-header">
+    <span class="signup-designator">FORM-002</span>
+    <h2 class="signup-title" id="signup-title">{t("writing.formTitle")}</h2>
+  </div>
+  <p class="signup-lead">{t("writing.signup")}</p>
 
-  <div class="signup-row">
-    <input
-      type="text"
-      name="name"
-      autocomplete="given-name"
-      maxlength="100"
-      required
-      placeholder={t("writing.namePh")}
-      aria-label={t("writing.nameAria")}
-      aria-describedby="signup-status"
-      class="signup-input signup-name font-sans text-sm rounded px-3 py-2 min-w-0 focus:outline-none transition-colors"
-    />
-    <input
-      type="email"
-      name="email"
-      autocomplete="email"
-      inputmode="email"
-      maxlength="254"
-      required
-      placeholder="your@email.com"
-      aria-label={t("writing.emailAria")}
-      aria-describedby="signup-status"
-      class="signup-input signup-email font-sans text-sm rounded px-3 py-2 min-w-0 focus:outline-none transition-colors"
-    />
-    <button type="submit" class="signup-btn shrink-0 whitespace-nowrap font-mono text-sm px-4 py-2 rounded transition-colors">
-      <span class="signup-btn-label">{t("writing.submit")}</span>
+  <div class="signup-grid">
+    <div class="signup-field">
+      <label for="signup-name" class="signup-label">
+        <span>{t("writing.nameLabel")}</span><span class="signup-req" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="signup-name"
+        type="text"
+        name="name"
+        autocomplete="given-name"
+        maxlength="100"
+        required
+        placeholder={t("writing.namePh")}
+        aria-describedby="signup-status"
+        class="signup-input"
+      />
+    </div>
+    <div class="signup-field">
+      <label for="signup-email" class="signup-label">
+        <span>{t("writing.emailLabel")}</span><span class="signup-req" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="signup-email"
+        type="email"
+        name="email"
+        autocomplete="email"
+        inputmode="email"
+        maxlength="254"
+        required
+        placeholder="your@email.com"
+        aria-describedby="signup-status"
+        class="signup-input"
+      />
+    </div>
+    <button type="submit" class="signup-btn">
+      <span class="signup-btn-label">{t("writing.subscribe")}</span>
+      <svg class="signup-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" />
+      </svg>
     </button>
   </div>
 
@@ -89,8 +105,8 @@ const msgs = {
   <!-- Cloudflare Turnstile: runs in the background, shows a box only if it needs a click. -->
   <div class="signup-turnstile" data-turnstile></div>
 
-  <p class="signup-status font-mono" id="signup-status" role="status" aria-live="polite" hidden></p>
-  <p class="signup-note font-mono">{t("writing.note")}</p>
+  <p class="signup-status" id="signup-status" role="status" aria-live="polite" hidden></p>
+  <p class="signup-note">{t("writing.note")}</p>
 </form>
 
 <script>
@@ -340,104 +356,199 @@ const msgs = {
 </script>
 
 <style>
-  /* Name | email | key on one line; on phones the key drops beside the email. */
-  .signup-row {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
-    gap: 8px;
+  /* A small drawing-sheet card, the same parts as the contact form
+     (FORM-001): designator + title over a dashed rule, small-caps field
+     labels, square inputs, a schematic-blue key, a bordered status box. */
+  .signup {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 28px 20px;
+    /* frosted, like the spec block above: the grid softly visible behind */
+    background: color-mix(in srgb, var(--bg-card) 78%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    border: 1px solid var(--border-color);
   }
-  @media (max-width: 640px) {
-    .signup-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .signup-name {
-      grid-column: 1 / -1;
-    }
+  /* registration ticks in two corners, as on the drawing frame */
+  .signup::before,
+  .signup::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: var(--schematic-blue);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .signup::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+  .signup::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
   }
 
-  /* Light: the original look (white field, light-grey key, grey borders).
-     Dark: the same parts drawn in the dark sheet's card colours. */
-  .signup-lead {
-    color: #6b7280;
-    margin: 0;
+  .signup-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border-color);
   }
-  .signup-input {
-    border: 1px solid #d1d5db;
-    background: #fff;
+  .signup-designator {
+    font-family: var(--drawing-font);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+  }
+  .signup-title {
+    margin: 0;
+    font-family: var(--drawing-font);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
     color: var(--text-primary);
   }
+  .signup-lead {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  /* name | email | key on one line, the key level with the fields */
+  .signup-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    align-items: end;
+    gap: 16px;
+  }
+  .signup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .signup-label {
+    display: flex;
+    gap: 6px;
+    font-family: var(--drawing-font);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+  .signup-req {
+    color: var(--drawing-red);
+  }
+  .signup-input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    background: rgba(125, 125, 125, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    color: var(--text-primary);
+    transition:
+      border-color var(--ui-fast, 0.15s) var(--ui-ease, ease),
+      background-color var(--ui-fast, 0.15s) var(--ui-ease, ease);
+  }
   .signup-input:focus {
-    border-color: #6b7280;
+    outline: none;
+    border-color: var(--schematic-blue);
+    background: color-mix(in srgb, var(--schematic-blue) 4%, transparent);
+  }
+  .signup-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.6;
   }
   .signup-input[aria-invalid="true"] {
     border-color: var(--drawing-red);
   }
+
   .signup-btn {
-    border: 1px solid #d1d5db;
-    background: #f3f4f6;
-    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 0 26px;
+    border: 1px solid var(--schematic-blue); /* same box as the inputs */
+    border-radius: 0;
+    background: var(--schematic-blue);
+    color: #fff;
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--ui-fast, 0.15s) var(--ui-ease, ease),
+      transform var(--ui-fast, 0.15s) var(--ui-ease, ease);
   }
   .signup-btn:hover:not(:disabled) {
-    border-color: #6b7280;
-    background: #e5e7eb;
+    background: var(--schematic-blue-light);
+    transform: translateY(-1px);
+  }
+  .signup-btn:focus-visible {
+    outline: 2px solid var(--schematic-blue);
+    outline-offset: 2px;
   }
   .signup-btn:disabled {
     cursor: progress;
     opacity: 0.75;
   }
-  :global(html[data-theme="dark"]) .signup-lead {
-    color: var(--text-secondary);
+  .signup-btn-icon {
+    width: 15px;
+    height: 15px;
   }
-  :global(html[data-theme="dark"]) .signup-input {
-    border-color: var(--border-color);
-    background: var(--bg-card);
+  /* inputs and key share one fixed height so they line up exactly */
+  .signup-input,
+  .signup-btn {
+    box-sizing: border-box;
+    height: 46px;
   }
-  :global(html[data-theme="dark"]) .signup-input::placeholder {
-    color: var(--text-secondary);
-    opacity: 0.8;
-  }
-  :global(html[data-theme="dark"]) .signup-input:focus {
-    border-color: var(--schematic-blue);
-  }
-  :global(html[data-theme="dark"]) .signup-input[aria-invalid="true"] {
-    border-color: var(--drawing-red);
-  }
-  :global(html[data-theme="dark"]) .signup-btn {
-    border-color: var(--schematic-blue);
-    background: color-mix(in srgb, var(--schematic-blue) 12%, var(--bg-card));
-    color: var(--schematic-blue-light);
-  }
-  :global(html[data-theme="dark"]) .signup-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--schematic-blue) 22%, var(--bg-card));
-  }
-
-  /* Status line, drawn like the contact form's: a thin left rule. */
+  /* status: a bordered box, like the contact form's */
   .signup-status {
     margin: 0;
-    padding: 6px 0 6px 10px;
-    border-left: 2px solid var(--border-color);
-    font-size: 11.5px;
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    color: var(--text-secondary);
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+    color: var(--text-primary);
   }
   .signup-status[hidden] {
     display: none;
   }
+  .signup-status[data-kind="info"] {
+    border-style: dashed;
+    border-color: var(--schematic-blue);
+  }
   .signup-status[data-kind="ok"] {
-    border-left-color: #10b981;
-    color: var(--text-primary);
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
   }
   .signup-status[data-kind="error"] {
-    border-left-color: var(--drawing-red);
-    color: var(--drawing-red);
+    border-color: var(--drawing-red);
+    background: color-mix(in srgb, var(--drawing-red) 7%, transparent);
   }
   .signup-note {
     margin: 0;
+    font-family: var(--drawing-font);
     font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     color: var(--text-secondary);
-    opacity: 0.85;
   }
 
   .signup-hp {
@@ -447,11 +558,25 @@ const msgs = {
     height: 1px;
     overflow: hidden;
   }
-  /* Turnstile only takes space when it actually shows a box. */
+  /* Turnstile only takes space when it actually shows a box */
   .signup-turnstile:empty,
   .signup-turnstile:not(.is-asking) {
     height: 0;
     overflow: hidden;
-    margin-top: -12px; /* cancel the form's gap while it takes no space */
+    margin-top: -14px; /* cancel the form's gap while it takes no space */
+  }
+
+  /* phones: fields stacked, the key full width under them */
+  @media (max-width: 720px) {
+    .signup {
+      padding: 20px 18px 16px;
+    }
+    .signup-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .signup-btn {
+      width: 100%;
+    }
   }
 </style>

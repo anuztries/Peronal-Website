@@ -7,7 +7,7 @@ interface __BaseEnv_Env {
 	CONTACT_FROM_EMAIL: "website@anujkhatri.com.np";
 	CONTACT_FROM_NAME: "anujkhatri.com.np contact form";
 	TIMEZONE: "Asia/Kathmandu";
-	SITES: {"https://anuzclaude1.netlify.app":"test","https://anujkhatri.com.np":"prod","https://www.anujkhatri.com.np":"prod"};
+	SITES: {"https://anuzclaude1.netlify.app":"test","https://anuzkhatry.netlify.app":"test","https://anujkhatri.com.np":"prod","https://www.anujkhatri.com.np":"prod"};
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

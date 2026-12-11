@@ -16,6 +16,7 @@ export const NEWSLETTER_API_URL = "https://api.anujkhatri.com.np/subscribe";
 
 export const TURNSTILE_SITE_KEYS: Record<string, string> = {
   "anuzclaude1.netlify.app": "0x4AAAAAAGpVSsDRwsvDR5DN", // widget "Contact (test)"
+  "anuzkhatry.netlify.app": "0x4AAAAAAGpVSsDRwsvDR5DN", // same test widget (the site that builds main)
   "anujkhatri.com.np": "0x4AAAAAAGpVbDFXf9Kcbs5e", // widget "Contact (production)"
   "www.anujkhatri.com.np": "0x4AAAAAAGpVbDFXf9Kcbs5e",
   // Cloudflare's public dummy key: always passes, for local development.
