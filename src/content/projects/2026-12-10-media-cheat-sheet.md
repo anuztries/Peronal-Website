@@ -1,22 +1,29 @@
 ---
-title: "Media cheat sheet (example, stays a draft)"
-description: "Every kind of file a post can hold, and what it looks like on the site. Open it in the CMS to copy the pattern; it is never published."
-date: 2026-12-10
-draft: true
+title: Media cheat sheet (example, stays a draft)
+description: Every kind of file a post can hold, and what it looks like on the site. Open it in the CMS to copy the pattern; it is never published.
+date: 2026-12-11
+draft: false
 status: completed
 category: Other
-tech: ["Markdown"]
-tags: ["example"]
-thumbnail: /media/projects/media-demo/board.webp
+tech:
+  - Markdown
+tags:
+  - example
+thumbnail: https://picsum.photos/id/39/1920/1280.webp
+github: https://github.com/anuzdev
+demo: https://anujkhatri.com.np
+designator: ''
 attachments:
-  - title: "Schematic (PDF)"
+  - title: Schematic (PDF)
     file: /media/projects/media-demo/sheet.pdf
-    note: "Rev A"
-  - title: "Gerber files"
+    note: Rev A
+  - title: Gerber files
     file: /media/projects/media-demo/gerbers.zip
-    note: "2-layer, JLCPCB format"
-  - title: "Board 3D model"
+    note: 2-layer, JLCPCB format
+  - title: Board 3D model
     file: /media/projects/media-demo/board.glb
+    note: ''
+lang: en
 ---
 
 This project is a reference. It is a **draft**, so it never appears on the website, but you can open it in the CMS (or preview it locally) to see how each kind of file is written and shown.
