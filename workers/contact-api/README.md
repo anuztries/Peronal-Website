@@ -1,6 +1,10 @@
 # contact-api
 
-The backend of the contact form on the website. A small Cloudflare Worker
+The backend of the contact form and the newsletter signup on the website.
+`POST /contact` is described below; `POST /subscribe` (Writing page) is in
+[Newsletter signup](#newsletter-signup).
+
+The contact form backend: A small Cloudflare Worker
 that receives the form as JSON, checks it, and emails the message through
 Brevo. It is independent of where the website is hosted: the Netlify test
 site and the Cloudflare-hosted production site both use the same Worker.
@@ -33,7 +37,10 @@ fields + token  ── POST JSON ──▶  origin allowed?  (SITES in wrangler.
 | `src/store.ts` | Saves each message to D1 for the private inbox (`workers/inbox`) |
 | `migrations/` | The D1 tables (messages, history, attachments for later) |
 | `wrangler.jsonc` | Worker settings: domain, allowed sites, rate limits (no secrets) |
+| `src/subscribe.ts` | `POST /subscribe`: newsletter signup checks |
+| `src/sender.ts` | The only Sender.net-specific code (newsletter list) |
 | `test/contact.test.mjs` | 21 tests, including D1 storage on a real SQLite |
+| `test/subscribe.test.mjs` | 13 tests for the newsletter signup, against a fake Sender account |
 
 ## Contact records (D1)
 
@@ -70,6 +77,8 @@ Set these once in the Cloudflare dashboard (Workers & Pages → `contact-api`
 | `TURNSTILE_SECRET_TEST` | Cloudflare → Turnstile → "Contact (test)" → secret key |
 | `TURNSTILE_SECRET_PROD` | Cloudflare → Turnstile → "Contact (production)" → secret key |
 | `CONTACT_TO_EMAIL` | The inbox that receives the notifications |
+| `SENDER_API_TOKEN` | Sender.net → Settings → API access tokens → Create API token |
+| `SENDER_GROUP_ID` | The ID of the Sender group newsletter signups join (see `docs/NEWSLETTER.md`) |
 
 The website's public settings (API URL, one Turnstile site key per
 hostname) are in `src/config/contact.ts`. The page picks the site key from
@@ -105,3 +114,23 @@ Transactional → Logs shows delivery, bounces and spam reports.
 Nothing here changes. Deploy the Astro site and point the domain at it;
 the page already knows the production site key. When the
 Netlify site is retired, remove it from `SITES` and delete the test widget.
+
+## Newsletter signup
+
+```
+Writing page form  ── POST /subscribe {name, email, token} ──▶  origin allowed?
+                                                                 honeypot / speed trap
+                                                                 IP under 3 per minute?   (IP_LIMITER, key "sub:<ip>")
+                                                                 name + email valid?
+                                                                 email domain has mail servers?
+                                                                 Turnstile token genuine? (same widgets as the contact form)
+                                                                 same email twice in a minute? (DUP_LIMITER)
+                                    ◀── {ok, status} ──          Sender.net: look up → create in group, or add to group
+                                                                 (trigger_automation: true → Sender sends the welcome email)
+```
+
+Answers: `{ok:true, status:"subscribed"}`, `{ok:true, status:"already"}`, or
+`{ok:false, error}` with `invalid_fields`, `email_domain`, `captcha_failed`,
+`rate_limited`, `duplicate`, `inactive` (unsubscribed or bounced before:
+not re-added silently) or `server_error`. Email addresses are never logged.
+Setup and the reasoning behind Sender.net: `docs/NEWSLETTER.md`.
