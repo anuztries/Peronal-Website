@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Content Manager · anujkhatri.com.np</title>
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <!--
+      Sveltia CMS: writes posts and projects to the GitHub repo.
+      The app itself is copied from node_modules by scripts/copy-cms.mjs
+      (version pinned in package-lock.json); its settings are in config.yml
+      next to this file. How to use it: CONTENT_GUIDE.md in the repo.
+    -->
+    <script src="/admin/cms/sveltia-cms.js"></script>
+    <script>
+      // ── Editor buttons for media that isn't a plain image ──
+      // Both write ordinary Markdown, ![caption](url), which the website turns
+      // into the right player (src/lib/rehype-media.mjs). Images keep using
+      // the built-in Image button.
+      (function () {
+        var MEDIA = "mp4|m4v|webm|mov|mp3|m4a|aac|ogg|oga|opus|wav|flac|glb|gltf|pdf|zip|7z|rar|gz|tgz|tar|step|stp|stl|obj|fbx|3mf|kicad_pcb|kicad_sch|kicad_pro|brd|sch|gbr|drl|hex|bin|elf|uf2|csv|txt|ino|c|h|cpp|py|v|sv|vhd";
+        var esc = function (s) {
+          return String(s || "").replace(/[\[\]\n]/g, " ").trim();
+        };
+        var mediaPattern = new RegExp(
+          "^!\\[(?<caption>[^\\]\\n]*)\\]\\((?<src>[^)\\s]+\\.(?:" + MEDIA + "))(?:[?#][^)\\s]*)?\\)$",
+          "im",
+        );
+        var videoPattern =
+          /^!\[(?<caption>[^\]\n]*)\]\((?<url>https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|vimeo\.com)\/[^)\s]+)\)$/m;
+
+        CMS.registerEditorComponent({
+          id: "media-file",
+          label: "Media file (video, audio, 3D, PDF, download)",
+          icon: "attach_file",
+          fields: [
+            {
+              name: "src",
+              label: "File",
+              widget: "file",
+              hint: "Big files: choose Cloudflare R2. MP4/WebM video, MP3/M4A audio, GLB/glTF 3D, PDF, or anything to download (ZIP, KiCad, STEP…).",
+            },
+            { name: "caption", label: "Caption", widget: "string", required: false },
+          ],
+          pattern: mediaPattern,
+          toBlock: function (v) {
+            return v && v.src ? "![" + esc(v.caption) + "](" + v.src + ")" : "";
+          },
+          toPreview: function (v) {
+            var p = document.createElement("p");
+            p.textContent = "📎 " + (v.caption || "") + "  —  " + (v.src || "no file chosen");
+            return p;
+          },
+        });
+
+        CMS.registerEditorComponent({
+          id: "video-embed",
+          label: "YouTube / Vimeo video",
+          icon: "smart_display",
+          fields: [
+            { name: "url", label: "Video link", widget: "string", hint: "Paste the normal YouTube or Vimeo link." },
+            { name: "caption", label: "Caption", widget: "string", required: false },
+          ],
+          pattern: videoPattern,
+          toBlock: function (v) {
+            return v && v.url ? "![" + esc(v.caption) + "](" + v.url.trim() + ")" : "";
+          },
+          toPreview: function (v) {
+            var p = document.createElement("p");
+            p.textContent = "▶ " + (v.caption || "Video") + "  —  " + (v.url || "");
+            return p;
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>

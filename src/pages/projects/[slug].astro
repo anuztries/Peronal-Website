@@ -2,6 +2,8 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
 import MachineNote from "../../components/layout/MachineNote.astro";
+import PostFiles from "../../components/content/PostFiles.astro";
+import "../../styles/media.css";
 import { render } from "astro:content";
 import { getLang, useT, fmtDate } from "../../i18n";
 import { localize, entryPaths } from "../../i18n/content";
@@ -61,6 +63,8 @@ const dateStr = fmtDate(project.data.date, lang);
           <Content />
         </article>
 
+        <PostFiles files={project.data.attachments} lang={lang} />
+
         <BackLink href="/projects" label={t("project.back")} />
       </div>
 
@@ -93,6 +97,10 @@ const dateStr = fmtDate(project.data.date, lang);
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  import "../../scripts/media";
+</script>
 
 <style>
   /* Desktop is unchanged: the in-header buttons are phone-only. */

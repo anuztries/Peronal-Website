@@ -1,0 +1,84 @@
+---
+/**
+ * The "Files" panel under a post or project: everything listed in the
+ * `attachments` frontmatter (edited in the CMS), each with Open/Download.
+ */
+import { extOf, fileNameOf, kindOf } from "../../lib/rehype-media.mjs";
+import type { Lang } from "../../i18n";
+
+interface Props {
+  files: { title: string; file: string; note?: string }[];
+  lang: Lang;
+}
+const { files, lang } = Astro.props;
+
+const T = {
+  en: { heading: "Files", open: "Open", download: "Download" },
+  zh: { heading: "文件", open: "打开", download: "下载" },
+}[lang];
+
+// Things a browser can show by itself get an Open link too.
+const viewable = new Set(["image", "video", "audio", "pdf"]);
+const items = files.map((f) => ({
+  ...f,
+  ext: (extOf(f.file) || "file").toUpperCase().slice(0, 5),
+  name: fileNameOf(f.file),
+  open: viewable.has(kindOf(f.file)),
+}));
+---
+
+{
+  items.length > 0 && (
+    <section class="pf" aria-labelledby="pf-h">
+      <h2 id="pf-h" class="pf-h">{T.heading}</h2>
+      <ul class="pf-list">
+        {items.map((f) => (
+          <li class="md-file">
+            <span class="md-file-ext" aria-hidden="true">{f.ext}</span>
+            <span class="md-file-body">
+              <span class="md-file-name">{f.title}</span>
+              <span class="md-file-meta">{f.note ? `${f.note} · ${f.name}` : f.name}</span>
+            </span>
+            <span class="md-file-actions">
+              {f.open && (
+                <a href={f.file} target="_blank" rel="noopener">
+                  {T.open}
+                </a>
+              )}
+              <a href={f.file} download>
+                {T.download}
+              </a>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .pf {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pf-h {
+    font-family: var(--drawing-font);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .pf-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pf-list :global(.md-file) {
+    margin: 0;
+  }
+</style>
