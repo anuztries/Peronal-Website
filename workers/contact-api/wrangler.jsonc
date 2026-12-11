@@ -46,4 +46,6 @@
   //   TURNSTILE_SECRET_TEST  secret key of the "Contact (test)" widget
   //   TURNSTILE_SECRET_PROD  secret key of the "Contact (production)" widget
   //   CONTACT_TO_EMAIL       the inbox that receives notifications
+  //   SENDER_API_TOKEN       newsletter: Sender.net → Settings → API access tokens
+  //   SENDER_GROUP_ID        newsletter: ID of the Sender group signups join
 }

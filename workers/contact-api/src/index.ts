@@ -1,8 +1,9 @@
 /**
  * contact-api: the backend of the contact form on anujkhatri.com.np.
  *
- *   POST /contact   JSON from the form  →  checks  →  email via Brevo
- *   OPTIONS /contact  CORS preflight
+ *   POST /contact     JSON from the form  →  checks  →  email via Brevo
+ *   POST /subscribe   newsletter signup   →  checks  →  Sender.net (src/subscribe.ts)
+ *   OPTIONS …         CORS preflight
  *   GET  /          health check
  *
  * Checks run cheapest first, so junk is thrown out before anything costs
@@ -14,8 +15,9 @@ import { verifyTurnstile } from "./turnstile";
 import { domainAcceptsMail } from "./mx";
 import { sendEmail } from "./brevo";
 import { emailSubject, renderHtml, renderText, type EmailContext } from "./email";
+import { handleSubscribe } from "./subscribe";
 
-type SiteEnv = "test" | "prod" | "local";
+export type SiteEnv = "test" | "prod" | "local";
 
 export interface Env {
   // plain variables (wrangler.jsonc)
@@ -28,9 +30,12 @@ export interface Env {
   TURNSTILE_SECRET_TEST: string;
   TURNSTILE_SECRET_PROD: string;
   CONTACT_TO_EMAIL: string;
+  SENDER_API_TOKEN?: string; // newsletter: Sender.net → Settings → API access tokens
+  SENDER_GROUP_ID?: string; // newsletter: the Sender group new subscribers join
   // local development only (.dev.vars)
   LOCAL_DEV?: string; // "1" allows http://localhost:4321 with Turnstile's dummy keys
   EMAIL_DRY_RUN?: string; // "1" logs the email instead of sending it
+  SENDER_DRY_RUN?: string; // "1" skips the Sender call for local signups
   // rate limiting bindings
   IP_LIMITER?: RateLimit;
   DUP_LIMITER?: RateLimit;
@@ -74,7 +79,7 @@ function siteFor(origin: string | null, env: Env): SiteEnv | null {
   return env.SITES?.[origin] ?? null;
 }
 
-function corsHeaders(origin: string): Record<string, string> {
+export function corsHeaders(origin: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -84,7 +89,7 @@ function corsHeaders(origin: string): Record<string, string> {
   };
 }
 
-function json(body: unknown, status: number, extra: Record<string, string> = {}): Response {
+export function json(body: unknown, status: number, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
@@ -95,7 +100,7 @@ function fail(code: ErrorCode, cors: Record<string, string>, fields?: FieldError
   return json({ ok: false, error: code, ...(fields ? { fields } : {}) }, STATUS[code], cors);
 }
 
-async function sha256(text: string): Promise<string> {
+export async function sha256(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -125,7 +130,7 @@ function newRef(): string {
   return "TX-" + n.toString(36).toUpperCase().padStart(6, "0").slice(-6);
 }
 
-function log(event: Record<string, unknown>) {
+export function log(event: Record<string, unknown>) {
   // Shows in Cloudflare → Worker → Observability. Never logs message text.
   console.log(JSON.stringify({ svc: "contact-api", ...event }));
 }
@@ -242,7 +247,8 @@ export default {
     if (url.pathname === "/" && request.method === "GET") {
       return json({ service: "contact-api", ok: true }, 200);
     }
-    if (url.pathname !== "/contact") return json({ ok: false, error: "not_found" }, 404);
+    const route = url.pathname === "/contact" ? "contact" : url.pathname === "/subscribe" ? "subscribe" : null;
+    if (!route) return json({ ok: false, error: "not_found" }, 404);
 
     const site = siteFor(origin, env);
     if (!site || !origin) {
@@ -257,6 +263,7 @@ export default {
     }
 
     try {
+      if (route === "subscribe") return await handleSubscribe(request, env, site, origin);
       return await handleContact(request, env, site, origin);
     } catch (err) {
       log({ site, outcome: "exception", error: String(err) });

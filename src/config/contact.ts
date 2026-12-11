@@ -10,6 +10,10 @@
  */
 export const CONTACT_API_URL = "https://api.anujkhatri.com.np/contact";
 
+// Newsletter signup on the Writing page (same Worker, see
+// workers/contact-api/src/subscribe.ts). Uses the same Turnstile widgets.
+export const NEWSLETTER_API_URL = "https://api.anujkhatri.com.np/subscribe";
+
 export const TURNSTILE_SITE_KEYS: Record<string, string> = {
   "anuzclaude1.netlify.app": "0x4AAAAAAGpVSsDRwsvDR5DN", // widget "Contact (test)"
   "anujkhatri.com.np": "0x4AAAAAAGpVbDFXf9Kcbs5e", // widget "Contact (production)"
