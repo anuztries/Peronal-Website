@@ -17,6 +17,33 @@ Cloudflare's dashboard or into the CMS on your own device.
 
 ---
 
+## 0. Make sure the site you open builds `main`
+
+The CMS saves to the `main` branch (`branch:` in `public/admin/config.yml`).
+A Netlify site only shows those saves if its **production branch** is
+`main`. As of 11 Dec 2026 your Netlify team has three sites built from this
+repo:
+
+| Netlify site | Builds branch | Has /admin? |
+| --- | --- | --- |
+| anuzkhatry.netlify.app | `main` | Yes, and it updates on every CMS save |
+| anuzclaude1.netlify.app (the one the contact form allows) | `claude/project-thread-37oik6` | Yes for now, but CMS saves don't reach it |
+| anuzclaude2.netlify.app | `claude/project-thread-994o7y` | No |
+
+Use one site only:
+
+1. app.netlify.com → **anuzclaude1** → **Project configuration → Build &
+   deploy → Continuous deployment → Branches and deploy contexts →
+   Configure** → set **Production branch** to `main` → Save. Then open
+   **Deploys → Trigger deploy → Deploy project**.
+2. On **anuzkhatry** and **anuzclaude2**: **Build & deploy → Continuous
+   deployment → Build settings → Configure → Stop builds**. All your sites
+   share the team's 300 free credits, so every site that builds `main`
+   spends another 15 credits on every save.
+
+`anujkhatri.com.np/admin` is a 404 because that domain still points to the
+old WordPress site. It will work once the domain points to the new site.
+
 ## 1. Sign in to the CMS (token)
 
 The CMS edits the repo as you, so it needs permission to write to it. The
@@ -30,7 +57,10 @@ this one repo.
 3. **Permissions → Repository → Contents: Read and write** (Metadata: Read
    is added automatically). Nothing else.
 4. Generate and copy it.
-5. Open `/admin` on the site → **Sign in with token** → paste.
+5. Open `https://anuzclaude1.netlify.app/admin/` → **Sign In Using Access
+   Token** → paste it into that box. That box is the only place the token
+   goes. It isn't an environment variable, a Netlify setting or a GitHub
+   secret, and it never goes into the repo or a chat.
 
 The CMS remembers it in that browser. Do this on each device (or do step 4
 once and skip tokens). If a device is lost, delete the token on GitHub.
