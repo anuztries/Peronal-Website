@@ -6,8 +6,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "node scripts/copy-cms.mjs && astro dev",
-    "build": "node scripts/translate.mjs && node scripts/copy-cms.mjs && astro build",
+    "dev": "astro dev",
+    "build": "node scripts/translate.mjs && astro build",
     "preview": "astro preview",
     "astro": "astro",
     "translate": "node scripts/translate.mjs",

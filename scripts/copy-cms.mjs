@@ -12,7 +12,9 @@
  *     a transliteration library, from public CDNs; the CMS works without
  *     them.)
  *
- * Runs before `npm run dev` and `npm run build`. The copied files are
+ * Runs automatically whenever Astro starts (dev or build), through the
+ * small integration in astro.config.mjs, so it works whatever build command
+ * the host uses (`astro build` or `npm run build`). The copied files are
  * build output, so public/admin/cms/ is git-ignored.
  */
 import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
@@ -25,12 +27,16 @@ const pkgDir = join(ROOT, "node_modules/@sveltia/cms");
 const from = join(pkgDir, "dist");
 const to = join(ROOT, "public/admin/cms");
 
-if (!existsSync(join(from, "sveltia-cms.js"))) {
-  console.error("[cms] @sveltia/cms is not installed; run npm install");
-  process.exit(1);
+export function copyCms() {
+  if (!existsSync(join(from, "sveltia-cms.js"))) {
+    throw new Error("[cms] @sveltia/cms is not installed; run npm install");
+  }
+  rmSync(to, { recursive: true, force: true });
+  // Source maps are 25 MB and only useful when debugging the CMS itself.
+  cpSync(from, to, { recursive: true, filter: (src) => !src.endsWith(".map") });
+  const { version } = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  console.log(`[cms] Sveltia CMS ${version} → public/admin/cms/`);
 }
-rmSync(to, { recursive: true, force: true });
-// Source maps are 25 MB and only useful when debugging the CMS itself.
-cpSync(from, to, { recursive: true, filter: (src) => !src.endsWith(".map") });
-const { version } = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
-console.log(`[cms] Sveltia CMS ${version} → public/admin/cms/`);
+
+// Run directly: `node scripts/copy-cms.mjs`
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) copyCms();
