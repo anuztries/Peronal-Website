@@ -1,0 +1,457 @@
+---
+/**
+ * Newsletter signup on the Writing page.
+ * Posts {name, email, Turnstile token} to the Worker at
+ * api.anujkhatri.com.np/subscribe, which adds the visitor to the Sender.net
+ * newsletter group; Sender's own automation sends the welcome email.
+ * No keys here: the Turnstile site key is public, the Sender token lives
+ * only in the Worker.
+ */
+import { getLang, useT } from "../../i18n";
+import { NEWSLETTER_API_URL, CONTACT_EMAIL, TURNSTILE_SITE_KEYS } from "../../config/contact";
+
+const lang = getLang(Astro.url);
+const t = useT(lang);
+
+const apiUrl = import.meta.env.PUBLIC_NEWSLETTER_API_URL || NEWSLETTER_API_URL;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
+const msgs = {
+  submit: t("writing.submit"),
+  sending: t("writing.sending"),
+  ok: t("writing.ok"),
+  already: t("writing.already"),
+  name: t("writing.errName"),
+  nameLong: t("writing.errNameLong"),
+  nameInvalid: t("writing.errNameInvalid"),
+  email: t("contact.errEmail"),
+  emailRequired: t("contact.errRequired"),
+  emailDomain: t("contact.errEmailDomain"),
+  captcha: t("contact.errCaptcha"),
+  captchaWait: t("writing.errCaptchaWait"),
+  captchaAsk: t("writing.errCaptchaAsk"),
+  rate: t("contact.errRate"),
+  duplicate: t("writing.errDuplicate"),
+  inactive: t("writing.errInactive", { email: CONTACT_EMAIL }),
+  network: t("contact.errNetwork"),
+  server: t("writing.errServer"),
+  offline: t("writing.errOffline"),
+};
+---
+
+<form
+  id="newsletter-form"
+  class="signup flex flex-col gap-3"
+  novalidate
+  data-api={apiUrl}
+  data-sitekey={siteKey}
+  data-sitekeys={JSON.stringify(TURNSTILE_SITE_KEYS)}
+  data-lang={lang}
+  data-msgs={JSON.stringify(msgs)}
+>
+  <p class="signup-lead font-mono text-sm" id="signup-lead">
+    {t("writing.signup")}
+  </p>
+
+  <div class="signup-row">
+    <input
+      type="text"
+      name="name"
+      autocomplete="given-name"
+      maxlength="100"
+      required
+      placeholder={t("writing.namePh")}
+      aria-label={t("writing.nameAria")}
+      aria-describedby="signup-status"
+      class="signup-input signup-name font-sans text-sm rounded px-3 py-2 min-w-0 focus:outline-none transition-colors"
+    />
+    <input
+      type="email"
+      name="email"
+      autocomplete="email"
+      inputmode="email"
+      maxlength="254"
+      required
+      placeholder="your@email.com"
+      aria-label={t("writing.emailAria")}
+      aria-describedby="signup-status"
+      class="signup-input signup-email font-sans text-sm rounded px-3 py-2 min-w-0 focus:outline-none transition-colors"
+    />
+    <button type="submit" class="signup-btn shrink-0 whitespace-nowrap font-mono text-sm px-4 py-2 rounded transition-colors">
+      <span class="signup-btn-label">{t("writing.submit")}</span>
+    </button>
+  </div>
+
+  <!-- Bots fill every field; people never see this one. -->
+  <div class="signup-hp" aria-hidden="true">
+    <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+  </div>
+
+  <!-- Cloudflare Turnstile: runs in the background, shows a box only if it needs a click. -->
+  <div class="signup-turnstile" data-turnstile></div>
+
+  <p class="signup-status font-mono" id="signup-status" role="status" aria-live="polite" hidden></p>
+  <p class="signup-note font-mono">{t("writing.note")}</p>
+</form>
+
+<script>
+  import { onPage } from "../../scripts/lifecycle";
+  import { loadTurnstile, type Turnstile } from "../../scripts/turnstile";
+
+  type Msgs = Record<string, string>;
+  const EMAIL = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[a-z]{2,}$/i;
+
+  onPage(() => {
+    const form = document.getElementById("newsletter-form") as HTMLFormElement | null;
+    if (!form) return;
+
+    const api = form.dataset.api ?? "";
+    const siteKeys: Record<string, string> = JSON.parse(form.dataset.sitekeys ?? "{}");
+    const siteKey = form.dataset.sitekey || siteKeys[location.hostname] || "";
+    const lang = form.dataset.lang ?? "en";
+    const m: Msgs = JSON.parse(form.dataset.msgs ?? "{}");
+    const nameEl = form.elements.namedItem("name") as HTMLInputElement;
+    const emailEl = form.elements.namedItem("email") as HTMLInputElement;
+    const hpEl = form.elements.namedItem("website") as HTMLInputElement;
+    const button = form.querySelector<HTMLButtonElement>(".signup-btn")!;
+    const label = form.querySelector<HTMLElement>(".signup-btn-label")!;
+    const status = form.querySelector<HTMLElement>(".signup-status")!;
+    const slot = form.querySelector<HTMLElement>("[data-turnstile]")!;
+
+    let alive = true;
+    let busy = false;
+    let done = false;
+    const startedAt = Date.now();
+
+    // ── Turnstile, loaded only once someone starts using the form ──
+    let ts: Turnstile | null = null;
+    let widget: string | null = null;
+    let token = "";
+    let waiters: ((t: string) => void)[] = [];
+    let needsClick = false;
+
+    function startCheck() {
+      if (ts || !siteKey || !api) return;
+      loadTurnstile()
+        .then((t) => {
+          if (!alive) return;
+          ts = t;
+          widget = t.render(slot, {
+            sitekey: siteKey,
+            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+            language: lang === "zh" ? "zh-cn" : "en",
+            size: "flexible",
+            appearance: "interaction-only",
+            action: "subscribe",
+            callback: (tok: string) => {
+              token = tok;
+              needsClick = false;
+              slot.classList.remove("is-asking");
+              waiters.forEach((w) => w(tok));
+              waiters = [];
+            },
+            "expired-callback": () => (token = ""),
+            "before-interactive-callback": () => {
+              needsClick = true;
+              slot.classList.add("is-asking");
+            },
+            "after-interactive-callback": () => slot.classList.remove("is-asking"),
+            "error-callback": () => {
+              token = "";
+              return false; // Turnstile retries by itself
+            },
+          });
+        })
+        .catch(() => {
+          ts = null; // try again on the next focus
+        });
+    }
+
+    /** A token, waiting up to `ms` for the background check to finish. */
+    function getToken(ms: number): Promise<string> {
+      if (token) return Promise.resolve(token);
+      startCheck();
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(""), ms);
+        waiters.push((t) => {
+          clearTimeout(timer);
+          resolve(t);
+        });
+      });
+    }
+
+    const onFirstUse = () => startCheck();
+    form.addEventListener("focusin", onFirstUse, { once: true });
+    form.addEventListener("pointerenter", onFirstUse, { once: true });
+
+    // ── Status and field errors ──
+    function show(kind: "info" | "ok" | "error", text: string) {
+      status.dataset.kind = kind;
+      status.textContent = text;
+      status.hidden = false;
+    }
+    function mark(el: HTMLInputElement, bad: boolean) {
+      el.setAttribute("aria-invalid", bad ? "true" : "false");
+    }
+    const onInput = (e: Event) => {
+      const el = e.target as HTMLInputElement;
+      if (el.getAttribute("aria-invalid") === "true") mark(el, false);
+      if (done) {
+        done = false; // a new address after a success: allow another signup
+      }
+    };
+    form.addEventListener("input", onInput);
+
+    /** The same rules as the Worker (workers/contact-api/src/subscribe.ts). */
+    function check(): string | null {
+      const name = nameEl.value.trim();
+      const email = emailEl.value.trim();
+      mark(nameEl, false);
+      mark(emailEl, false);
+      let msg: string | null = null;
+      if (!name) msg = m.name;
+      else if ([...name].length > 100) msg = m.nameLong;
+      else if (/[<>]|https?:|www\./i.test(name)) msg = m.nameInvalid;
+      if (msg) {
+        mark(nameEl, true);
+        nameEl.focus();
+        return msg;
+      }
+      if (!email) msg = m.emailRequired + " " + m.email;
+      else if (!EMAIL.test(email) || email.includes("..")) msg = m.email;
+      if (msg) {
+        mark(emailEl, true);
+        emailEl.focus();
+      }
+      return msg;
+    }
+
+    function setBusy(on: boolean) {
+      busy = on;
+      button.disabled = on;
+      nameEl.readOnly = on;
+      emailEl.readOnly = on;
+      button.toggleAttribute("aria-busy", on);
+      label.textContent = on ? m.sending : m.submit;
+    }
+
+    async function onSubmit(e: SubmitEvent) {
+      e.preventDefault();
+      if (busy || done) return; // double clicks, Enter twice, resubmitting a success
+      const problem = check();
+      if (problem) return show("error", problem);
+      if (!api || !siteKey) return show("error", m.offline);
+
+      setBusy(true);
+      show("info", m.sending);
+      try {
+        const tok = await getToken(needsClick ? 1000 : 12000);
+        if (!alive) return;
+        if (!tok) {
+          show("error", needsClick ? m.captchaAsk : m.captchaWait);
+          return;
+        }
+        token = ""; // a token works once
+        const res = await fetch(api, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: nameEl.value,
+            email: emailEl.value,
+            website: hpEl.value,
+            token: tok,
+            elapsed: Date.now() - startedAt,
+            page: location.pathname,
+          }),
+          signal: AbortSignal.timeout(20000),
+        });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; status?: string; error?: string; fields?: Record<string, string> };
+        if (!alive) return;
+        if (res.ok && out.ok) {
+          done = true;
+          show("ok", out.status === "already" ? m.already : m.ok);
+          form.reset();
+          return;
+        }
+        switch (out.error) {
+          case "invalid_fields": {
+            const f = out.fields ?? {};
+            if (f.name) {
+              mark(nameEl, true);
+              show("error", f.name === "too_long" ? m.nameLong : f.name === "invalid" ? m.nameInvalid : m.name);
+            } else {
+              mark(emailEl, true);
+              show("error", m.email);
+            }
+            break;
+          }
+          case "email_domain":
+            mark(emailEl, true);
+            emailEl.focus();
+            show("error", m.emailDomain);
+            break;
+          case "captcha_failed":
+            show("error", m.captcha);
+            break;
+          case "rate_limited":
+            show("error", m.rate);
+            break;
+          case "duplicate":
+            done = true;
+            show("ok", m.duplicate);
+            break;
+          case "inactive":
+            show("error", m.inactive);
+            break;
+          default:
+            show("error", m.server);
+        }
+      } catch {
+        if (alive) show("error", m.network);
+      } finally {
+        if (alive) {
+          setBusy(false);
+          if (widget && ts) ts.reset(widget); // fresh token for a retry
+        }
+      }
+    }
+    form.addEventListener("submit", onSubmit);
+
+    const onTheme = () => {
+      // redraw the (invisible) widget in the new theme if it hasn't finished
+      if (ts && widget && !token) {
+        ts.remove(widget);
+        widget = null;
+        ts = null;
+        startCheck();
+      }
+    };
+    addEventListener("themechange", onTheme);
+
+    return () => {
+      alive = false;
+      form.removeEventListener("submit", onSubmit);
+      form.removeEventListener("input", onInput);
+      form.removeEventListener("focusin", onFirstUse);
+      form.removeEventListener("pointerenter", onFirstUse);
+      removeEventListener("themechange", onTheme);
+      if (widget && ts) ts.remove(widget);
+    };
+  });
+</script>
+
+<style>
+  /* Name | email | key on one line; on phones the key drops beside the email. */
+  .signup-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .signup-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .signup-name {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Light: the original look (white field, light-grey key, grey borders).
+     Dark: the same parts drawn in the dark sheet's card colours. */
+  .signup-lead {
+    color: #6b7280;
+    margin: 0;
+  }
+  .signup-input {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: var(--text-primary);
+  }
+  .signup-input:focus {
+    border-color: #6b7280;
+  }
+  .signup-input[aria-invalid="true"] {
+    border-color: var(--drawing-red);
+  }
+  .signup-btn {
+    border: 1px solid #d1d5db;
+    background: #f3f4f6;
+    color: var(--text-primary);
+  }
+  .signup-btn:hover:not(:disabled) {
+    border-color: #6b7280;
+    background: #e5e7eb;
+  }
+  .signup-btn:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+  :global(html[data-theme="dark"]) .signup-lead {
+    color: var(--text-secondary);
+  }
+  :global(html[data-theme="dark"]) .signup-input {
+    border-color: var(--border-color);
+    background: var(--bg-card);
+  }
+  :global(html[data-theme="dark"]) .signup-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+  }
+  :global(html[data-theme="dark"]) .signup-input:focus {
+    border-color: var(--schematic-blue);
+  }
+  :global(html[data-theme="dark"]) .signup-input[aria-invalid="true"] {
+    border-color: var(--drawing-red);
+  }
+  :global(html[data-theme="dark"]) .signup-btn {
+    border-color: var(--schematic-blue);
+    background: color-mix(in srgb, var(--schematic-blue) 12%, var(--bg-card));
+    color: var(--schematic-blue-light);
+  }
+  :global(html[data-theme="dark"]) .signup-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--schematic-blue) 22%, var(--bg-card));
+  }
+
+  /* Status line, drawn like the contact form's: a thin left rule. */
+  .signup-status {
+    margin: 0;
+    padding: 6px 0 6px 10px;
+    border-left: 2px solid var(--border-color);
+    font-size: 11.5px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+  }
+  .signup-status[hidden] {
+    display: none;
+  }
+  .signup-status[data-kind="ok"] {
+    border-left-color: #10b981;
+    color: var(--text-primary);
+  }
+  .signup-status[data-kind="error"] {
+    border-left-color: var(--drawing-red);
+    color: var(--drawing-red);
+  }
+  .signup-note {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    opacity: 0.85;
+  }
+
+  .signup-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  /* Turnstile only takes space when it actually shows a box. */
+  .signup-turnstile:empty,
+  .signup-turnstile:not(.is-asking) {
+    height: 0;
+    overflow: hidden;
+    margin-top: -12px; /* cancel the form's gap while it takes no space */
+  }
+</style>

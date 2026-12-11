@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BackLink from "../../components/layout/BackLink.astro";
 import BlogCard from "../../components/cards/BlogCard.astro";
+import NewsletterSignup from "../../components/writing/NewsletterSignup.astro";
 import { getCollection } from "astro:content";
 import { getLang, useT, lp, fmtDate } from "../../i18n";
 import { localizeAll } from "../../i18n/content";
@@ -53,24 +54,7 @@ const posts = (await localizeAll("blog", allPosts, lang))
     <!-- Main Content -->
     <div class="w-full mx-auto px-4 flex flex-col gap-10">
       <!-- Newsletter Signup -->
-      <div class="flex flex-col gap-3">
-        <p class="signup-lead font-mono text-sm">
-          {t("writing.signup")}
-        </p>
-
-        <div class="flex flex-row gap-2">
-          <input
-            type="email"
-            placeholder="your@email.com"
-            aria-label={t("writing.emailAria")}
-            class="signup-input font-sans text-sm rounded px-3 py-2 flex-1 min-w-0 focus:outline-none transition-colors"
-          />
-
-          <button class="signup-btn shrink-0 whitespace-nowrap font-mono text-sm px-4 py-2 rounded transition-colors">
-            {t("writing.submit")}
-          </button>
-        </div>
-      </div>
+      <NewsletterSignup />
 
       <!-- Divider -->
       <hr class="border-gray-200" />
@@ -176,52 +160,6 @@ const posts = (await localizeAll("blog", allPosts, lang))
     font-size: 11px;
     color: var(--text-primary);
     font-weight: 600;
-  }
-
-  /* ── Newsletter signup ──
-     Light: the original look (white field, light-grey key, grey borders).
-     Dark: the same parts drawn in the dark sheet's card colours. */
-  .signup-lead {
-    color: #6b7280;
-  }
-  .signup-input {
-    border: 1px solid #d1d5db;
-    background: #fff;
-    color: var(--text-primary);
-  }
-  .signup-input:focus {
-    border-color: #6b7280;
-  }
-  .signup-btn {
-    border: 1px solid #d1d5db;
-    background: #f3f4f6;
-    color: var(--text-primary);
-  }
-  .signup-btn:hover {
-    border-color: #6b7280;
-    background: #e5e7eb;
-  }
-  :global(html[data-theme="dark"]) .signup-lead {
-    color: var(--text-secondary);
-  }
-  :global(html[data-theme="dark"]) .signup-input {
-    border-color: var(--border-color);
-    background: var(--bg-card);
-  }
-  :global(html[data-theme="dark"]) .signup-input::placeholder {
-    color: var(--text-secondary);
-    opacity: 0.8;
-  }
-  :global(html[data-theme="dark"]) .signup-input:focus {
-    border-color: var(--schematic-blue);
-  }
-  :global(html[data-theme="dark"]) .signup-btn {
-    border-color: var(--schematic-blue);
-    background: color-mix(in srgb, var(--schematic-blue) 12%, var(--bg-card));
-    color: var(--schematic-blue-light);
-  }
-  :global(html[data-theme="dark"]) .signup-btn:hover {
-    background: color-mix(in srgb, var(--schematic-blue) 22%, var(--bg-card));
   }
 
   @media (max-width: 768px) {
