@@ -1,31 +1,48 @@
 ---
 import TitleBlockFooter from "./TitleBlockFooter.astro";
+import { getLang, useT } from "../../i18n";
+import { SOCIALS } from "../../config/social";
+const t = useT(getLang(Astro.url));
 
 const year = new Date().getFullYear();
 
-const socials = [
-  { href: "https://github.com/yourusername", label: "GITHUB" },
-  { href: "https://linkedin.com/in/yourprofile", label: "LINKEDIN" },
-  { href: "https://instagram.com/in/yourprofile", label: "INSTAGRAM" },
-  { href: "mailto:you@email.com", label: "EMAIL" },
-];
+const socials = SOCIALS.map((s) => ({ ...s, label: s.label.toUpperCase() }));
 ---
 
 <footer class="footer">
+  <div class="footer-full">
   <TitleBlockFooter />
 
   <div class="footer-meta">
     <span class="copyright-text"
-      >© {year} ANUJ KHATRI · ALL DIMENSIONS IN PIXELS UNLESS OTHERWISE
-      NOTED</span
+      >{t("footer.copyright", { year })}</span
     >
     <div class="footer-social">
       {
         socials.map((s) => (
-          <a href={s.href} class="footer-social-link">[{s.label}]</a>
+          <a href={s.href} class="footer-social-link" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>[{s.label}]</a>
         ))
       }
     </div>
+  </div>
+  </div>
+
+  <!-- Phones and tablets: the same title block, cut down to two rows -->
+  <div class="footer-mini">
+    <div class="fm-block">
+      <div class="fm-cell fm-title">
+        <span class="fm-label">{t("footer.title")}</span>
+        <span class="fm-value">{t("footer.portfolio")}</span>
+      </div>
+      <div class="fm-cell fm-rev">
+        <span class="fm-label">{t("footer.rev")}</span>
+        <span class="fm-value">1.0</span>
+      </div>
+      <nav class="fm-links" aria-label={t("nav.elsewhere")}>
+        {socials.map((s) => <a href={s.href} class="fm-link" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>{s.label}</a>)}
+      </nav>
+    </div>
+    <p class="fm-copy"><span>{t("footer.copy", { year })}</span><span>{t("footer.dims")}</span></p>
   </div>
 </footer>
 
@@ -78,6 +95,97 @@ const socials = [
       flex-direction: column;
       align-items: flex-start;
       gap: 10px;
+    }
+  }
+
+  /* ---- Compact footer (≤ 880px) ---- */
+  .footer-mini {
+    display: none;
+  }
+  @media (max-width: 880px) {
+    .footer {
+      margin-top: auto; /* bottom of the screen on short pages (BaseLayout) */
+      padding: 8px 16px 20px;
+    }
+    .footer-full {
+      display: none;
+    }
+    .footer-mini {
+      display: block;
+      font-family: var(--drawing-font);
+      color: var(--drawing-red);
+    }
+    .fm-block {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      border: 2px solid var(--drawing-red);
+    }
+    .fm-cell {
+      display: grid;
+      gap: 2px;
+      padding: 6px 10px;
+      min-width: 0;
+    }
+    .fm-rev {
+      border-left: 1px solid var(--drawing-red);
+      min-width: 4.5em;
+    }
+    .fm-label {
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .fm-value {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fm-links {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--drawing-red);
+    }
+    .fm-link {
+      display: grid;
+      place-items: center;
+      min-height: 38px;
+      padding: 0 2px;
+      border: 0;
+      border-radius: 0;
+      font-family: var(--drawing-font);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--drawing-red);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .fm-link + .fm-link {
+      border-left: 1px solid var(--drawing-red);
+    }
+    .fm-link:hover {
+      background: color-mix(in srgb, var(--drawing-red) 8%, transparent);
+      color: var(--drawing-red);
+    }
+    .fm-link:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: -4px;
+    }
+    .fm-copy {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 0 0;
+      font-family: var(--drawing-font);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
     }
   }
 </style>

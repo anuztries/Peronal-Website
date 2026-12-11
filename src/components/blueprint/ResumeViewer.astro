@@ -18,46 +18,76 @@ interface Props {
   filename?: string;
 }
 const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props;
+import "@fontsource/ibm-plex-sans-condensed/500.css";
+import "@fontsource/ibm-plex-sans-condensed/600.css";
+import { getLang, useT } from "../../i18n";
+const lang = getLang(Astro.url);
+const t = useT(lang);
 ---
 
-<dialog class="rv" data-rv data-src={src} aria-labelledby="rv-title">
+<dialog class="rv" data-rv data-src={src} data-l-full={t("rv.full")} data-l-exit={t("rv.exitFull")} data-l-zh={lang === "zh" ? "1" : undefined} aria-labelledby="rv-title">
   <div class="rv__sheet">
     <header class="rv__head">
-      <h2 id="rv-title">Résumé <span>· {src.split("/").pop()}</span></h2>
-      <div class="rv__tools" role="toolbar" aria-label="Résumé viewer controls">
-        <button type="button" class="rv-btn" data-rv-zoom="-1" data-tip="Zoom out" aria-label="Zoom out">
+      <h2 id="rv-title">{t("rv.title")} <span>· {src.split("/").pop()}</span></h2>
+      <div class="rv__tools" role="toolbar" aria-label={t("rv.controls")}>
+        <button type="button" class="rv-btn" data-rv-zoom="-1" data-tip={t("rv.zoomOut")} aria-label={t("rv.zoomOut")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.4 10.4 14 14 M5 7 H9" /></svg>
         </button>
         <output class="rv__zoom bp-num" data-rv-level aria-live="polite">100%</output>
-        <button type="button" class="rv-btn" data-rv-zoom="1" data-tip="Zoom in" aria-label="Zoom in">
+        <button type="button" class="rv-btn" data-rv-zoom="1" data-tip={t("rv.zoomIn")} aria-label={t("rv.zoomIn")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.4 10.4 14 14 M5 7 H9 M7 5 V9" /></svg>
         </button>
         <span class="rv__sep" aria-hidden="true"></span>
-        <button type="button" class="rv-btn" data-rv-full data-tip="Full screen" aria-label="Full screen" aria-pressed="false">
+        <button type="button" class="rv-btn" data-rv-full data-tip={t("rv.full")} aria-label={t("rv.full")} aria-pressed="false">
           <svg class="i-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6 V2 H6 M10 2 H14 V6 M14 10 V14 H10 M6 14 H2 V10" /></svg>
           <svg class="i-exit" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2 V6 H2 M14 6 H10 V2 M10 14 V10 H14 M2 10 H6 V14" /></svg>
         </button>
-        <a class="rv-btn" href={src} target="_blank" rel="noopener" data-tip="Open in new tab" aria-label="Open in new tab">
+        <a class="rv-btn" href={src} target="_blank" rel="noopener" data-tip={t("rv.newTab")} aria-label={t("rv.newTab")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2 H14 V7 M14 2 L7.5 8.5 M12 10 V14 H2 V4 H6" /></svg>
         </a>
-        <a class="rv-btn" href={src} download={filename} data-tip="Download" aria-label="Download PDF">
+        <a class="rv-btn" href={src} download={filename} data-tip={t("rv.download")} aria-label={t("rv.downloadPdf")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 V10 M4.5 6.5 8 10 11.5 6.5 M2.5 11 V14 H13.5 V11" /></svg>
         </a>
         <span class="rv__sep" aria-hidden="true"></span>
-        <button type="button" class="rv-btn" data-rv-close data-tip="Close" aria-label="Close">
+        <button type="button" class="rv-btn" data-rv-close data-tip={t("rv.close")} aria-label={t("rv.close")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5 12.5 12.5 M12.5 3.5 3.5 12.5" /></svg>
         </button>
       </div>
     </header>
-    <div class="rv__body" data-rv-body tabindex="0" aria-label="Résumé pages">
+    <div class="rv__body" data-rv-body tabindex="0" aria-label={t("rv.pages")}>
       <div class="rv__pages" data-rv-pages>
-        <p class="rv__status" data-rv-status>Loading drawing…</p>
+        <p class="rv__status" data-rv-status>{t("rv.loading")}</p>
       </div>
     </div>
   </div>
 </dialog>
 
 <style>
+  /* The viewer is on every page (BaseLayout), so it carries the blueprint
+     tokens itself instead of borrowing them from the home page hero. */
+  .rv {
+    --bp-paper: #f5f7fb;
+    --bp-ink: #1b4aa6;
+    --bp-ink-2: rgb(27 74 166 / 0.62);
+    --bp-ink-3: rgb(27 74 166 / 0.24);
+    --bp-grid: rgb(27 74 166 / 0.06);
+    --bp-grid-major: rgb(27 74 166 / 0.13);
+    --bp-red: #c8372d;
+    --bp-letter: "IBM Plex Sans Condensed", "Inter", ui-sans-serif, sans-serif;
+    --bp-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sb-thumb: color-mix(in srgb, var(--bp-ink) 40%, transparent);
+    --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
+    scrollbar-color: var(--sb-thumb) transparent;
+  }
+  :global(html[data-theme="dark"]) .rv {
+    --bp-paper: #17428f;
+    --bp-ink: #eef4ff;
+    --bp-ink-2: rgb(238 244 255 / 0.62);
+    --bp-ink-3: rgb(238 244 255 / 0.25);
+    --bp-grid: rgb(255 255 255 / 0.04);
+    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-red: #f2705a;
+  }
   .rv {
     width: min(980px, calc(100vw - 32px));
     max-width: none;
@@ -255,14 +285,71 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     from { opacity: 0; transform: translateY(14px) scale(0.985); }
     to { opacity: 1; transform: none; }
   }
+  /* Phones: the sheet hugs the résumé instead of filling the screen.
+     Height follows the pages (fit to width), up to the screen's height;
+     longer documents or zoomed-in pages scroll inside. */
   @media (max-width: 640px) {
-    .rv { width: calc(100vw - 16px); height: calc(100svh - 16px); }
-    .rv__head { flex-wrap: wrap; padding: 8px 8px 8px 12px; gap: 6px; }
+    .rv {
+      width: calc(100vw - 10px);
+      /* fit-content, not auto: a modal dialog with auto height stretches to
+         the whole screen. This way it hugs the page and sits centred. */
+      height: fit-content;
+      max-height: calc(100svh - 10px);
+    }
+    .rv__sheet {
+      height: auto;
+      max-height: calc(100svh - 10px);
+      outline-offset: -6px;
+    }
+    .rv__head { margin: 6px 6px 0; padding: 6px 2px 6px 10px; gap: 6px; }
+    .rv__head h2 { font-size: 13px; letter-spacing: 0.12em; }
     .rv__head h2 span { display: none; }
-    .rv__body { padding: 12px; }
+    .rv__tools { gap: 0; }
+    .rv__body {
+      margin: 0 6px 6px;
+      padding: 20px 4px 22px;
+      scrollbar-gutter: auto;
+      min-height: 160px;
+    }
+    .rv__pages { gap: 14px; }
+    .rv__pages :global(.rv-page) { outline-offset: 3px; }
     .rv__sep { margin: 0 2px; }
     .rv-btn { width: 30px; height: 30px; }
     .rv-btn::after, .rv-btn::before { display: none; } /* no hover on touch */
+
+    /* Full screen on phones: the real screen (Fullscreen API where the
+       browser has it), edge to edge. The sheet keeps its toolbar and a
+       hairline frame; the page fills the width and sits centred on the
+       drafting paper below the toolbar. */
+    .rv.is-full,
+    .rv.is-full .rv__sheet {
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+    }
+    .rv.is-full .rv__sheet {
+      border-width: 1px;
+      outline: 0;
+      animation: none;
+    }
+    .rv.is-full .rv__head {
+      margin: 0;
+      padding: calc(6px + env(safe-area-inset-top)) 4px 6px 12px;
+      background: var(--bp-paper);
+    }
+    .rv.is-full .rv__body {
+      margin: 0;
+      padding: 10px 2px calc(10px + env(safe-area-inset-bottom));
+    }
+    .rv.is-full .rv__pages {
+      min-height: 100%;
+      justify-content: center;
+    }
+  }
+  @media (max-width: 360px) {
+    /* the zoom read-out is the first thing to go on the smallest phones */
+    .rv__zoom { display: none; }
+    .rv-btn { width: 28px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .rv, .rv__sheet { transition: none; animation: none !important; }
@@ -281,6 +368,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     const level = dlg.querySelector<HTMLOutputElement>("[data-rv-level]")!;
     const fullBtn = dlg.querySelector<HTMLButtonElement>("[data-rv-full]")!;
     const zoomBtns = Array.from(dlg.querySelectorAll<HTMLButtonElement>("[data-rv-zoom]"));
+    const phone = matchMedia("(max-width: 640px)");
     const STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
     let doc: any = null;
@@ -298,7 +386,9 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
 
     const computeFit = () => {
       if (!pages.length) return;
-      const avail = body.clientWidth - 2 * parseFloat(getComputedStyle(body).paddingLeft) - 12;
+      const cs = getComputedStyle(body);
+      const edge = phone.matches; // phones: the page runs nearly edge to edge
+      const avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (edge ? 8 : 12);
       fit = Math.max(0.3, Math.min(1.6, avail / pages[0].w));
     };
 
@@ -366,7 +456,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
           const box = document.createElement("div");
           box.className = "rv-page";
           box.setAttribute("role", "img");
-          box.setAttribute("aria-label", `Résumé, page ${i} of ${doc.numPages}`);
+          box.setAttribute("aria-label", dlg.dataset.lZh ? `简历，第 ${i} / ${doc.numPages} 页` : `Résumé, page ${i} of ${doc.numPages}`);
           const canvas = document.createElement("canvas");
           box.append(canvas);
           pagesEl.append(box);
@@ -376,7 +466,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
         layout();
       } catch (err) {
         console.error(err);
-        pagesEl.innerHTML = `<p class="rv__status">This browser couldn't draw the PDF here. <a href="${src}" target="_blank" rel="noopener">Open it in a new tab</a>.</p>`;
+        pagesEl.innerHTML = dlg.dataset.lZh ? `<p class="rv__status">此浏览器无法在这里显示 PDF。<a href="${src}" target="_blank" rel="noopener">在新标签页中打开</a>。</p>` : `<p class="rv__status">This browser couldn't draw the PDF here. <a href="${src}" target="_blank" rel="noopener">Open it in a new tab</a>.</p>`;
       }
     };
 
@@ -401,16 +491,32 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     };
 
     zoomBtns.forEach((b) => b.addEventListener("click", () => setZoom(Number(b.dataset.rvZoom))));
-    fullBtn.addEventListener("click", () => {
-      const on = dlg.classList.toggle("is-full");
+    // Full screen. Desktop: the sheet fills the tab. Phones: the sheet
+    // fills the actual screen (Fullscreen API where the browser has it).
+    const setFull = (on: boolean) => {
+      dlg.classList.toggle("is-full", on);
       fullBtn.setAttribute("aria-pressed", String(on));
-      fullBtn.dataset.tip = on ? "Exit full screen" : "Full screen";
+      fullBtn.dataset.tip = (on ? dlg.dataset.lExit : dlg.dataset.lFull) ?? "";
       fullBtn.setAttribute("aria-label", fullBtn.dataset.tip);
+      if (phone.matches) {
+        const fsEl = document.fullscreenElement;
+        if (on && !fsEl && dlg.requestFullscreen) dlg.requestFullscreen().catch(() => {});
+        if (!on && fsEl) document.exitFullscreen().catch(() => {});
+      }
       // refit after the size transition
       setTimeout(() => {
         computeFit();
         layout();
-      }, 380);
+      }, phone.matches ? 120 : 380);
+    };
+    fullBtn.addEventListener("click", () => setFull(!dlg.classList.contains("is-full")));
+    // leaving browser full screen (back gesture, Esc) leaves ours too
+    const onFsChange = () => {
+      if (!document.fullscreenElement && phone.matches && dlg.classList.contains("is-full")) setFull(false);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    dlg.addEventListener("close", () => {
+      if (dlg.classList.contains("is-full")) setFull(false);
     });
     dlg.querySelector("[data-rv-close]")!.addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => {
@@ -443,6 +549,7 @@ const { src = "/resume.pdf", filename = "Anuj-Khatri-Resume.pdf" } = Astro.props
     document.addEventListener("click", onClick, true);
 
     return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
       removeEventListener("resize", onResize);
       document.removeEventListener("click", onClick, true);
       if (dlg.open) dlg.close();

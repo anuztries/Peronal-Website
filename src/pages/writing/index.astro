@@ -1,11 +1,16 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import BackLink from "../../components/layout/BackLink.astro";
 import BlogCard from "../../components/cards/BlogCard.astro";
 import { getCollection } from "astro:content";
+import { getLang, useT, lp, fmtDate } from "../../i18n";
+import { localizeAll } from "../../i18n/content";
 
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const allPosts = await getCollection("blog");
 
-const posts = allPosts
+const posts = (await localizeAll("blog", allPosts, lang))
   .filter(function (post) {
     return !post.data.draft;
   })
@@ -14,32 +19,32 @@ const posts = allPosts
   });
 ---
 
-<BaseLayout title="WRITING | Anuj Khatri">
+<BaseLayout title={t("writing.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-002</span>
 
-        <h1 class="page-title">MY WRITING</h1>
+        <h1 class="page-title">{t("writing.heading")}</h1>
 
         <p class="page-subtitle">
-          Occasional essays and notes. No schedule, no promises.
+          {t("writing.subtitle")}
         </p>
       </div>
 
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">TOTAL POSTS:</span>
+          <span class="spec-label">{t("writing.total")}</span>
           <span class="spec-value">{posts.length}</span>
         </div>
 
         <div class="spec-item">
-          <span class="spec-label">LATEST REV:</span>
+          <span class="spec-label">{t("writing.latest")}</span>
           <span class="spec-value">
             {posts[0]?.data?.date
-              ? new Date(posts[0].data.date).toLocaleDateString()
-              : "N/A"}
+              ? fmtDate(posts[0].data.date, lang, { year: "numeric", month: "numeric", day: "numeric" })
+              : t("common.na")}
           </span>
         </div>
       </div>
@@ -49,19 +54,20 @@ const posts = allPosts
     <div class="w-full mx-auto px-4 flex flex-col gap-10">
       <!-- Newsletter Signup -->
       <div class="flex flex-col gap-3">
-        <p class="font-mono text-sm text-gray-500">
-          Sign up to be notified when I write stuff:
+        <p class="signup-lead font-mono text-sm">
+          {t("writing.signup")}
         </p>
 
         <div class="flex flex-row gap-2">
           <input
             type="email"
             placeholder="your@email.com"
-            class="font-sans text-sm border border-gray-300 rounded px-3 py-2 flex-1 bg-white focus:outline-none focus:border-gray-500 transition-colors"
+            aria-label={t("writing.emailAria")}
+            class="signup-input font-sans text-sm rounded px-3 py-2 flex-1 min-w-0 focus:outline-none transition-colors"
           />
 
-          <button class="font-mono text-sm border border-gray-300 bg-gray-100 px-4 py-2 rounded hover:bg-gray-200 hover:border-gray-500 transition-colors">
-            [ SUBMIT ]
+          <button class="signup-btn shrink-0 whitespace-nowrap font-mono text-sm px-4 py-2 rounded transition-colors">
+            {t("writing.submit")}
           </button>
         </div>
       </div>
@@ -72,28 +78,23 @@ const posts = allPosts
       <!-- Posts Grid: Two Columns -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full" data-reveal="stagger">
         {posts.length === 0 && (
-          <p class="font-mono text-sm text-gray-400">[ no posts yet ]</p>
+          <p class="font-mono text-sm text-gray-400">{t("writing.empty")}</p>
         )}
 
-        {posts.map(function (post) {
+        {posts.map(function (post, index) {
           return (
             <BlogCard
+              docNumber={"DOC-" + String(index + 1).padStart(3, "0")}
               title={post.data.title}
               description={post.data.description}
               date={post.data.date}
-              url={"/writing/" + post.id}
+              url={lp("/writing/" + post.id, lang)}
             />
           );
         })}
       </div>
 
-      <!-- Back Link -->
-      <a
-        href="/"
-        class="font-mono text-sm text-gray-400 hover:text-black transition-colors w-fit"
-      >
-        [ ← BACK TO HOMEPAGE ]
-      </a>
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>
@@ -150,7 +151,10 @@ const posts = allPosts
     flex-direction: column;
     gap: 12px;
     padding: 16px 20px;
-    background: rgba(125, 125, 125, 0.03);
+    /* frosted: the card colour at ~70%, the grid softly visible behind */
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     border: 1px solid var(--border-color);
   }
 
@@ -174,6 +178,52 @@ const posts = allPosts
     font-weight: 600;
   }
 
+  /* ── Newsletter signup ──
+     Light: the original look (white field, light-grey key, grey borders).
+     Dark: the same parts drawn in the dark sheet's card colours. */
+  .signup-lead {
+    color: #6b7280;
+  }
+  .signup-input {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: var(--text-primary);
+  }
+  .signup-input:focus {
+    border-color: #6b7280;
+  }
+  .signup-btn {
+    border: 1px solid #d1d5db;
+    background: #f3f4f6;
+    color: var(--text-primary);
+  }
+  .signup-btn:hover {
+    border-color: #6b7280;
+    background: #e5e7eb;
+  }
+  :global(html[data-theme="dark"]) .signup-lead {
+    color: var(--text-secondary);
+  }
+  :global(html[data-theme="dark"]) .signup-input {
+    border-color: var(--border-color);
+    background: var(--bg-card);
+  }
+  :global(html[data-theme="dark"]) .signup-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+  }
+  :global(html[data-theme="dark"]) .signup-input:focus {
+    border-color: var(--schematic-blue);
+  }
+  :global(html[data-theme="dark"]) .signup-btn {
+    border-color: var(--schematic-blue);
+    background: color-mix(in srgb, var(--schematic-blue) 12%, var(--bg-card));
+    color: var(--schematic-blue-light);
+  }
+  :global(html[data-theme="dark"]) .signup-btn:hover {
+    background: color-mix(in srgb, var(--schematic-blue) 22%, var(--bg-card));
+  }
+
   @media (max-width: 768px) {
     .page-header {
       flex-direction: column;
@@ -182,6 +232,34 @@ const posts = allPosts
 
     .page-title {
       font-size: 24px;
+    }
+  }
+
+  /* Phones: the stats become one short strip under the title,
+     count on the left, latest revision on the right. */
+  @media (max-width: 880px) {
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+      margin-bottom: 32px;
+      padding-bottom: 22px;
+    }
+    .title-block {
+      gap: 8px;
+    }
+    .specs-block {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+    }
+    .spec-item {
+      gap: 8px;
+    }
+    .spec-item:last-child {
+      justify-content: flex-end;
     }
   }
 </style>

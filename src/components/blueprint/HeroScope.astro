@@ -1,4 +1,6 @@
 ---
+import { getLang, useT } from "../../i18n";
+const t = useT(getLang(Astro.url));
 /**
  * HeroScope.astro: the signal view on the blueprint sheet, drawn like a
  * datasheet timing diagram rather than a glowing oscilloscope screen.
@@ -47,7 +49,7 @@ const idle: string[] = [];
 for (let x = 0; x <= VW * 2; x += 1) idle.push(`${x === 0 ? "M" : "L"}${x} ${signal(x).toFixed(2)}`);
 ---
 
-<figure class="scope" role="img" aria-label="Signal timing diagram. Hover a chip pin to probe it.">
+<figure class="scope" role="img" aria-label={t("scope.aria")} data-hint={t("scope.hint")} data-title={t("scope.title")} data-zh={getLang(Astro.url) === "zh" ? "1" : undefined}>
   <div class="scope__plot">
     <!-- No aria-hidden here: the sheet hides svg[aria-hidden] on mobile -->
     <svg viewBox={`0 0 ${VW} ${H}`} preserveAspectRatio="none" focusable="false">
@@ -73,8 +75,8 @@ for (let x = 0; x <= VW * 2; x += 1) idle.push(`${x === 0 ? "M" : "L"}${x} ${sig
     <div class="scope__bytes" data-scope-bytes aria-hidden="true"></div>
   </div>
   <figcaption class="scope__cap">
-    <span data-probe-title>CH1 · Signal</span>
-    <span class="scope__probe" data-probe-label>Hover a pin to probe</span>
+    <span data-probe-title>{t("scope.title")}</span>
+    <span class="scope__probe" data-probe-label>{t("scope.hint")}</span>
   </figcaption>
 </figure>
 
@@ -278,8 +280,9 @@ for (let x = 0; x <= VW * 2; x += 1) idle.push(`${x === 0 ? "M" : "L"}${x} ${sig
       const title = scope.querySelector("[data-probe-title]");
       const pin = scope.querySelector("[data-probe-pin]");
       const bytes = scope.querySelector<HTMLElement>("[data-scope-bytes]");
-      if (label) label.textContent = detail ? `Pin ${detail.pin} · "${text}" · ${text.length} bytes` : "Hover a pin to probe";
-      if (title) title.textContent = detail ? "Timing diagram" : "CH1 · Signal";
+      const zh = !!scope.dataset.zh;
+      if (label) label.textContent = detail ? (zh ? `引脚 ${detail.pin} · "${text}" · ${new TextEncoder().encode(text).length} 字节` : `Pin ${detail.pin} · "${text}" · ${text.length} bytes`) : (scope.dataset.hint ?? "");
+      if (title) title.textContent = detail ? (zh ? "时序图" : "Timing diagram") : (scope.dataset.title ?? "");
       if (pin) pin.textContent = detail ? `P${detail.pin}` : "D";
       if (!detail) return;
       scope.querySelector("[data-scope-clk]")?.setAttribute("d", clockPath(n));

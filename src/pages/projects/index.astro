@@ -1,38 +1,43 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import BackLink from "../../components/layout/BackLink.astro";
 import ProjectCard from "../../components/cards/ProjectCard.astro";
 import { getCollection } from "astro:content";
+import { getLang, useT, lp, fmtDate } from "../../i18n";
+import { localizeAll } from "../../i18n/content";
 
+const lang = getLang(Astro.url);
+const t = useT(lang);
 const allProjects = await getCollection("projects");
 
-const publishedProjects = allProjects
+const publishedProjects = (await localizeAll("projects", allProjects, lang))
   .filter((post) => !post.data.draft)
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
-<BaseLayout title="PROJECTS | Anuj Khatri">
+<BaseLayout title={t("projects.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-001</span>
-        <h1 class="page-title">ENGINEERING PROJECTS</h1>
+        <h1 class="page-title">{t("projects.heading")}</h1>
         <p class="page-subtitle">
-          A collection of hardware and embedded systems designs
+          {t("projects.subtitle")}
         </p>
       </div>
 
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">TOTAL PROJECTS:</span>
+          <span class="spec-label">{t("projects.total")}</span>
           <span class="spec-value">{publishedProjects.length}</span>
         </div>
         <div class="spec-item">
-          <span class="spec-label">LATEST REV:</span>
+          <span class="spec-label">{t("projects.latest")}</span>
           <span class="spec-value">
             {publishedProjects[0]?.data?.date
-              ? new Date(publishedProjects[0].data.date).toLocaleDateString()
-              : "N/A"}
+              ? fmtDate(publishedProjects[0].data.date, lang, { year: "numeric", month: "numeric", day: "numeric" })
+              : t("common.na")}
           </span>
         </div>
       </div>
@@ -42,7 +47,7 @@ const publishedProjects = allProjects
     <div class="projects-full-grid" data-reveal="stagger">
       {publishedProjects.map((project, index) => (
         <ProjectCard
-          url={`/projects/${project.id}`}
+          url={lp(`/projects/${project.id}`, lang)}
           title={project.data.title}
           description={project.data.description}
           thumbnail={project.data.thumbnail}
@@ -66,16 +71,14 @@ const publishedProjects = allProjects
           <rect x="3" y="3" width="18" height="18" rx="2" />
           <path d="M9 9h6M9 13h6M9 17h4" />
         </svg>
-        <p class="empty-text">[ NO PROJECTS LOADED ]</p>
-        <p class="empty-subtext">Check back soon for new designs</p>
+        <p class="empty-text">{t("projects.empty")}</p>
+        <p class="empty-subtext">{t("projects.emptySub")}</p>
       </div>
     )}
 
     <!-- Back to home -->
     <div class="back-link-container">
-      <a href="/" class="back-link">
-        [RETURN TO HOME]
-      </a>
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>
@@ -132,7 +135,10 @@ const publishedProjects = allProjects
     flex-direction: column;
     gap: 12px;
     padding: 16px 20px;
-    background: rgba(125, 125, 125, 0.03);
+    /* frosted: the card colour at ~70%, the grid softly visible behind */
+    background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     border: 1px solid var(--border-color);
   }
 
@@ -197,21 +203,7 @@ const publishedProjects = allProjects
   }
 
   .back-link-container {
-    padding-top: 40px;
-    border-top: 1px dashed var(--border-color);
-  }
-
-  .back-link {
-    font-family: var(--drawing-font);
-    font-size: 11px;
-    color: var(--drawing-red);
-    text-decoration: none;
-    letter-spacing: 0.05em;
-    transition: color var(--ui-fast) var(--ui-ease);
-  }
-
-  .back-link:hover {
-    color: var(--drawing-red-light);
+    margin-top: 8px;
   }
 
   @media (max-width: 768px) {
@@ -226,6 +218,33 @@ const publishedProjects = allProjects
 
     .projects-full-grid {
       grid-template-columns: 1fr;
+    }
+  }
+  /* Phones: the stats become one short strip under the title,
+     count on the left, latest revision on the right. */
+  @media (max-width: 880px) {
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+      margin-bottom: 32px;
+      padding-bottom: 22px;
+    }
+    .title-block {
+      gap: 8px;
+    }
+    .specs-block {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+    }
+    .spec-item {
+      gap: 8px;
+    }
+    .spec-item:last-child {
+      justify-content: flex-end;
     }
   }
 </style>

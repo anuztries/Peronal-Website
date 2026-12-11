@@ -9,15 +9,20 @@ import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import Crosshair from "../components/layout/Crosshair.jsx";
 import Footer from "../components/layout/Footer.astro";
-import ThemeToggle from "../components/layout/ThemeToggle.astro";
+import SettingsMenu from "../components/layout/SettingsMenu.astro";
 import Navigation from "../components/layout/Navigation.astro";
+import MobileNav from "../components/layout/MobileNav.astro";
+import ResumeViewer from "../components/blueprint/ResumeViewer.astro";
+import { getLang, useT, LANGS, LOCALE, switchPath } from "../i18n";
 
-const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeToggle = true } =
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true } =
   Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={LOCALE[lang]}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
@@ -26,8 +31,9 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     <meta name="generator" content={Astro.generator} />
     <meta
       name="description"
-      content="Computer/Electronics Hardware Engineer portfolio - PCB design, embedded systems, FPGA development"
+      content={t("site.description")}
     />
+    {LANGS.map((l) => <link rel="alternate" hreflang={LOCALE[l]} href={new URL(switchPath(Astro.url, l), Astro.site ?? Astro.url).href} />)}
     <title>{title}</title>
     <!--
       Page-to-page view transitions for every page that uses this layout
@@ -58,12 +64,17 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
     </script>
   </head>
   <body>
-    {showThemeToggle && <ThemeToggle />}
+    <!-- phones and tablets only (≤ 880px); hidden on desktop -->
+    <MobileNav />
+    <!-- desktop: one settings gear (theme + language), top right -->
+    {showThemeToggle && <SettingsMenu variant="fixed" />}
     <!-- {showNav && <Navigation />} -->
     <!-- the crosshair cursor stays put across page changes -->
     <Crosshair client:load transition:persist="crosshair" />
     <slot />
     <Footer />
+    <!-- the résumé opens in place from any résumé link, on every page -->
+    <ResumeViewer />
     <script>
       import "../scripts/reveal";
     </script>
@@ -74,5 +85,20 @@ const { title = "Anuj Khatri | Hardware Engineer", showNav = true, showThemeTogg
   body {
     margin: 0;
     width: 100%;
+  }
+  /* Phones: on a short page (a brief post) the footer sits at the bottom
+     of the screen, not straight after the content halfway up. */
+  @media (max-width: 880px) {
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+    body > :global(*) {
+      width: 100%;
+    }
+    body > :global(footer) {
+      margin-top: auto;
+    }
   }
 </style>

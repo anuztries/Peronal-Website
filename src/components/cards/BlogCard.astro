@@ -1,7 +1,10 @@
 ---
+import { getLang, useT, fmtDate } from "../../i18n";
 const { title, description, date, url, docNumber = "DOC-001" } = Astro.props;
 
-const dateStr = new Date(date).toLocaleDateString("en-US", {
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const dateStr = fmtDate(date, lang, {
   year: "numeric",
   month: "short",
   day: "numeric",
@@ -13,7 +16,7 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
     <!-- Technical Drawing Header -->
     <div class="blog-header">
       <span class="doc-number">{docNumber}</span>
-      <div class="revision-badge">REV A</div>
+      <div class="revision-badge">{t("card.rev")}</div>
     </div>
 
     <!-- Blog Content -->
@@ -24,11 +27,11 @@ const dateStr = new Date(date).toLocaleDateString("en-US", {
 
       <div class="blog-footer">
         <div class="date-block">
-          <span class="date-label">DATE:</span>
+          <span class="date-label">{t("card.date")}</span>
           <span class="date-value">{dateStr}</span>
         </div>
 
-        <span class="read-more">[ READ DOCUMENTATION ]</span>
+        <span class="read-more">{t("card.readDoc")}</span>
       </div>
     </div>
   </div>

@@ -1,0 +1,100 @@
+---
+/**
+ * BackLink.astro: the one "return to the previous page" control, used at
+ * the foot of every page that has one (projects, writing, a project, a
+ * post, contact). Drawn like two cells of a title block: a red arrow cell
+ * and the label. Left-aligned on desktop, centred on phones.
+ */
+interface Props {
+  href: string;
+  label: string;
+}
+import { getLang, lp } from "../../i18n";
+const { label } = Astro.props;
+// links are written in English ("/projects"); this points them at the
+// page in the reader's language
+const href = lp(Astro.props.href, getLang(Astro.url));
+---
+
+<div class="backlink-row">
+  <a href={href} class="backlink">
+    <span class="backlink__arrow" aria-hidden="true">
+      <svg viewBox="0 0 12 12"><path d="M10 6 H2.5 M5.5 3 L2.5 6 L5.5 9" /></svg>
+    </span>
+    <span class="backlink__label">{label}</span>
+  </a>
+</div>
+
+<style>
+  .backlink-row {
+    display: flex;
+    justify-content: flex-start;
+    padding-top: 32px;
+    border-top: 1px dashed var(--border-color);
+  }
+
+  .backlink {
+    display: inline-flex;
+    align-items: stretch;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--drawing-radius);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-family: var(--drawing-font);
+    transition:
+      border-color var(--ui-fast) var(--ui-ease),
+      color var(--ui-fast) var(--ui-ease),
+      background-color var(--ui-fast) var(--ui-ease);
+  }
+  .backlink__arrow {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    border-right: 1px solid var(--border-color);
+    color: var(--drawing-red);
+    transition: border-color var(--ui-fast) var(--ui-ease);
+  }
+  .backlink__arrow svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    transition: transform var(--ui) var(--ui-ease);
+  }
+  .backlink__label {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .backlink:hover {
+    border-color: var(--drawing-red);
+    background: color-mix(in srgb, var(--drawing-red) 5%, var(--bg-card));
+    color: var(--text-primary);
+  }
+  .backlink:hover .backlink__arrow {
+    border-color: var(--drawing-red);
+  }
+  .backlink:hover .backlink__arrow svg {
+    transform: translateX(-2px);
+  }
+  .backlink:focus-visible {
+    outline: 2px dashed var(--drawing-red);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 880px) {
+    .backlink-row {
+      justify-content: center;
+      padding-top: 26px;
+    }
+  }
+</style>

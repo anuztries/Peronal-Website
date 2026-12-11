@@ -1,0 +1,905 @@
+---
+/**
+ * MobileNav.astro: the navbar for phones and tablets (≤ 880px wide).
+ * Desktop never shows it; there the hero's chip pins and the fixed theme
+ * switch do this job.
+ *
+ * Drawn like the strip along the top of a drawing sheet: the name with the
+ * hero's red tick on the left, the theme switch and a MENU key on the
+ * right. The menu drops down as a small "sheet index": numbered rows for
+ * the pages, then the outside links as bracketed tags, like the footer.
+ *
+ * On the home page (phones) the bar is assembled from the hero as you
+ * scroll, see morph() below: the name starts in a title box at the top of
+ * the hero and travels up into the bar, the chip's pin links stream into
+ * the MENU key, and the spec card's EIE · UESTC folds in under the name.
+ */
+import ThemeToggle from "./ThemeToggle.astro";
+import LangSwitch from "./LangSwitch.astro";
+import { getLang, useT, lp, stripLang } from "../../i18n";
+import { SOCIALS } from "../../config/social";
+
+const lang = getLang(Astro.url);
+const t = useT(lang);
+
+const pages = [
+  { href: "/", label: t("nav.home") },
+  { href: "/projects", label: t("nav.projects") },
+  { href: "/writing", label: t("nav.writing") },
+  { href: "/contact", label: t("nav.contact") },
+  { href: "/resume.pdf", label: t("nav.resume"), resume: true },
+];
+
+const socials = SOCIALS;
+
+const path = stripLang(Astro.url.pathname).replace(/\/$/, "") || "/";
+const isActive = (href: string) =>
+  href === "/" ? path === "/" || path === "/index" : path === href || path.startsWith(href + "/");
+---
+
+<header class="mnav" data-mnav>
+  <div class="mnav__bar">
+    <a href={lp("/", lang)} class="mnav__id" aria-label={t("nav.homeAria")}>
+      <span class="mnav__name"><span class="mnav__name-text" data-typer>Anuj Khatri</span><span class="mnav__caret" aria-hidden="true"></span></span>
+      <span class="mnav__sub">{t("nav.sub")}</span>
+    </a>
+
+    <div class="mnav__tools">
+      <button
+        type="button"
+        class="mnav__menu"
+        aria-expanded="false"
+        aria-controls="mnav-panel"
+        data-mnav-btn
+      >
+        <span class="mnav__menu-word">{t("nav.menu")}</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path class="l1" d="M2 4.5 H14" />
+          <path class="l2" d="M2 8 H14" />
+          <path class="l3" d="M2 11.5 H14" />
+        </svg>
+      </button>
+
+      <!-- Settings: a gear with a small popover. Each setting is one row
+           (label left, control right); to add one, add another
+           <li class="mset__row">. Phones only for now (the whole navbar is). -->
+      <div class="mset" data-mset>
+        <button
+          type="button"
+          class="mset__btn"
+          aria-expanded="false"
+          aria-controls="mset-panel"
+          aria-label={t("settings.title")}
+          data-tip={t("settings.title")}
+          data-mset-btn
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        <div id="mset-panel" class="mset__panel" role="group" aria-label={t("settings.title")} data-mset-panel>
+          <p class="mnav__cap"><span>{t("settings.title")}</span><span>{t("settings.group")}</span></p>
+          <ul class="mset__list">
+            <li class="mset__row">
+              <span class="mset__label">{t("settings.theme")}</span>
+              <span class="mset__ctl"><ThemeToggle variant="nav" /></span>
+            </li>
+            <li class="mset__row">
+              <span class="mset__label">{t("settings.language")}</span>
+              <span class="mset__ctl"><LangSwitch variant="nav" /></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav id="mnav-panel" class="mnav__panel" aria-label={t("nav.site")} data-mnav-panel>
+    <p class="mnav__cap"><span>{t("nav.sheetIndex")}</span><span>Rev C</span></p>
+    <ol class="mnav__pages">
+      {
+        pages.map((p, i) => (
+          <li>
+            <a
+              href={lp(p.href, lang)}
+              class:list={["mnav__row", { "is-active": isActive(p.href) }]}
+              aria-current={isActive(p.href) ? "page" : undefined}
+              data-astro-reload={p.resume ? true : undefined}
+              data-resume={p.resume ? true : undefined}
+            >
+              <span class="mnav__no">{String(i + 1).padStart(2, "0")}</span>
+              <span class="mnav__lbl">{p.label}</span>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6 H9 M6.5 3.5 L9 6 L6.5 8.5" /></svg>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <ul class="mnav__socials">
+      {
+        socials.map((s) => (
+          <li>
+            <a href={s.href} class="mnav__tag" target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>
+              [{s.label}]
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="mnav__scrim" data-mnav-scrim aria-hidden="true"></div>
+</header>
+
+<script>
+  import { onPage } from "../../scripts/lifecycle";
+
+  onPage(() => {
+    const nav = document.querySelector<HTMLElement>("[data-mnav]");
+    const btn = nav?.querySelector<HTMLButtonElement>("[data-mnav-btn]");
+    const panel = nav?.querySelector<HTMLElement>("[data-mnav-panel]");
+    const scrim = nav?.querySelector<HTMLElement>("[data-mnav-scrim]");
+    const mset = nav?.querySelector<HTMLElement>("[data-mset]");
+    const sbtn = nav?.querySelector<HTMLButtonElement>("[data-mset-btn]");
+    if (!nav || !btn || !panel || !scrim || !mset || !sbtn) return;
+
+    // one popup at a time: the menu or the settings
+    const setMenu = (open: boolean) => {
+      nav.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) setSettings(false);
+    };
+    const setSettings = (open: boolean) => {
+      mset.classList.toggle("is-open", open);
+      nav.classList.toggle("is-set-open", open);
+      sbtn.setAttribute("aria-expanded", String(open));
+      if (open) setMenu(false);
+    };
+    const closeAll = () => (setMenu(false), setSettings(false));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (nav.classList.contains("is-open")) (setMenu(false), btn.focus());
+      if (mset.classList.contains("is-open")) (setSettings(false), sbtn.focus());
+    };
+    // a slim shadow under the bar once the page has scrolled under it
+    const onScroll = () => nav.classList.toggle("is-scrolled", scrollY > 4);
+
+    btn.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+    sbtn.addEventListener("click", () => setSettings(!mset.classList.contains("is-open")));
+    scrim.addEventListener("click", closeAll);
+    panel.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", onKey);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const stopMorph = morph(nav);
+
+    return () => {
+      stopMorph?.();
+      document.removeEventListener("keydown", onKey);
+      removeEventListener("scroll", onScroll);
+    };
+  });
+
+  /* ---------------- Home page: the hero assembles the navbar ----------------
+   * At the top of the home page the bar is invisible: only the name (in its
+   * title box, top left of the hero) and the settings gear (top right) show.
+   * Scrolling builds the bar out of the hero, in one sequence:
+   *
+   *   name     the bar's own name, drawn larger over the hero's title box,
+   *            glides into its place on the left as the bar's paper fades in
+   *   menu     as the chip's pin rows reach the bar, each drifts toward the
+   *            MENU key, shrinks and fades, while the key opens out in step
+   *   info     as the spec card passes under the bar it fades and tips up,
+   *            and EIE · UESTC wipes in under the name
+   *
+   * Targets come from scroll position; the drawn values ease toward them
+   * every frame (like anime.js onScroll's "sync"), so flicks and momentum
+   * scrolling glide instead of jumping, and everything runs backwards too.
+   * Phones only, not with reduced motion; all of it is undone on leave.
+   */
+  function morph(nav: HTMLElement) {
+    const sec = document.querySelector<HTMLElement>("[data-bp]");
+    const slot = sec?.querySelector<HTMLElement>("[data-nameslot]");
+    const spec = sec?.querySelector<HTMLElement>(".bp-spec");
+    const bar = nav.querySelector<HTMLElement>(".mnav__bar");
+    const id = nav.querySelector<HTMLElement>(".mnav__id");
+    const menu = nav.querySelector<HTMLElement>(".mnav__menu");
+    if (!sec || !slot || !bar || !id || !menu) return;
+
+    const phone = matchMedia("(max-width: 880px)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    // the chip's link labels (not the hidden ones in the life-circuit drawing)
+    const pins = Array.from(sec.querySelectorAll<HTMLElement>(".bp-chip .pin"));
+    const S = 1.55; // the name's size in the hero, relative to the bar
+    const NAME_RUN = 150; // scroll distance over which the name docks
+    const ZONE = 190; // how far below the bar the pins / spec start to move
+    const SYNC = 0.2; // share of the remaining distance covered per frame
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+    // drawn (smoothed) values
+    const cur = { name: 0, menu: 0, sub: 0, pins: pins.map(() => 0) };
+    let tgt = { name: 0, menu: 0, sub: 0, pins: pins.map(() => 0) };
+    let raf = 0;
+    let on = false;
+    let menuW = 0;
+    let start = { x: 0, y: 0 }; // name's hero position (centre, at scroll 0)
+
+    const reset = () => {
+      on = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      sec.classList.remove("is-morph");
+      nav.classList.remove("is-morphing", "menu-live");
+      id.style.transform = "";
+      for (const v of ["--box", "--sub", "--bar", "--m"]) nav.style.removeProperty(v);
+      for (const p of pins) (p.style.transform = ""), (p.style.opacity = "");
+      if (spec) (spec.style.transform = ""), (spec.style.opacity = "");
+      slot.style.width = "";
+      slot.style.height = "";
+    };
+
+    // where everything should be for the current scroll position
+    const measure = () => {
+      const b = bar.getBoundingClientRect();
+      tgt.name = clamp(scrollY / NAME_RUN);
+      tgt.pins = pins.map((p) => clamp((b.bottom + ZONE - p.getBoundingClientRect().top) / ZONE));
+      tgt.menu = pins.length ? tgt.pins.reduce((a, k) => a + k, 0) / pins.length : 1;
+      if (spec) {
+        const r = spec.getBoundingClientRect();
+        tgt.sub = clamp((b.bottom + 240 - r.top) / (240 + r.height * 0.5));
+      } else tgt.sub = 1;
+    };
+
+    const draw = () => {
+      const b = bar.getBoundingClientRect();
+      const w = id.offsetWidth;
+      const h = id.offsetHeight;
+      const fcx = b.left + id.offsetLeft + w / 2; // resting centre in the bar
+      const fcy = b.top + id.offsetTop + h / 2;
+
+      // name: hero title box → bar, with the bar's paper fading in
+      const n = ease(cur.name);
+      const sc = S + (1 - S) * n;
+      const cx = start.x + (fcx - start.x) * n;
+      const cy = start.y + (fcy - start.y) * n;
+      id.style.transform = `translate(${(cx - fcx).toFixed(2)}px, ${(cy - fcy).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      nav.style.setProperty("--box", (1 - n).toFixed(3));
+      nav.style.setProperty("--bar", n.toFixed(3));
+
+      // menu: the key opens out as the pins stream into it
+      const m = ease(cur.menu);
+      nav.style.setProperty("--m", m.toFixed(3));
+      nav.classList.toggle("menu-live", m > 0.6);
+      const tx = b.right - (b.right - menu.getBoundingClientRect().right) - menuW / 2; // the key's centre once open
+      const ty = b.top + b.height / 2;
+      pins.forEach((p, i) => {
+        const k = cur.pins[i];
+        if (k < 0.002) return void ((p.style.transform = ""), (p.style.opacity = ""));
+        const kk = ease(k);
+        // the pin's own (untransformed) box: its layout position this frame
+        const r = p.getBoundingClientRect();
+        const pcx = r.left + r.width / 2 - (Number(p.dataset.dx) || 0);
+        const pcy = r.top + r.height / 2 - (Number(p.dataset.dy) || 0);
+        const dx = (tx - pcx) * kk * 0.9;
+        const dy = Math.min(0, ty - pcy) * kk * 0.25;
+        p.dataset.dx = String(dx);
+        p.dataset.dy = String(dy);
+        p.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 - 0.6 * kk).toFixed(3)})`;
+        p.style.opacity = (1 - kk).toFixed(3);
+      });
+
+      // info: the card folds up, EIE · UESTC appears under the name
+      const u = ease(cur.sub);
+      nav.style.setProperty("--sub", u.toFixed(3));
+      if (spec) {
+        spec.style.transformOrigin = "0 0";
+        spec.style.transform = u ? `translateY(${(u * 12).toFixed(1)}px) scale(${(1 - 0.1 * u).toFixed(3)})` : "";
+        spec.style.opacity = u ? (1 - u * 0.85).toFixed(3) : "";
+      }
+    };
+
+    const step = () => {
+      raf = 0;
+      if (!on) return;
+      measure();
+      let moving = false;
+      const near = (a: number, b: number) => Math.abs(a - b) < 0.0015;
+      const go = (a: number, b: number) => {
+        if (near(a, b)) return b;
+        moving = true;
+        return a + (b - a) * SYNC;
+      };
+      cur.name = go(cur.name, tgt.name);
+      cur.menu = go(cur.menu, tgt.menu);
+      cur.sub = go(cur.sub, tgt.sub);
+      cur.pins = cur.pins.map((v, i) => go(v, tgt.pins[i]));
+      draw();
+      if (moving) raf = requestAnimationFrame(step);
+    };
+    const kick = () => {
+      if (on && !raf) raf = requestAnimationFrame(step);
+    };
+
+    const setup = () => {
+      reset();
+      if (!phone.matches || reduce.matches) return;
+      on = true;
+      sec.classList.add("is-morph");
+      nav.classList.add("is-morphing");
+      // the open MENU key's width, and where the name sits in the hero
+      menuW = menu.scrollWidth + 20;
+      id.style.transform = "";
+      // the hero's title box is sized to hold the scaled-up name
+      slot.style.width = `${Math.ceil(id.offsetWidth * S + 30)}px`;
+      slot.style.height = `${Math.ceil(id.offsetHeight * S + 22)}px`;
+      const r = slot.getBoundingClientRect();
+      start = { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2 };
+      // jump straight to the current scroll position (no glide on load)
+      measure();
+      cur.name = tgt.name;
+      cur.menu = tgt.menu;
+      cur.sub = tgt.sub;
+      cur.pins = [...tgt.pins];
+      for (const p of pins) delete p.dataset.dx, delete p.dataset.dy;
+      draw();
+    };
+    setup();
+    // the name types itself (hero typer): keep it centred as its width changes
+    const onName = () => on && draw();
+    addEventListener("bp:name", onName);
+    addEventListener("scroll", kick, { passive: true });
+    addEventListener("resize", setup);
+    phone.addEventListener("change", setup);
+    reduce.addEventListener("change", setup);
+
+    return () => {
+      removeEventListener("bp:name", onName);
+      removeEventListener("scroll", kick);
+      removeEventListener("resize", setup);
+      phone.removeEventListener("change", setup);
+      reduce.removeEventListener("change", setup);
+      reset();
+      for (const p of pins) delete p.dataset.dx, delete p.dataset.dy;
+    };
+  }
+</script>
+
+<style>
+  .mnav {
+    display: none;
+  }
+
+  @media (max-width: 880px) {
+    .mnav {
+      display: block;
+      position: sticky;
+      top: 0;
+      z-index: 950;
+      font-family: var(--drawing-font);
+    }
+    /* During a page change the bar is its own layer that doesn't move, so
+       only the page under it turns over. */
+    :global(html[data-astro-transition]) .mnav {
+      view-transition-name: mobile-nav;
+    }
+
+    .mnav__bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 56px;
+      padding: 0 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      transition: box-shadow var(--ui) var(--ui-ease);
+    }
+    /* The bar's paper is its own layer, so the home page can fade it in
+       (--bar, 0 → 1) while the hero assembles the bar. Elsewhere it's 1. */
+    .mnav__bar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      opacity: var(--bar, 1);
+      transition: background-color 0.3s ease;
+    }
+    /* a double rule, like the edge of the drawing frame */
+    .mnav__bar::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 1px;
+      background: var(--border-color);
+      opacity: calc(0.6 * var(--bar, 1));
+    }
+    .mnav.is-scrolled .mnav__bar {
+      box-shadow: 0 6px 16px -12px rgb(0 0 0 / calc(0.35 * var(--bar, 1)));
+    }
+
+    /* ---- name: the hero's red tick + name + program ---- */
+    .mnav__id {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      padding: 1px 0 1px 10px;
+      border: 0;
+      border-left: 2px solid var(--drawing-red);
+      border-radius: 0;
+      color: var(--text-primary);
+      text-decoration: none;
+      line-height: 1;
+    }
+    .mnav__id:hover {
+      background: none;
+      color: var(--text-primary);
+    }
+    .mnav__name {
+      font-family: var(--drawing-font);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    /* home page: the name types itself in English / Nepali (/ Chinese),
+       driven by the hero's typer (BlueprintHero.astro) */
+    .mnav__name-text[data-lang="ne"] {
+      font-family: "Noto Sans Devanagari", var(--drawing-font);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .mnav__name-text[data-lang="zh"] {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", var(--drawing-font);
+      letter-spacing: 0.14em;
+    }
+    .mnav__caret {
+      display: none;
+    }
+    :global(body:has(.bp)) .mnav__caret {
+      display: inline-block;
+      width: 0.12em;
+      height: 0.9em;
+      margin-left: 0.12em;
+      vertical-align: -0.08em;
+      background: var(--drawing-red);
+      animation: mnav-caret 1s steps(1) infinite;
+    }
+    @keyframes mnav-caret {
+      50% { opacity: 0; }
+    }
+    .mnav__sub {
+      font-family: var(--drawing-font);
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      color: var(--schematic-blue);
+      white-space: nowrap;
+    }
+
+    .mnav__tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    /* ---- home page morph (see morph() in the script) ---- */
+    .mnav__id {
+      position: relative;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    /* the hero's title box, drawn around the name; fades as it docks */
+    .mnav__id::before {
+      content: "";
+      position: absolute;
+      inset: -6px -10px -6px -12px;
+      border: 1px solid currentColor;
+      outline: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      outline-offset: 2px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .mnav.is-morphing .mnav__id::before {
+      opacity: var(--box, 0);
+    }
+    .mnav.is-morphing .mnav__sub {
+      opacity: var(--sub, 0);
+      clip-path: inset(0 calc((1 - var(--sub, 0)) * 100%) 0 0);
+    }
+    /* before the script has placed the name, don't show it in the bar */
+    :global(body:has(.bp.is-morph)) .mnav:not(.is-morphing) .mnav__id {
+      opacity: 0;
+    }
+    /* MENU key: on the home page it opens out (--m, 0 → 1) as the chip's
+       pin links stream into it; until then it's folded away. */
+    .mnav.is-morphing .mnav__menu {
+      max-width: calc(var(--m, 0) * 120px);
+      padding-inline: calc(var(--m, 0) * 10px);
+      margin-right: calc((var(--m, 0) - 1) * 8px);
+      border-color: color-mix(in srgb, var(--border-color) calc(var(--m, 0) * 100%), transparent);
+      opacity: var(--m, 0);
+      overflow: hidden;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .mnav.is-morphing.menu-live .mnav__menu {
+      pointer-events: auto;
+    }
+    /* before the script has run, start in the "top of the hero" state */
+    :global(body:has(.bp.is-morph)) .mnav:not(.is-morphing) .mnav__menu {
+      display: none;
+    }
+    :global(body:has(.bp.is-morph)) .mnav:not(.is-morphing) .mnav__bar {
+      --bar: 0;
+    }
+    /* at the top of the hero the gear sits level with the big name */
+    .mnav.is-morphing .mset {
+      transform: translateY(calc((1 - var(--bar, 1)) * 20px));
+    }
+    :global(body:has(.bp.is-morph)) .mnav:not(.is-morphing) .mset {
+      transform: translateY(20px);
+    }
+
+    /* ---- settings: gear + popover ---- */
+    .mset {
+      position: relative;
+    }
+    .mset__btn {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+    }
+    .mset__btn svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      transition: transform 0.5s var(--ui-ease);
+    }
+    .mset.is-open .mset__btn {
+      border-color: var(--schematic-blue);
+      color: var(--schematic-blue);
+    }
+    .mset.is-open .mset__btn svg {
+      transform: rotate(60deg);
+    }
+    .mset__btn:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 3px;
+    }
+    /* "Settings" label on hover: a small drafted tag on a leader tick */
+    .mset__btn::after {
+      content: attr(data-tip);
+      position: absolute;
+      top: calc(100% + 9px);
+      right: 0;
+      padding: 4px 7px;
+      border: 1px solid var(--text-primary);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font: 500 9.5px/1 var(--drawing-font);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      translate: 0 -3px;
+      transition: opacity 0.15s ease, translate 0.15s ease;
+    }
+    .mset__btn::before {
+      content: "";
+      position: absolute;
+      top: calc(100% + 2px);
+      right: 16px;
+      width: 1px;
+      height: 7px;
+      background: var(--text-primary);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    @media (hover: hover) {
+      .mset__btn:hover::after { opacity: 1; translate: 0 0; transition-delay: 0.2s; }
+      .mset__btn:hover::before { opacity: 1; transition-delay: 0.2s; }
+    }
+    .mset__btn:focus-visible::after { opacity: 1; translate: 0 0; }
+    .mset__btn:focus-visible::before { opacity: 1; }
+    .mset.is-open .mset__btn::after,
+    .mset.is-open .mset__btn::before { opacity: 0 !important; }
+
+    .mset__panel {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      z-index: 3;
+      width: max-content;
+      min-width: 210px;
+      padding: 10px 12px 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--text-primary);
+      outline: 1px solid var(--border-color);
+      outline-offset: 3px;
+      box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transform-origin: calc(100% - 17px) 0;
+      transform: translateY(-4px) scale(0.97);
+      transition:
+        opacity 0.18s ease,
+        transform 0.25s var(--ui-ease),
+        visibility 0s linear 0.25s;
+    }
+    /* a small notch pointing at the gear */
+    .mset__panel::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: 12px;
+      width: 10px;
+      height: 10px;
+      background: var(--bg-card);
+      border-left: 1px solid var(--text-primary);
+      border-top: 1px solid var(--text-primary);
+      transform: rotate(45deg);
+    }
+    .mset.is-open .mset__panel {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition:
+        opacity 0.15s ease,
+        transform 0.25s var(--ui-ease);
+    }
+    .mset__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .mset__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 44px;
+    }
+    .mset__row + .mset__row {
+      border-top: 1px solid var(--border-color);
+    }
+    .mset__label {
+      font-family: var(--drawing-font);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+    /* settings popover counts as open for the scrim */
+    .mnav.is-set-open .mnav__scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mnav__menu {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--drawing-font);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease);
+    }
+    .mnav__menu:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 3px;
+    }
+    .mnav__menu svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      overflow: visible;
+    }
+    .mnav__menu path {
+      transform-origin: 8px 8px;
+      transition: transform var(--ui) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+    }
+    .mnav.is-open .mnav__menu {
+      border-color: var(--schematic-blue);
+      color: var(--schematic-blue);
+    }
+    .mnav.is-open .mnav__menu .l1 { transform: translateY(3.5px) rotate(45deg); }
+    .mnav.is-open .mnav__menu .l2 { opacity: 0; }
+    .mnav.is-open .mnav__menu .l3 { transform: translateY(-3.5px) rotate(-45deg); }
+
+    /* ---- the drop-down sheet index ---- */
+    .mnav__panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 12px;
+      right: 12px;
+      z-index: 2;
+      padding: 12px 14px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--text-primary);
+      outline: 1px solid var(--border-color);
+      outline-offset: 3px;
+      box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.45);
+      max-height: calc(100svh - 90px);
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      clip-path: inset(0 0 100% 0);
+      transition:
+        clip-path 0.32s var(--ui-ease),
+        opacity 0.2s ease,
+        visibility 0s linear 0.32s;
+    }
+    .mnav.is-open .mnav__panel {
+      opacity: 1;
+      visibility: visible;
+      clip-path: inset(-8px -8px -48px -8px);
+      transition:
+        clip-path 0.36s var(--ui-ease),
+        opacity 0.15s ease;
+    }
+    .mnav__cap {
+      display: flex;
+      justify-content: space-between;
+      margin: 0 0 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border-color);
+      font-family: var(--drawing-font);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .mnav__pages,
+    .mnav__socials {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .mnav__pages li + li {
+      border-top: 1px solid var(--border-color);
+    }
+    .mnav__row {
+      display: grid;
+      grid-template-columns: 2.4em 1fr auto;
+      align-items: center;
+      min-height: 46px;
+      padding: 0 4px;
+      border: 0;
+      border-radius: 0;
+      color: var(--text-primary);
+      font-family: var(--drawing-font);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+    .mnav__row:hover {
+      background: color-mix(in srgb, var(--schematic-blue) 7%, transparent);
+      color: var(--text-primary);
+    }
+    .mnav__row:focus-visible,
+    .mnav__tag:focus-visible,
+    .mnav__id:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 2px;
+    }
+    .mnav__no {
+      font-size: 10.5px;
+      color: var(--drawing-red);
+      font-variant-numeric: tabular-nums;
+    }
+    .mnav__row svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: var(--text-secondary);
+      stroke-width: 1.3;
+    }
+    .mnav__row.is-active {
+      color: var(--schematic-blue);
+    }
+    .mnav__row.is-active .mnav__lbl::after {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-left: 9px;
+      vertical-align: middle;
+      border-radius: 50%;
+      background: var(--schematic-blue);
+    }
+    .mnav__row.is-active svg { stroke: var(--schematic-blue); }
+
+    .mnav__socials {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-color);
+    }
+    .mnav__tag {
+      display: inline-block;
+      padding: 6px 0;
+      border: 0;
+      font-family: var(--drawing-font);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .mnav__tag:hover {
+      background: none;
+      color: var(--drawing-red);
+    }
+
+    .mnav__scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: color-mix(in srgb, var(--paper) 45%, transparent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--ui) var(--ui-ease);
+    }
+    .mnav.is-open .mnav__scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .mnav__menu-word { display: none; }
+    .mnav__menu { padding: 0 8px; }
+    .mnav__name { font-size: 14px; letter-spacing: 0.06em; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mnav__panel,
+    .mnav.is-open .mnav__panel,
+    .mnav__menu path {
+      transition: none;
+    }
+  }
+</style>

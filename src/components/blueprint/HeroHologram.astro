@@ -1,4 +1,6 @@
 ---
+import { getLang, useT } from "../../i18n";
+const t = useT(getLang(Astro.url));
 /**
  * HeroHologram.astro: the exploded-view processor at the centre of the hero,
  * drawn as blueprint line art (white ink on cyanotype blue, or blue ink on
@@ -126,10 +128,10 @@ const padXs = [0, 1, 2, 3, 4, 5].map((k) => 160 + k * 16);
 const SIDES = [0, 90, 180, 270];
 // Exploded-view item balloons (numbered top to bottom, like a parts list)
 const ITEMS = [
-  { k: "lid", n: 1, name: "Lid" },
-  { k: "die", n: 2, name: "Silicon die" },
-  { k: "pkg", n: 3, name: "Lead frame" },
-  { k: "pcb", n: 4, name: "PCB" },
+  { k: "lid", n: 1, name: t("holo.lid") },
+  { k: "die", n: 2, name: t("holo.die") },
+  { k: "pkg", n: 3, name: t("holo.pkg") },
+  { k: "pcb", n: 4, name: t("holo.pcb") },
 ];
 const corners = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
 
@@ -202,7 +204,7 @@ const holes = [
 <div class:list={["holo", className]} data-holo>
 <div class="holo-grid">
   <!-- ============ Pin callouts: left edge (pins 2, 4, 5, 7) ============ -->
-  <nav class="pins pins--l" aria-label="Site sections">
+  <nav class="pins pins--l" aria-label={t("holo.sections")}>
     {
       leftRoutes.map((r, i) => (
         <a
@@ -223,7 +225,7 @@ const holes = [
   <div
     class="stage"
     role="img"
-    aria-label="Blueprint of the life-circuit board with its processor in exploded view. Its pins are wired to the site's links."
+    aria-label={t("holo.aria")}
   >
     <div class="persp">
       <div class="tilt">
@@ -446,7 +448,7 @@ const holes = [
   </div>
 
   <!-- ============ Pin callouts: right edge (pins 23, 21, 20, 18) ============ -->
-  <nav class="pins pins--r" aria-label="Elsewhere">
+  <nav class="pins pins--r" aria-label={t("holo.elsewhere")}>
     {
       rightRoutes.map((r, i) => (
         <a
@@ -606,6 +608,13 @@ const holes = [
     position: relative;
     aspect-ratio: 1 / 1.02;
     container-type: inline-size;
+  }
+  /* touch screens: a sideways drag turns the chip, up/down still scrolls */
+  .stage.is-touch-tilt {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .persp {
     position: absolute;
@@ -1242,6 +1251,9 @@ const holes = [
     // Pause when off-screen.
     new IntersectionObserver(([e]) => el.toggleAttribute("data-paused", !e.isIntersecting)).observe(el);
 
+    // Touch screens: drag the chip sideways to turn it (see touchTilt).
+    if (!fine && !reduce) touchTilt(el);
+
     // Pointer parallax (mouse/trackpad only).
     if (reduce || !fine) return;
     let tx = 0,
@@ -1268,6 +1280,104 @@ const holes = [
       if (!raf) raf = requestAnimationFrame(tick);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+  }
+
+  /*
+   * Phones and tablets: the chip as a small hologram you can turn.
+   *
+   *   idle   it floats: a slow sway of a degree or two, so it reads as an
+   *          object in space rather than a picture
+   *   drag   a sideways drag turns it (up to about ±11°) and tips it a
+   *          little; it follows the finger with a short lag
+   *   let go it springs back to rest with one soft overshoot
+   *
+   * The stage uses touch-action: pan-y, so an up/down swipe still scrolls
+   * the page (the browser takes it and we get pointercancel); only a
+   * sideways drag turns the chip. Taps on the pin labels are untouched.
+   * Runs only while the chip is on screen.
+   */
+  function touchTilt(el: HTMLElement) {
+    const stage = el.querySelector<HTMLElement>(".stage");
+    if (!stage) return;
+    stage.classList.add("is-touch-tilt");
+
+    const MAX_X = 1.8; // × 6° of turn (rotateZ) at full drag
+    const MAX_Y = 1.2; // × 4° of tip (rotateX)
+    let drag: { id: number; x: number; y: number; w: number } | null = null;
+    let tx = 0, ty = 0; // drag target
+    let x = 0, y = 0; // drawn
+    let vx = 0, vy = 0; // spring velocity
+    let raf = 0;
+    let last = 0;
+    const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+
+    const frame = (now: number) => {
+      raf = 0;
+      if (!el.isConnected) return;
+      const dt = Math.min(48, now - (last || now)) / 16.67;
+      last = now;
+      // the idle float fades out while a finger is on it
+      const t = now / 1000;
+      const ix = drag ? 0 : Math.sin(t * 0.7) * 0.22;
+      const iy = drag ? 0 : Math.sin(t * 0.9 + 1.2) * 0.18;
+      if (drag) {
+        // follow the finger closely
+        x += (tx - x) * Math.min(1, 0.35 * dt);
+        y += (ty - y) * Math.min(1, 0.35 * dt);
+        vx = vy = 0;
+      } else {
+        // damped spring back to the idle float
+        const k = 0.06, d = 0.8;
+        vx = (vx + (ix - x) * k * dt) * Math.pow(d, dt);
+        vy = (vy + (iy - y) * k * dt) * Math.pow(d, dt);
+        x += vx * dt;
+        y += vy * dt;
+      }
+      el.style.setProperty("--mx", x.toFixed(3));
+      el.style.setProperty("--my", y.toFixed(3));
+      document.dispatchEvent(new Event("holo:redraw"));
+      if (!el.hasAttribute("data-paused") || drag) raf = requestAnimationFrame(frame);
+      else last = 0;
+    };
+    const run = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" || drag) return;
+      const w = stage.getBoundingClientRect().width;
+      // offset the origin by the chip's current angle, so it never jumps
+      drag = {
+        id: e.pointerId,
+        x: e.clientX - (x / MAX_X) * (w / 2),
+        y: e.clientY - (y / (MAX_Y * 1.5)) * (w / 2),
+        w,
+      };
+      tx = x;
+      ty = y;
+      run();
+    };
+    const move = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tx = clamp(((e.clientX - drag.x) / (drag.w / 2)) * MAX_X, MAX_X);
+      ty = clamp(((e.clientY - drag.y) / (drag.w / 2)) * MAX_Y * 1.5, MAX_Y);
+    };
+    const up = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null;
+      run();
+    };
+    stage.addEventListener("pointerdown", down);
+    stage.addEventListener("pointermove", move);
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", up);
+    stage.addEventListener("lostpointercapture", up);
+
+    // only animate while the chip is visible
+    new MutationObserver(() => {
+      if (!el.hasAttribute("data-paused")) run();
+    }).observe(el, { attributes: true, attributeFilter: ["data-paused"] });
+    run();
   }
 
   function init() {

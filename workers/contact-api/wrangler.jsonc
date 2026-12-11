@@ -1,0 +1,63 @@
+// Cloudflare Worker: the contact form backend for anujkhatri.com.np.
+// Serves the Netlify test site now and the Cloudflare-hosted site later.
+// Nothing secret lives in this file. Secrets are set in the Cloudflare
+// dashboard (Worker → Settings → Variables and Secrets) or with
+// `npx wrangler secret put <NAME>`; see README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contact-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // The stable public address. Cloudflare creates the DNS record and the
+  // HTTPS certificate on the first deploy.
+  "routes": [{ "pattern": "api.anujkhatri.com.np", "custom_domain": true }],
+
+  "observability": { "enabled": true },
+
+  "vars": {
+    // Who the notification comes from. The domain is authenticated in Brevo.
+    "CONTACT_FROM_EMAIL": "website@anujkhatri.com.np",
+    "CONTACT_FROM_NAME": "anujkhatri.com.np contact form",
+    // Time zone used for the "received at" line in the email.
+    "TIMEZONE": "Asia/Kathmandu",
+    // Every website allowed to use this API, and which Turnstile secret
+    // (test or prod) checks its tokens. Exact origins only: no wildcards.
+    "SITES": {
+      "https://anuzclaude1.netlify.app": "test",
+      "https://anujkhatri.com.np": "prod",
+      "https://www.anujkhatri.com.np": "prod"
+    }
+  },
+
+  // Approximate per-location limits (periods can only be 10 or 60 seconds).
+  // namespace_id is any number unique within the Cloudflare account.
+  // Contact records (D1). One-time setup, from this folder:
+  //   npx wrangler d1 create contact
+  // then paste the database_id it prints below, uncomment this block, and run
+  //   npx wrangler d1 migrations apply contact --remote
+  // Until then the Worker just emails, as before. See README.md.
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "contact",
+  //     "database_id": "PASTE-THE-ID-HERE",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+
+  "ratelimits": [
+    // At most 3 submissions per minute from one IP address.
+    { "name": "IP_LIMITER", "namespace_id": "4201", "simple": { "limit": 3, "period": 60 } },
+    // The same email + message only once per minute (double sends).
+    { "name": "DUP_LIMITER", "namespace_id": "4202", "simple": { "limit": 1, "period": 60 } }
+  ]
+
+  // Secrets (never in this file):
+  //   BREVO_API_KEY          Brevo → SMTP & API → API Keys (starts xkeysib-)
+  //   TURNSTILE_SECRET_TEST  secret key of the "Contact (test)" widget
+  //   TURNSTILE_SECRET_PROD  secret key of the "Contact (production)" widget
+  //   CONTACT_TO_EMAIL       the inbox that receives notifications
+}

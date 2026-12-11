@@ -19,9 +19,9 @@
  */
 import HeroHologram from "./HeroHologram.astro";
 import HeroScope from "./HeroScope.astro";
-import ThemeToggle from "../layout/ThemeToggle.astro";
+import SettingsMenu from "../layout/SettingsMenu.astro";
 import LifeCircuit from "./LifeCircuit.astro";
-import ResumeViewer from "./ResumeViewer.astro";
+import { getLang, useT } from "../../i18n";
 import "@fontsource/ibm-plex-sans-condensed/400.css";
 import "@fontsource/ibm-plex-sans-condensed/500.css";
 import "@fontsource/ibm-plex-sans-condensed/600.css";
@@ -37,12 +37,14 @@ interface Props {
   socials: Link[];
 }
 const { navs, socials } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
 
 const zones = [1, 2, 3, 4, 5, 6];
 const rows = ["A", "B", "C", "D"];
 ---
 
-<section class="bp" data-bp aria-label="Introduction">
+<section class="bp" data-bp aria-label={t("hero.aria")}>
   <div class="bp-sticky">
     <div class="bp-sheet">
       <!-- Paper grid: moves slower than the drawing (parallax) -->
@@ -56,7 +58,7 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-zones bp-zones--right">{rows.map((z) => <span>{z}</span>)}</div>
       </div>
 
-      <div class="bp-toggle"><ThemeToggle variant="blueprint" /></div>
+      <div class="bp-toggle"><SettingsMenu variant="blueprint" /></div>
 
       <div class="bp-canvas">
         <!-- ============ Title box ============ -->
@@ -67,13 +69,37 @@ const rows = ["A", "B", "C", "D"];
               <span class="bp-name__text" data-typer>ANUJ KHATRI</span><span class="bp-name__caret"></span>
             </span>
           </h1>
-          <p class="bp-role">Electronic Information Engineering student</p>
+          <p class="bp-role">{t("hero.role")}</p>
         </header>
+
+        <!-- Phones: an empty title box; the navbar's name is drawn over it and
+             travels up into the bar as you scroll (MobileNav.astro, morph) -->
+        <div class="bp-nameslot" data-nameslot aria-hidden="true"></div>
+
+        <!-- ============ Phones only: who / where, in place of the portrait ============ -->
+        <dl class="bp-spec" aria-label={t("hero.about")}>
+          <div class="bp-spec__cell bp-spec__cell--prog">
+            <dt>{t("hero.program")}</dt>
+            <dd><b>EIE</b><span>{t("hero.programName")}</span></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--uni">
+            <dt>{t("hero.university")}</dt>
+            <dd><b>UESTC</b><span>{t("hero.city")}</span></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--from">
+            <dt>{t("hero.origin")}</dt>
+            <dd><b>{t("hero.nepal")}</b></dd>
+          </div>
+          <div class="bp-spec__cell bp-spec__cell--time">
+            <dt>{t("hero.localTime")}</dt>
+            <dd><b><span class="bp-spec__live" aria-hidden="true"></span><time class="bp-num" data-clock>--:--</time></b><span>UTC+8</span></dd>
+          </div>
+        </dl>
 
         <!-- ============ Main view: exploded chip ============ -->
         <div class="bp-main">
           <div class="bp-chip">
-            <p class="bp-caption">Isometric exploded view · U1, LQFP-32 · items 1–4</p>
+            <p class="bp-caption">{t("hero.caption")}</p>
             <HeroHologram left={navs} right={socials} />
           </div>
 
@@ -81,7 +107,7 @@ const rows = ["A", "B", "C", "D"];
           <!-- ============ Sheet 2: the designer ============ -->
           <figure class="bp-portrait">
             <div class="pt-fig">
-              <div class="pt-lines" role="img" aria-label="Blueprint-style drawing of Anuj Khatri"></div>
+              <div class="pt-lines" role="img" aria-label={t("hero.portraitAria")}></div>
               <img class="pt-color" src="/hero/portrait-color.webp" alt="" width="900" height="1180" loading="lazy" decoding="async" />
               <div class="pt-accent" aria-hidden="true"></div>
               <svg class="pt-dims" viewBox="0 0 100 131" preserveAspectRatio="none" aria-hidden="true">
@@ -101,31 +127,31 @@ const rows = ["A", "B", "C", "D"];
               </svg>
               <span class="pt-dimtxt pt-dimtxt--h">H</span>
               <span class="pt-dimtxt pt-dimtxt--w">W</span>
-              <dl class="pt-call pt-call--1"><dt>Origin</dt><dd>Nepal</dd></dl>
-              <dl class="pt-call pt-call--2"><dt>Program</dt><dd>Electronic Information Engineering</dd></dl>
-              <dl class="pt-call pt-call--3"><dt>Based in</dt><dd>Chengdu · UESTC</dd></dl>
+              <dl class="pt-call pt-call--1"><dt>{t("hero.origin")}</dt><dd>{t("hero.nepal")}</dd></dl>
+              <dl class="pt-call pt-call--2"><dt>{t("hero.program")}</dt><dd>{t("hero.programName")}</dd></dl>
+              <dl class="pt-call pt-call--3"><dt>{t("hero.basedIn")}</dt><dd>{t("hero.basedInValue")}</dd></dl>
             </div>
-            <figcaption class="bp-caption">Detail B · the designer, front elevation</figcaption>
+            <figcaption class="bp-caption">{t("hero.portraitCaption")}</figcaption>
           </figure>
         </div>
 
         <!-- ============ Notes ============ -->
         <aside class="bp-notes">
           <table class="bp-parts">
-            <caption>Parts list</caption>
-            <thead><tr><th>Item</th><th>Part</th></tr></thead>
+            <caption>{t("hero.partsList")}</caption>
+            <thead><tr><th>{t("hero.item")}</th><th>{t("hero.part")}</th></tr></thead>
             <tbody>
-              <tr><td>1</td><td>Lid, marked EIE</td></tr>
-              <tr class="red"><td>2</td><td>Silicon die</td></tr>
-              <tr><td>3</td><td>Lead frame, 32 leads</td></tr>
-              <tr><td>4</td><td>PCB, 34 × 34 mm</td></tr>
+              <tr><td>1</td><td>{t("hero.part1")}</td></tr>
+              <tr class="red"><td>2</td><td>{t("hero.part2")}</td></tr>
+              <tr><td>3</td><td>{t("hero.part3")}</td></tr>
+              <tr><td>4</td><td>{t("hero.part4")}</td></tr>
             </tbody>
           </table>
-          <h2>Notes</h2>
+          <h2>{t("hero.notes")}</h2>
           <ol>
-            <li>Studying Electronic Information Engineering at UESTC, Chengdu.</li>
-            <li>Originally from Nepal.</li>
-            <li>Every pin is a link. Hover one to probe its signal below.</li>
+            <li>{t("hero.note1")}</li>
+            <li>{t("hero.note2")}</li>
+            <li>{t("hero.note3")}</li>
           </ol>
         </aside>
 
@@ -133,11 +159,11 @@ const rows = ["A", "B", "C", "D"];
         <div class="bp-status-row">
           <div class="bp-status">
             <span class="bp-status__live" aria-hidden="true"></span>
-            <span>Chengdu <time class="bp-num" data-clock>--:--</time> UTC+8</span>
+            <span>{t("hero.statusCity")} <time class="bp-num" data-clock>--:--</time> UTC+8</span>
             <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>From Nepal</span>
+            <span>{t("hero.fromNepal")}</span>
             <span class="bp-status__sep" aria-hidden="true"></span>
-            <span>EIE, UESTC</span>
+            <span>{t("hero.eieUestc")}</span>
           </div>
         </div>
 
@@ -146,9 +172,9 @@ const rows = ["A", "B", "C", "D"];
           <button class="bp-view bp-view--lc" type="button" data-lc-open aria-haspopup="dialog">
             <span class="lc-thumb"><LifeCircuit mini /></span>
             <span class="lc-cap">
-              <span class="lc-cap__t">Schematic · life circuit</span>
-              <span class="lc-cap__s">U1 in context: student life, drawn as a circuit</span>
-              <span class="lc-cap__go">Open drawing</span>
+              <span class="lc-cap__t">{t("hero.lcTitle")}</span>
+              <span class="lc-cap__s">{t("hero.lcSub")}</span>
+              <span class="lc-cap__go">{t("hero.lcGo")}</span>
             </span>
           </button>
           <div class="bp-view bp-view--scope">
@@ -159,26 +185,26 @@ const rows = ["A", "B", "C", "D"];
         <!-- ============ Title block ============ -->
         <table class="bp-block">
           <tbody>
-            <tr><th>Title</th><td colspan="3">Anuj Khatri · portfolio</td></tr>
+            <tr><th>{t("hero.tbTitle")}</th><td colspan="3">{t("hero.tbTitleValue")}</td></tr>
             <tr>
-              <th>Drawing</th>
+              <th>{t("hero.tbDrawing")}</th>
               <td colspan="3">
-                <span class="s1">U1 exploded assembly</span><span class="s2">Designer, front elevation</span>
+                <span class="s1">{t("hero.tbDrawing1")}</span><span class="s2">{t("hero.tbDrawing2")}</span>
               </td>
             </tr>
-            <tr><th>Drawn by</th><td colspan="3">Anuj Khatri</td></tr>
+            <tr><th>{t("hero.tbDrawnBy")}</th><td colspan="3">Anuj Khatri</td></tr>
             <tr>
-              <th>Sheet</th>
+              <th>{t("hero.tbSheet")}</th>
               <td class="bp-sheetno">
                 <span class="bp-num"><span class="s1">01 / 02</span><span class="s2">02 / 02</span></span>
                 <!-- the way to the other sheet, part of the title block -->
                 <button class="bp-next" type="button" data-next>
-                  <span class="s1"><span class="bp-next__long">Next sheet</span><span class="bp-next__short">Next</span></span>
-                  <span class="s2"><span class="bp-next__long">Previous sheet</span><span class="bp-next__short">Prev</span></span>
+                  <span class="s1"><span class="bp-next__long">{t("hero.nextSheet")}</span><span class="bp-next__short">{t("hero.next")}</span></span>
+                  <span class="s2"><span class="bp-next__long">{t("hero.prevSheet")}</span><span class="bp-next__short">{t("hero.prev")}</span></span>
                   <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 V8.5 M2 5.5 L5 8.5 L8 5.5" /></svg>
                 </button>
               </td>
-              <th>Rev</th><td class="bp-num">C</td>
+              <th>{t("hero.tbRev")}</th><td class="bp-num">C</td>
             </tr>
           </tbody>
         </table>
@@ -190,8 +216,8 @@ const rows = ["A", "B", "C", "D"];
   <dialog class="lc" data-lc aria-labelledby="lc-title">
     <div class="lc__sheet">
       <header class="lc__head">
-        <h2 id="lc-title">Life circuit <span>· schematic LC-01, sheet 3 / 3</span></h2>
-        <button type="button" class="lc__close" data-lc-close>Close <span aria-hidden="true">✕</span></button>
+        <h2 id="lc-title">{t("hero.lcDialog")} <span>{t("hero.lcDialogSub")}</span></h2>
+        <button type="button" class="lc__close" data-lc-close>{t("hero.close")} <span aria-hidden="true">✕</span></button>
       </header>
       <div class="lc__body">
         <div class="lc__draw"><LifeCircuit navs={navs} socials={socials} /></div>
@@ -199,9 +225,17 @@ const rows = ["A", "B", "C", "D"];
     </div>
   </dialog>
 
-  <!-- The résumé, opened in place from any résumé link -->
-  <ResumeViewer />
 </section>
+<script is:inline>
+  // Phones: mark the hero before first paint so the navbar's name and MENU
+  // key start in their "still in the hero" state (no flash). MobileNav's
+  // script does the rest.
+  (function () {
+    var s = document.querySelector("[data-bp]");
+    if (s && matchMedia("(max-width: 880px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      s.classList.add("is-morph");
+  })();
+</script>
 
 <script>
   /* Everything here runs once per page visit (see scripts/lifecycle.ts):
@@ -221,13 +255,12 @@ const rows = ["A", "B", "C", "D"];
    *   --t     0→1  sheet 2: the chip slides aside, the portrait slides in
    *   --d     0→1  the portrait plots in, then its dimensions and callouts
    * CSS does all the drawing with calc(); the chip redraws its leader lines
-   * on "holo:redraw". Phones: no pinning, the portrait reveals as it scrolls
-   * into view. Reduced motion: no timeline at all; CSS shows the end state.
+   * on "holo:redraw". Phones: no pinning and no portrait; the chip explodes
+   * as the hero scrolls away. Reduced motion: no timeline; CSS shows the end state.
    */
   function scrollSheets(sec: HTMLElement) {
     const desktop = matchMedia("(min-width: 881px)");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const portrait = sec.querySelector<HTMLElement>(".bp-portrait")!;
     const state = { e: 0, spin: 0, t: 0, d: 0 };
     const write = () => {
       sec.style.setProperty("--e", state.e.toFixed(4));
@@ -263,18 +296,19 @@ const rows = ["A", "B", "C", "D"];
           .add(state, { d: 1, duration: 360, ease: "outSine" }, 520)
           .add(state, { e: 1, duration: 120 }, 880); // hold at the end
       } else {
+        // Phones: no pinning and no portrait. As the hero scrolls away the
+        // chip's parts separate and the stack turns a little, while the
+        // paper grid drifts slower than the drawing (parallax).
         tl = createTimeline({
           defaults: { ease: "linear" },
           onUpdate: write,
           autoplay: onScroll({
-            target: portrait,
-            enter: { container: "bottom", target: "top" },
-            leave: { container: "center", target: "center" },
-            sync: 0.35,
+            target: sec,
+            enter: { container: "top", target: "top" },
+            leave: { container: "top", target: "bottom" },
+            sync: 0.25,
           }),
-        })
-          .add(state, { t: 1, duration: 600, ease: "outQuad" }, 0)
-          .add(state, { d: 1, duration: 750 }, 250);
+        }).add(state, { e: 1, spin: -10, duration: 1000, ease: "inOutSine" }, 0);
       }
       write();
     };
@@ -287,10 +321,7 @@ const rows = ["A", "B", "C", "D"];
     const go = () => {
       const top = sec.getBoundingClientRect().top + scrollY;
       const toEnd = !sec.classList.contains("is-s2");
-      if (!desktop.matches) {
-        portrait.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
+      if (!desktop.matches) return; // (the button is hidden on phones)
       scrollTo({ top: toEnd ? top + sec.offsetHeight - innerHeight : top, behavior: "smooth" });
     };
     next?.addEventListener("click", go);
@@ -354,47 +385,69 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* ---------------- Name typer ----------------
-   * Types ANUJ KHATRI, deletes it one character at a time, types अनुज खत्री,
-   * deletes it, and loops. Devanagari is split into grapheme clusters so a
-   * consonant and its vowel sign appear together.
+   * Types ANUJ KHATRI, deletes it one character at a time, types the next
+   * name, deletes it, and loops. English pages: English and Nepali.
+   * Chinese pages: English, 孔浩轩, then Nepali. Devanagari is split into
+   * grapheme clusters so a consonant and its vowel sign appear together.
+   *
+   * Every [data-typer] on the page is driven by the same loop, so the
+   * hero's title box (desktop) and the navbar's name (phones, where the
+   * bar's name IS the hero's title box) always show the same letters.
    */
-  const NAMES = [
-    { text: "ANUJ KHATRI", lang: "en" },
-    { text: "अनुज खत्री", lang: "ne" },
-  ];
+  const NAMES: Record<string, { text: string; lang: string }[]> = {
+    en: [
+      { text: "ANUJ KHATRI", lang: "en" },
+      { text: "अनुज खत्री", lang: "ne" },
+    ],
+    zh: [
+      { text: "ANUJ KHATRI", lang: "en" },
+      { text: "孔浩轩", lang: "zh" },
+      { text: "अनुज खत्री", lang: "ne" },
+    ],
+  };
   const graphemes = (s: string): string[] => {
     const Seg = (Intl as any).Segmenter;
     if (!Seg) return Array.from(s);
     return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x: any) => x.segment);
   };
-  function typer(el: HTMLElement) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  function typer(els: HTMLElement[], siteLang: string) {
+    if (!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const names = NAMES[siteLang] ?? NAMES.en;
     let alive = true;
     const wait = (ms: number) =>
       new Promise<void>((res, rej) => setTimeout(() => (alive ? res() : rej()), ms));
+    const show = (text: string, lang?: string) => {
+      for (const el of els) {
+        el.textContent = text;
+        if (lang) (el.lang = lang), (el.dataset.lang = lang);
+      }
+      // the phone navbar re-centres its name as the width changes
+      dispatchEvent(new Event("bp:name"));
+    };
     (async () => {
       let i = 0;
       await wait(2800);
       for (;;) {
-        const cur = graphemes(NAMES[i].text);
+        const cur = graphemes(names[i].text);
         for (let n = cur.length - 1; n >= 0; n--) {
-          el.textContent = cur.slice(0, n).join("");
+          show(cur.slice(0, n).join(""));
           await wait(55);
         }
         await wait(450);
-        i = (i + 1) % NAMES.length;
-        const next = graphemes(NAMES[i].text);
-        el.lang = NAMES[i].lang;
-        el.dataset.lang = NAMES[i].lang;
+        i = (i + 1) % names.length;
+        const next = graphemes(names[i].text);
+        // Chinese characters are whole words: type them a little slower
+        const step = names[i].lang === "zh" ? 260 : 115;
         for (let n = 1; n <= next.length; n++) {
-          el.textContent = next.slice(0, n).join("");
-          await wait(n === 1 ? 160 : 115);
+          show(next.slice(0, n).join(""), names[i].lang);
+          await wait(n === 1 ? 160 : step);
         }
         await wait(2800);
       }
     })().catch(() => {}); // stopped: the page was left
     return () => {
       alive = false;
+      show(names[0].text, names[0].lang);
     };
   }
 
@@ -402,9 +455,9 @@ const rows = ["A", "B", "C", "D"];
     const sec = document.querySelector<HTMLElement>("[data-bp]");
     if (!sec) return;
     const lc = document.querySelector<HTMLDialogElement>("[data-lc]");
-    const name = document.querySelector<HTMLElement>("[data-typer]");
+    const names = Array.from(document.querySelectorAll<HTMLElement>("[data-typer]"));
     if (lc) lifeCircuit(lc);
-    const stops = [scrollSheets(sec), clock(), name ? typer(name) : undefined];
+    const stops = [scrollSheets(sec), clock(), typer(names, document.documentElement.lang.startsWith("zh") ? "zh" : "en")];
     return () => stops.forEach((stop) => stop?.());
   });
 </script>
@@ -437,14 +490,17 @@ const rows = ["A", "B", "C", "D"];
     --sb-thumb-hover: color-mix(in srgb, var(--bp-ink) 70%, transparent);
     scrollbar-color: var(--sb-thumb) transparent;
   }
+  /* Dark: the same near-black paper as the rest of the site (--paper);
+     the blueprint lives in the ink: pale cyanotype-blue lines and a
+     faint blue grid, so the hero still reads as a drawing sheet. */
   :global(html[data-theme="dark"]) .bp {
-    --bp-paper: #17428f;
-    --bp-paper-shade: #1e4c9c;
-    --bp-ink: #eef4ff;
-    --bp-ink-2: rgb(238 244 255 / 0.62);
-    --bp-ink-3: rgb(238 244 255 / 0.25);
-    --bp-grid: rgb(255 255 255 / 0.04);
-    --bp-grid-major: rgb(255 255 255 / 0.09);
+    --bp-paper: var(--paper);
+    --bp-paper-shade: var(--bg-card);
+    --bp-ink: #dbe8ff;
+    --bp-ink-2: rgb(147 189 255 / 0.66);
+    --bp-ink-3: rgb(147 189 255 / 0.24);
+    --bp-grid: rgb(96 155 250 / 0.05);
+    --bp-grid-major: rgb(96 155 250 / 0.11);
     --bp-red: #f2705a;
   }
 
@@ -549,6 +605,9 @@ const rows = ["A", "B", "C", "D"];
     top: 38px;
     right: 38px;
     z-index: 6;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
   }
 
   /* ==================================================================
@@ -608,6 +667,11 @@ const rows = ["A", "B", "C", "D"];
     font-family: "Noto Sans Devanagari", var(--bp-letter);
     font-weight: 500;
     letter-spacing: 0.02em;
+  }
+  .bp-name__text[data-lang="zh"] {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", var(--bp-letter);
+    font-weight: 600;
+    letter-spacing: 0.14em;
   }
   .bp-name__caret {
     display: inline-block;
@@ -813,6 +877,10 @@ const rows = ["A", "B", "C", "D"];
     background: var(--bp-red);
     animation: live 2s ease-in-out infinite;
   }
+
+  /* Phones only (see the mobile block at the end) */
+  .bp-spec,
+  .bp-nameslot { display: none; }
 
   /* ---------- Sheet 2: portrait ---------- */
   .bp-portrait {
@@ -1282,68 +1350,133 @@ const rows = ["A", "B", "C", "D"];
   }
 
   /* ==================================================================
-     Mobile: normal flow, no pinning. Portrait reveals on scroll.
+     Mobile (≤ 880px): normal flow, no pinning, no sheet frame. The page's
+     own navbar carries the name strip and theme switch, so the hero is the
+     title, a spec card (program, university, origin, local time) and the
+     exploded chip with its pin links. The portrait, parts list, notes,
+     sub-views and title block are desktop-only.
      ================================================================== */
   @media (max-width: 880px) {
     .bp { height: auto; }
     .bp-sticky { position: relative; height: auto; overflow: hidden; }
+    .bp-frame,
+    .bp-toggle,
+    .bp-portrait,
+    .bp-notes,
+    .bp-status-row,
+    .bp-views,
+    .bp-block,
+    .bp-next { display: none; }
+    /* parallax: the grid drifts down as the drawing scrolls up */
+    .bp-paper { transform: translateY(calc(var(--e) * 70px)); }
     .bp-canvas {
       position: relative;
       inset: auto;
-      margin: 28px 28px;
-      padding: 84px 14px 24px;
+      margin: 0 auto;
+      max-width: 640px;
+      padding: 26px 18px 30px;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
       grid-template-areas:
-        "title"
+        "slot"
         "main"
-        "status"
-        "notes"
-        "views"
-        "block";
-      gap: 22px;
+        "spec";
+      gap: 20px;
     }
-    .bp-toggle { top: 38px; right: 38px; }
-    .bp-main { display: flex; gap: 14px; }
+    /* the name lives in the navbar on phones (it travels there from the
+       title box below); the hero's own typed name is desktop-only */
+    .bp-title { display: none; }
+    /* Home, phones: the hero runs up under the (at first invisible) navbar,
+       so the name's title box and the settings gear share the top row */
+    .bp.is-morph { margin-top: -56px; }
+    .bp-nameslot {
+      grid-area: slot;
+      display: none;
+      justify-self: start;
+      margin-left: 3vw;
+      width: 240px;
+      height: 70px;
+    }
+    .bp.is-morph .bp-nameslot { display: block; }
+    .bp.is-morph .bp-canvas { padding-top: 14px; }
+    .bp-name__line { font-size: clamp(26px, 8vw, 34px); }
+    .bp-role { font-size: 11.5px; letter-spacing: 0.12em; }
+    .bp-main { display: flex; gap: 14px; padding-right: 0; }
     .bp-chip { width: 100%; transform: none; }
-    .bp-chip :global(.stage) { width: 88%; justify-self: center; }
-    .bp-status { transform: none; opacity: 1; }
-    .bp-next { display: none; }
-    .bp-notes { margin: 0; opacity: 1; }
-    .bp-views { grid-template-columns: 1fr; transform: none; opacity: 1; }
-    .bp-views::before { right: 0; }
-    .bp-view--scope { border-left: 0 !important; border-right: 0 !important; border-top: 1px solid var(--bp-ink-3); }
-    .bp-block { grid-area: block; justify-self: stretch; width: 100%; }
-    .bp-main { padding-right: 0; }
-    .bp-portrait {
-      position: relative;
-      inset: auto;
-      translate: none;
-      right: auto;
-      top: auto;
-      height: auto;
-      width: 50%;
-      margin: 46px auto 10px 9%;
-      align-self: flex-start;
-      transform: translateY(calc((1 - var(--t)) * 60px));
+    /* The isometric board's drawing overhangs its square box, more to the
+       right than the left. A smaller box nudged left keeps the whole
+       drawing (dimension arrows included) centred and on screen. */
+    .bp-chip :global(.stage) { width: 80%; justify-self: center; position: relative; left: -3.7%; }
+    .bp-chip .bp-caption { font-size: 9.5px; letter-spacing: 0.14em; text-align: center; }
+
+    /* ---- spec card: EIE and UESTC up front ---- */
+    .bp-spec {
+      grid-area: spec;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: 0;
+      border: 1px solid var(--bp-ink);
+      outline: 1px solid var(--bp-ink-3);
+      outline-offset: 3px;
+      background: color-mix(in srgb, var(--bp-paper) 82%, transparent);
+      will-change: transform, opacity;
     }
-    .pt-fig { aspect-ratio: 100 / 131; flex: none; width: 100%; }
-    .pt-dims { --pt-w: 0.55; }
-    /* phones: no room for leaders on both sides, so the callouts stack
-       to the right of the drawing as a short spec list */
-    .pt-lead, .pt-halo, .pt-dot { display: none; }
-    .pt-call,
-    .pt-call--1 { left: 108%; right: auto; text-align: left; width: 7.8em; }
-    .pt-call dd { font-size: 10.5px; letter-spacing: 0.05em; white-space: normal; line-height: 1.3; }
-    .pt-call dt { font-size: 8.5px; }
-    .pt-call--2 dd { width: auto; }
-    .pt-call--1 { top: calc(18 / 131 * 100%); }
-    .pt-call--3 { top: calc(50 / 131 * 100%); }
-    .pt-call--2 { top: calc(94 / 131 * 100%); }
-    .bp-portrait .bp-caption { white-space: normal; text-align: center; }
+    .bp-spec__cell {
+      display: grid;
+      align-content: start;
+      gap: 5px;
+      min-width: 0;
+      padding: 10px 12px 11px;
+    }
+    .bp-spec__cell--prog { grid-column: 1 / -1; border-bottom: 1px solid var(--bp-ink); }
+    .bp-spec__cell--uni { grid-column: 1 / -1; border-bottom: 1px solid var(--bp-ink); }
+    .bp-spec__cell--time { border-left: 1px solid var(--bp-ink); }
+    .bp-spec dt {
+      font-family: var(--bp-letter);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bp-ink-2);
+    }
+    .bp-spec dd {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      margin: 0;
+      font-family: var(--bp-letter);
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .bp-spec b {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--bp-ink);
+    }
+    .bp-spec__cell--prog b { color: var(--bp-red); }
+    .bp-spec__cell--from b,
+    .bp-spec__cell--time b { font-size: 15px; letter-spacing: 0.12em; }
+    .bp-spec dd > span {
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--bp-ink-2);
+    }
+    .bp-spec__live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bp-red);
+      animation: live 2s ease-in-out infinite;
+    }
   }
   @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
-    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "title" "main" "status" "notes" "views" "block"; }
-    .bp-portrait { height: auto; margin: 46px auto 10px; }
+    .bp-canvas { min-height: 0; grid-template-rows: none; grid-template-areas: "slot" "main" "spec"; }
+    .bp-paper { transform: none; }
   }
 </style>

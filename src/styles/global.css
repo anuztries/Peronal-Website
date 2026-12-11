@@ -429,4 +429,130 @@ body {
     @apply my-6;
     border-color: var(--border-color);
   }
+  /* tables, like a parts list on a drawing */
+  .prose-content table {
+    width: 100%;
+    margin: 0.5rem 0 1.25rem;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .prose-content th,
+  .prose-content td {
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose-content th {
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  }
+  .prose-content li:has(> input[type="checkbox"]) {
+    list-style: none;
+  }
+  .prose-content input[type="checkbox"] {
+    margin-right: 0.5em;
+    accent-color: var(--schematic-blue);
+  }
+}
+/* ── Long-form reading on phones (project + writing pages) ──
+   Desktop keeps the rules above; these only tune size and rhythm for a
+   narrow column. Lists hang their markers outside, so wrapped lines line
+   up with the text instead of running under the bullet. */
+@media (max-width: 880px) {
+  .prose-content {
+    gap: 0;
+    font-size: 16px;
+    overflow-wrap: break-word;
+  }
+  .prose-content > :first-child {
+    margin-top: 0;
+  }
+  .prose-content h1 {
+    font-size: 1.55rem;
+    line-height: 1.25;
+    margin: 1.6rem 0 0.9rem;
+  }
+  .prose-content h2 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    margin: 2rem 0 0.7rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--border-color);
+  }
+  .prose-content h3 {
+    font-size: 1.08rem;
+    line-height: 1.35;
+    margin: 1.5rem 0 0.5rem;
+  }
+  .prose-content p,
+  .prose-content li {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+  .prose-content p {
+    margin-bottom: 1.1rem;
+  }
+  .prose-content ul,
+  .prose-content ol {
+    list-style-position: outside;
+    padding-left: 1.3em;
+    gap: 0.35rem;
+    margin-bottom: 1.2rem;
+  }
+  .prose-content li::marker {
+    color: var(--schematic-blue);
+  }
+  .prose-content pre {
+    margin-inline: -4px;
+    padding: 12px 14px;
+    font-size: 13px;
+    border-radius: var(--drawing-radius);
+  }
+  .prose-content code {
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  .prose-content pre code {
+    overflow-wrap: normal;
+  }
+  .prose-content img,
+  .prose-content video {
+    max-width: 100%;
+    height: auto;
+  }
+  .prose-content table {
+    font-size: 13px;
+  }
+  .prose-content th,
+  .prose-content td {
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+  }
+  .prose-content blockquote {
+    margin: 1.2rem 0;
+  }
+}
+
+/* ==================================================================
+   Chinese pages (/zh/…): Latin text keeps the site's fonts; Chinese
+   characters, which those fonts don't have, use the system's CJK face.
+   Upper-case tracking is relaxed, since it spreads Hanzi apart.
+   ================================================================== */
+:root:lang(zh) {
+  --cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-mono: "IBM Plex Mono", var(--cjk);
+  --font-sans: "Inter", var(--cjk);
+  --drawing-font: "IBM Plex Mono", var(--cjk);
+}
+:root:lang(zh) body {
+  font-family: "Inter", var(--cjk);
+}
+:root:lang(zh) .prose-content {
+  line-height: 1.85;
 }

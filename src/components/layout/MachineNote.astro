@@ -1,0 +1,50 @@
+---
+/**
+ * MachineNote.astro: a one-line notice on a translated post or project,
+ * with a link to the original. Shown only on translated copies.
+ */
+import { getLang, useT, switchPath, LANG_NAME, type Lang } from "../../i18n";
+
+interface Props {
+  from: Lang;
+}
+const { from } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
+const fromName = lang === "zh" ? (from === "en" ? "英文" : "中文") : from === "zh" ? "Chinese" : LANG_NAME[from];
+---
+
+<p class="mt-note">
+  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 3 H6.5 M4 1.5 V3 M2.5 3 C3 6 5 8 7 9 M5.5 3 C5 5.5 3.5 7.5 1.5 9 M7 10.5 L9 5.5 L11 10.5 M7.6 9 H10.4" /></svg>
+  <span>{t("post.machine", { lang: fromName })}</span>
+  <a href={switchPath(Astro.url, from)} hreflang={from}>{t("post.original")}</a>
+</p>
+
+<style>
+  .mt-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 6px 0 0;
+    font-family: var(--drawing-font);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+  }
+  .mt-note svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    fill: none;
+    stroke: var(--schematic-blue);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mt-note a {
+    color: var(--schematic-blue);
+    text-decoration: underline dashed;
+    text-underline-offset: 3px;
+  }
+</style>

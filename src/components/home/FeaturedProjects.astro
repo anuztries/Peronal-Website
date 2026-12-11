@@ -1,23 +1,26 @@
 ---
 import ProjectCard from "../cards/ProjectCard.astro";
+import { getLang, useT, lp } from "../../i18n";
 
 const { publishedProjects } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useT(lang);
 ---
 
 <section class="section-shell">
   <div class="section-header" data-reveal>
     <div class="section-title-block">
-      <span class="section-designator">SEC-01 // COMPONENT LIBRARY</span>
-      <h2 class="section-title">FEATURED PROJECTS</h2>
+      <span class="section-designator">{t("home.projectsDesignator")}</span>
+      <h2 class="section-title">{t("home.projectsTitle")}</h2>
     </div>
-    <a href="/projects" class="view-all-link">[VIEW ALL] →</a>
+    <a href={lp("/projects", lang)} class="view-all-link">{t("home.viewAll")}</a>
   </div>
 
   <div class="projects-grid" data-reveal="stagger">
     {
       publishedProjects.map((project, index) => (
         <ProjectCard
-          url={`/projects/${project.id}`}
+          url={lp(`/projects/${project.id}`, lang)}
           title={project.data.title}
           description={project.data.description}
           thumbnail={project.data.thumbnail}

@@ -1,25 +1,62 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BackLink from "../components/layout/BackLink.astro";
+import { getLang, useT } from "../i18n";
+import { CONTACT_API_URL, CONTACT_EMAIL, TURNSTILE_SITE_KEYS } from "../config/contact";
+import { social } from "../config/social";
+
+const lang = getLang(Astro.url);
+const t = useT(lang);
+
+// The contact form posts to an independent API (workers/contact-api).
+// Public settings live in src/config/contact.ts; the Turnstile site key is
+// chosen in the browser from the hostname, so one build fits every host.
+const apiUrl = import.meta.env.PUBLIC_CONTACT_API_URL || CONTACT_API_URL;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
+const contactEmail = CONTACT_EMAIL;
+const msgs = {
+  send: t("contact.send"),
+  sending: t("contact.sending"),
+  ok: t("contact.ok"),
+  okRef: t("contact.okRef"),
+  required: t("contact.errRequired"),
+  email: t("contact.errEmail"),
+  emailDomain: t("contact.errEmailDomain"),
+  short: t("contact.errShort"),
+  long: t("contact.errLong"),
+  fields: t("contact.errFields"),
+  captcha: t("contact.errCaptcha"),
+  captchaWait: t("contact.errCaptchaWait"),
+  verifyRun: t("contact.verifyRun"),
+  verifyOk: t("contact.verifyOk"),
+  verifyAsk: t("contact.verifyAsk"),
+  verifyErr: t("contact.verifyErr"),
+  rate: t("contact.errRate"),
+  duplicate: t("contact.errDuplicate"),
+  network: t("contact.errNetwork"),
+  server: t("contact.errServer", { email: contactEmail }),
+  offline: t("contact.errOffline", { email: contactEmail }),
+};
 ---
 
-<BaseLayout title="CONTACT | Anuj Khatri">
+<BaseLayout title={t("contact.title")}>
   <div class="page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="title-block">
         <span class="page-designator">DWG-003</span>
-        <h1 class="page-title">CONTACT ENGINEER</h1>
-        <p class="page-subtitle">Initiate communication protocol for project inquiries</p>
+        <h1 class="page-title">{t("contact.heading")}</h1>
+        <p class="page-subtitle">{t("contact.subtitle")}</p>
       </div>
       
       <div class="specs-block">
         <div class="spec-item">
-          <span class="spec-label">STATUS:</span>
-          <span class="spec-value status-active">● AVAILABLE</span>
+          <span class="spec-label spec-label--status">{t("contact.status")}</span>
+          <span class="spec-value status-active"><span class="st-dot">● </span>{t("contact.available")}</span>
         </div>
         <div class="spec-item">
-          <span class="spec-label">RESPONSE TIME:</span>
-          <span class="spec-value">&lt; 48 HRS</span>
+          <span class="spec-label"><span class="lbl-long">{t("contact.responseTime")}</span><span class="lbl-short">{t("contact.replyTime")}</span></span>
+          <span class="spec-value">{t("contact.hours")}</span>
         </div>
       </div>
     </div>
@@ -27,40 +64,52 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div class="contact-layout">
       <!-- Contact Info Side -->
       <div class="contact-info">
-        <div class="info-card">
-          <h3 class="info-title">COMMUNICATION CHANNELS</h3>
+        <div class="info-card channels-card">
+          <h3 class="info-title">{t("contact.channels")}</h3>
           
           <div class="channel-list">
-            <a href="mailto:anuj@example.com" class="channel-item">
+            <a href={`mailto:${contactEmail}`} class="channel-item">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                 <polyline points="22,6 12,13 2,6"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">EMAIL</span>
-                <span class="channel-value">anuj@example.com</span>
+                <span class="channel-label">{t("contact.email")}</span>
+                <span class="channel-value">{contactEmail}</span>
               </div>
             </a>
             
-            <a href="https://linkedin.com/in/yourprofile" class="channel-item">
+            <a href={social("linkedin").href} class="channel-item" target="_blank" rel="noopener noreferrer">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
                 <rect x="2" y="9" width="4" height="12"/>
                 <circle cx="4" cy="4" r="2"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">LINKEDIN</span>
-                <span class="channel-value">linkedin.com/in/anuj</span>
+                <span class="channel-label">{t("contact.linkedin")}</span>
+                <span class="channel-value">{social("linkedin").display}</span>
               </div>
             </a>
             
-            <a href="https://github.com/yourusername" class="channel-item">
+            <a href={social("github").href} class="channel-item" target="_blank" rel="noopener noreferrer">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">GITHUB</span>
-                <span class="channel-value">github.com/anuj</span>
+                <span class="channel-label">{t("contact.github")}</span>
+                <span class="channel-value">{social("github").display}</span>
+              </div>
+            </a>
+
+            <a href={social("instagram").href} class="channel-item" target="_blank" rel="noopener noreferrer">
+              <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="2" y="2" width="20" height="20" rx="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/>
+              </svg>
+              <div class="channel-details">
+                <span class="channel-label">{t("contact.instagram")}</span>
+                <span class="channel-value">{social("instagram").display}</span>
               </div>
             </a>
             
@@ -70,8 +119,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 <circle cx="12" cy="10" r="3"/>
               </svg>
               <div class="channel-details">
-                <span class="channel-label">LOCATION</span>
-                <span class="channel-value">Available Remote / Worldwide</span>
+                <span class="channel-label">{t("contact.location")}</span>
+                <span class="channel-value">{t("contact.remoteLong")}</span>
+                <span class="channel-short" aria-hidden="true">{t("contact.remote")}</span>
               </div>
             </div>
           </div>
@@ -79,27 +129,27 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         
         <!-- Technical Specs Card -->
         <div class="info-card tech-specs">
-          <h3 class="info-title">ENGINEERING FOCUS</h3>
+          <h3 class="info-title">{t("contact.focus")}</h3>
           <ul class="specs-list">
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>PCB Design & Layout</span>
+              <span>{t("contact.focus1")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>Embedded Systems (ESP32, STM32)</span>
+              <span>{t("contact.focus2")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>FPGA Development (Verilog/VHDL)</span>
+              <span>{t("contact.focus3")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>Firmware Development (C/C++)</span>
+              <span>{t("contact.focus4")}</span>
             </li>
             <li class="spec-item-row">
               <span class="dot">●</span>
-              <span>RISC-V Architecture</span>
+              <span>{t("contact.focus5")}</span>
             </li>
           </ul>
         </div>
@@ -107,16 +157,25 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       
       <!-- Contact Form Side -->
       <div class="form-container">
-        <form class="engineering-form" action="#" method="POST">
+        <form
+          class="engineering-form"
+          id="contact-form"
+          novalidate
+          data-api={apiUrl}
+          data-sitekey={siteKey}
+          data-sitekeys={JSON.stringify(TURNSTILE_SITE_KEYS)}
+          data-lang={lang}
+          data-msgs={JSON.stringify(msgs)}
+        >
           <div class="form-header">
             <span class="form-designator">FORM-001</span>
-            <h3 class="form-title">TRANSMIT MESSAGE</h3>
+            <h3 class="form-title">{t("contact.formTitle")}</h3>
           </div>
           
           <div class="form-grid">
             <div class="form-group">
               <label for="name" class="form-label">
-                <span class="label-text">CALLSIGN (NAME)</span>
+                <span class="label-text">{t("contact.name")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -124,14 +183,18 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 id="name" 
                 name="name" 
                 class="form-input" 
-                placeholder="Enter your identifier"
+                placeholder={t("contact.namePh")}
+                autocomplete="name"
+                maxlength="100"
+                aria-describedby="err-name"
                 required
               />
+              <p class="field-error" id="err-name" hidden></p>
             </div>
             
             <div class="form-group">
               <label for="email" class="form-label">
-                <span class="label-text">RETURN ADDRESS (EMAIL)</span>
+                <span class="label-text">{t("contact.emailLabel")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -140,13 +203,18 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 name="email" 
                 class="form-input" 
                 placeholder="your@email.com"
+                autocomplete="email"
+                inputmode="email"
+                maxlength="254"
+                aria-describedby="err-email"
                 required
               />
+              <p class="field-error" id="err-email" hidden></p>
             </div>
             
             <div class="form-group full-width">
               <label for="subject" class="form-label">
-                <span class="label-text">SUBJECT LINE</span>
+                <span class="label-text">{t("contact.subject")}</span>
                 <span class="required">*</span>
               </label>
               <input 
@@ -154,28 +222,32 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 id="subject" 
                 name="subject" 
                 class="form-input" 
-                placeholder="Project inquiry / Collaboration"
+                placeholder={t("contact.subjectPh")}
+                maxlength="150"
+                aria-describedby="err-subject"
                 required
               />
+              <p class="field-error" id="err-subject" hidden></p>
             </div>
             
             <div class="form-group full-width">
               <label for="type" class="form-label">
-                <span class="label-text">TRANSMISSION TYPE</span>
+                <span class="label-text">{t("contact.type")}</span>
               </label>
               <select id="type" name="type" class="form-select">
-                <option value="">Select communication type...</option>
-                <option value="project">Project Inquiry</option>
-                <option value="collaboration">Collaboration Request</option>
-                <option value="consulting">Consulting Services</option>
-                <option value="speaking">Speaking Engagement</option>
-                <option value="other">Other</option>
+                <option value="">{t("contact.typePh")}</option>
+                <option value="project">{t("contact.type1")}</option>
+                <option value="collaboration">{t("contact.type2")}</option>
+                <option value="consulting">{t("contact.type3")}</option>
+                <option value="speaking">{t("contact.type4")}</option>
+                <option value="other">{t("contact.type5")}</option>
               </select>
+              <p class="field-error" id="err-type" hidden></p>
             </div>
             
             <div class="form-group full-width">
               <label for="message" class="form-label">
-                <span class="label-text">DATA PAYLOAD (MESSAGE)</span>
+                <span class="label-text">{t("contact.message")}</span>
                 <span class="required">*</span>
               </label>
               <textarea 
@@ -183,14 +255,35 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 name="message" 
                 class="form-textarea" 
                 rows="6"
-                placeholder="Describe your project requirements..."
+                placeholder={t("contact.messagePh")}
+                minlength="10"
+                maxlength="5000"
+                aria-describedby="err-message"
                 required
               ></textarea>
+              <p class="field-error" id="err-message" hidden></p>
             </div>
             
+            <!-- Honeypot: hidden from people and screen readers; bots fill it. -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Website</label>
+              <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <!-- Human check. Cloudflare Turnstile runs in the background
+                 ("interaction-only"): most visitors only ever see this
+                 status line. If Cloudflare wants a click, its own widget
+                 (with its required branding) appears underneath. -->
+            <div class="verify full-width" data-verify data-state="idle" hidden>
+              <span class="verify__led" aria-hidden="true"></span>
+              <span class="verify__k">{t("contact.verifyKey")}</span>
+              <span class="verify__msg" data-verify-msg role="status" aria-live="polite">{t("contact.verifyRun")}</span>
+            </div>
+            <div class="turnstile-slot full-width" data-turnstile></div>
+
             <div class="form-actions">
               <button type="submit" class="submit-button">
-                <span>TRANSMIT MESSAGE</span>
+                <span class="submit-label">{t("contact.send")}</span>
                 <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="22" y1="2" x2="11" y2="13"/>
                   <polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -198,9 +291,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               </button>
             </div>
             
+            <div class="form-status" role="status" aria-live="polite" hidden></div>
+
             <p class="form-note">
-              <span class="note-icon">⚠</span>
-              This is a design mockup. Form functionality not implemented.
+              <span>
+                {t("contact.notePre")}
+                <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Cloudflare Turnstile</a>{t("contact.notePost")}
+              </span>
             </p>
           </div>
         </form>
@@ -209,12 +306,435 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     
     <!-- Back to home -->
     <div class="back-link-container">
-      <a href="/" class="back-link">[RETURN TO HOME]</a>
+      <BackLink href="/" label={t("common.backHome")} />
     </div>
   </div>
 </BaseLayout>
 
+<script>
+  /**
+   * Contact form: client side.
+   * Checks fields for a quick answer, gets a Turnstile token, posts JSON to
+   * the contact API and shows the result without leaving the page. The API
+   * repeats every check; nothing here is trusted on its own.
+   */
+  import { onPage } from "../scripts/lifecycle";
+
+  type Msgs = Record<string, string>;
+  type Turnstile = {
+    render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+    reset: (id: string) => void;
+    remove: (id: string) => void;
+  };
+  const w = window as unknown as { turnstile?: Turnstile };
+
+  const LIMITS = { name: [1, 100], subject: [1, 150], message: [10, 5000] } as const;
+  const EMAIL = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[a-z]{2,}$/i;
+
+  // One <script> tag for the whole visit, even across page swaps.
+  let loading: Promise<Turnstile> | null = null;
+  function loadTurnstile(): Promise<Turnstile> {
+    if (w.turnstile) return Promise.resolve(w.turnstile);
+    loading ??= new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => (w.turnstile ? resolve(w.turnstile) : reject(new Error("turnstile")));
+      s.onerror = () => {
+        loading = null;
+        reject(new Error("turnstile"));
+      };
+      document.head.appendChild(s);
+    });
+    return loading;
+  }
+
+  const chars = (s: string) => [...s].length;
+  const fill = (s: string, vars: Record<string, string | number>) =>
+    Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, String(v)), s);
+
+  onPage(() => {
+    const form = document.getElementById("contact-form") as HTMLFormElement | null;
+    if (!form) return;
+
+    const api = form.dataset.api ?? "";
+    const siteKeys: Record<string, string> = JSON.parse(form.dataset.sitekeys ?? "{}");
+    const siteKey = form.dataset.sitekey || siteKeys[location.hostname] || "";
+    const lang = form.dataset.lang ?? "en";
+    const m: Msgs = JSON.parse(form.dataset.msgs ?? "{}");
+    const button = form.querySelector<HTMLButtonElement>(".submit-button")!;
+    const label = form.querySelector<HTMLElement>(".submit-label")!;
+    const status = form.querySelector<HTMLElement>(".form-status")!;
+    const slot = form.querySelector<HTMLElement>("[data-turnstile]")!;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+    let token = "";
+    let widget: string | null = null;
+    let busy = false;
+    let startedAt = Date.now();
+    let alive = true;
+
+    function showStatus(kind: "info" | "ok" | "error", text: string) {
+      status.dataset.kind = kind;
+      status.textContent = text;
+      status.hidden = false;
+    }
+
+    function setError(name: string, text: string) {
+      const el = field(name);
+      const slotEl = document.getElementById(`err-${name}`);
+      if (el) el.setAttribute("aria-invalid", text ? "true" : "false");
+      if (slotEl) {
+        slotEl.textContent = text;
+        slotEl.hidden = !text;
+      }
+    }
+
+    function messageFor(name: string, code: string): string {
+      if (code === "required") return m.required;
+      if (code === "invalid") return name === "email" ? m.email : m.fields;
+      const [min, max] = LIMITS[name as keyof typeof LIMITS] ?? [0, 0];
+      if (code === "too_short") return fill(m.short, { n: min });
+      if (code === "too_long") return fill(m.long, { n: max });
+      return m.fields;
+    }
+
+    /** Same rules as the API (workers/contact-api/src/validate.ts). */
+    function check(): Record<string, string> {
+      const errors: Record<string, string> = {};
+      for (const name of ["name", "subject", "message"] as const) {
+        const v = field(name).value.trim();
+        const [min, max] = LIMITS[name];
+        if (!v) errors[name] = "required";
+        else if (chars(v) < min) errors[name] = "too_short";
+        else if (chars(v) > max) errors[name] = "too_long";
+      }
+      const email = field("email").value.trim();
+      if (!email) errors.email = "required";
+      else if (!EMAIL.test(email) || email.includes("..")) errors.email = "invalid";
+      return errors;
+    }
+
+    function showErrors(errors: Record<string, string>) {
+      for (const name of ["name", "email", "subject", "type", "message"]) {
+        setError(name, errors[name] ? messageFor(name, errors[name]) : "");
+      }
+      const first = Object.keys(errors)[0];
+      if (first) field(first)?.focus();
+    }
+
+    // Clear a field's error as soon as it is edited.
+    const onInput = (e: Event) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name && t.getAttribute("aria-invalid") === "true") setError(t.name, "");
+    };
+    form.addEventListener("input", onInput);
+
+    function resetWidget() {
+      token = "";
+      if (widget && w.turnstile) {
+        setVerify("run");
+        w.turnstile.reset(widget);
+      }
+    }
+
+    // The status line above the button: our own words for what Turnstile
+    // is doing. Cloudflare's widget only shows if it needs a click.
+    const verify = form.querySelector<HTMLElement>("[data-verify]")!;
+    const verifyMsg = form.querySelector<HTMLElement>("[data-verify-msg]")!;
+    const setVerify = (state: "run" | "ok" | "ask" | "err") => {
+      verify.dataset.state = state;
+      verifyMsg.textContent = { run: m.verifyRun, ok: m.verifyOk, ask: m.verifyAsk, err: m.verifyErr }[state];
+    };
+
+    let ts: Turnstile | null = null;
+    const render = () => {
+      if (!ts || !alive) return;
+      if (widget) ts.remove(widget);
+      token = "";
+      setVerify("run");
+      widget = ts.render(slot, {
+        sitekey: siteKey,
+        theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+        language: lang === "zh" ? "zh-cn" : "en",
+        size: "flexible",
+        // run in the background; show Cloudflare's box only if it needs a click
+        appearance: "interaction-only",
+        action: "contact",
+        callback: (t: string) => {
+          token = t;
+          slot.classList.remove("is-asking");
+          setVerify("ok");
+        },
+        "expired-callback": () => {
+          token = "";
+          setVerify("run");
+        },
+        "before-interactive-callback": () => {
+          slot.classList.add("is-asking");
+          setVerify("ask");
+        },
+        "after-interactive-callback": () => slot.classList.remove("is-asking"),
+        "error-callback": () => {
+          token = "";
+          setVerify("err");
+          return false; // let Turnstile retry by itself
+        },
+      });
+    };
+
+    // a theme switch before the check is done: redraw the widget to match
+    const onTheme = () => {
+      if (!token) render();
+    };
+
+    if (api && siteKey) {
+      verify.hidden = false;
+      setVerify("run");
+      loadTurnstile()
+        .then((t) => {
+          ts = t;
+          render();
+        })
+        .catch(() => {
+          setVerify("err");
+          showStatus("error", m.network);
+        });
+      addEventListener("themechange", onTheme);
+    }
+
+    async function onSubmit(e: SubmitEvent) {
+      e.preventDefault();
+      if (busy) return; // double clicks, Enter twice
+      status.hidden = true;
+
+      const errors = check();
+      showErrors(errors);
+      if (Object.keys(errors).length) {
+        showStatus("error", m.fields);
+        return;
+      }
+      if (!api || !siteKey) {
+        showStatus("error", m.offline);
+        return;
+      }
+      if (!token) {
+        showStatus("error", m.captchaWait);
+        return;
+      }
+
+      busy = true;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      label.textContent = m.sending;
+      showStatus("info", m.sending);
+
+      const body = {
+        name: field("name").value,
+        email: field("email").value,
+        subject: field("subject").value,
+        type: field("type").value,
+        message: field("message").value,
+        website: field("website").value,
+        token,
+        elapsed: Date.now() - startedAt,
+        page: location.pathname,
+      };
+
+      try {
+        const res = await fetch(api, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(20000),
+        });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; fields?: Record<string, string> };
+        if (!alive) return;
+        if (res.ok && out.ok) {
+          form.reset();
+          startedAt = Date.now();
+          showStatus("ok", out.ref ? m.ok + (lang === "zh" ? "" : " ") + fill(m.okRef, { ref: out.ref }) : m.ok);
+          return;
+        }
+        switch (out.error) {
+          case "invalid_fields":
+            showErrors(out.fields ?? {});
+            showStatus("error", m.fields);
+            break;
+          case "email_domain":
+            setError("email", m.emailDomain);
+            field("email").focus();
+            showStatus("error", m.emailDomain);
+            break;
+          case "captcha_failed":
+            showStatus("error", m.captcha);
+            break;
+          case "rate_limited":
+            showStatus("error", m.rate);
+            break;
+          case "duplicate":
+            showStatus("error", m.duplicate);
+            break;
+          default:
+            showStatus("error", m.server);
+        }
+      } catch {
+        if (alive) showStatus("error", m.network);
+      } finally {
+        if (alive) {
+          busy = false;
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+          label.textContent = m.send;
+          resetWidget(); // every token works once; get a fresh one
+        }
+      }
+    }
+    form.addEventListener("submit", onSubmit);
+
+    return () => {
+      alive = false;
+      form.removeEventListener("submit", onSubmit);
+      form.removeEventListener("input", onInput);
+      removeEventListener("themechange", onTheme);
+      if (widget && w.turnstile) w.turnstile.remove(widget);
+    };
+  });
+</script>
+
 <style>
+
+  /* ── Form behaviour: errors, status, honeypot, Turnstile ── */
+  .field-error {
+    margin: 0;
+    font-family: var(--drawing-font);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--drawing-red);
+  }
+
+  .form-input[aria-invalid="true"],
+  .form-select[aria-invalid="true"],
+  .form-textarea[aria-invalid="true"] {
+    border-color: var(--drawing-red);
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  /* Human check: a one-line status strip, drawn like a test-point readout */
+  .verify {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px dashed var(--border-color);
+    font-family: var(--drawing-font);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    transition: border-color 0.3s ease, color 0.3s ease;
+  }
+  .verify[hidden] {
+    display: none;
+  }
+  .verify__led {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--schematic-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--schematic-blue) 18%, transparent);
+    animation: verify-blink 1.1s ease-in-out infinite;
+  }
+  .verify__k {
+    flex: none;
+    padding-right: 10px;
+    border-right: 1px solid var(--border-color);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--text-primary);
+  }
+  .verify__msg {
+    min-width: 0;
+  }
+  .verify[data-state="ok"] {
+    border-style: solid;
+    border-color: color-mix(in srgb, #10b981 55%, transparent);
+    color: var(--text-primary);
+  }
+  .verify[data-state="ok"] .verify__led {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.18);
+    animation: none;
+  }
+  .verify[data-state="ask"] {
+    border-color: var(--schematic-blue);
+    color: var(--text-primary);
+  }
+  .verify[data-state="err"] {
+    border-color: var(--drawing-red);
+  }
+  .verify[data-state="err"] .verify__led {
+    background: var(--drawing-red);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--drawing-red) 18%, transparent);
+  }
+  @keyframes verify-blink {
+    50% { opacity: 0.25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .verify__led { animation: none; }
+  }
+
+  /* Cloudflare's own widget: hidden unless it needs a click
+     (appearance "interaction-only"); then it shows under the strip */
+  .turnstile-slot {
+    grid-column: 1 / -1;
+    min-height: 0;
+    margin-top: -10px;
+  }
+  /* while it stays invisible, don't let its empty grid row add a gap */
+  .turnstile-slot:not(.is-asking) {
+    margin-top: -20px;
+  }
+  .turnstile-slot:empty {
+    display: none;
+  }
+
+  .submit-button[disabled] {
+    cursor: progress;
+    opacity: 0.75;
+    transform: none;
+  }
+
+  .form-status {
+    grid-column: 1 / -1;
+    padding: 12px 16px;
+    font-family: var(--drawing-font);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+  }
+  .form-status[data-kind="info"] {
+    border-style: dashed;
+    border-color: var(--schematic-blue);
+  }
+  .form-status[data-kind="ok"] {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .form-status[data-kind="error"] {
+    border-color: var(--drawing-red);
+    background: color-mix(in srgb, var(--drawing-red) 7%, transparent);
+  }
   .page-container {
     max-width: 1400px;
     margin: 0 auto;
@@ -540,39 +1060,28 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   
   .form-note {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 16px;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px dashed rgba(251, 191, 36, 0.3);
+    margin: 4px 0 0;
+    padding: 0 8px;
+    text-align: center;
     font-family: var(--drawing-font);
     font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.04em;
     color: var(--text-secondary);
-    margin-top: 8px;
+    text-wrap: balance;
+  }
+  .form-note a {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+  }
+  .form-note a:hover {
+    color: var(--schematic-blue);
   }
   
-  .note-icon {
-    font-size: 12px;
-  }
-  
-  .back-link-container {
-    padding-top: 40px;
-    border-top: 1px dashed var(--border-color);
-  }
-  
-  .back-link {
-    font-family: var(--drawing-font);
-    font-size: 11px;
-    color: var(--drawing-red);
-    text-decoration: none;
-    letter-spacing: 0.05em;
-    transition: color var(--ui-fast) var(--ui-ease);
-  }
-  
-  .back-link:hover {
-    color: var(--drawing-red-light);
-  }
   
   @media (max-width: 1024px) {
     .contact-layout {
@@ -588,6 +1097,179 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     }
   }
   
+
+  /* ── Phones and small tablets (≤ 880px) ──
+     The header and the two columns are flattened into one grid so the
+     boxes can be placed freely:
+        title     title
+        channels  status
+        form      form
+        focus     focus
+     Desktop (and the 881–1024px tablet layout) is unchanged. */
+  .channel-short,
+  .lbl-short {
+    display: none;
+  }
+  @media (max-width: 880px) {
+    .page-container {
+      display: grid;
+      /* channels ≈ 80%, status ≈ 20%, same height */
+      grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+      grid-template-areas:
+        "title    title"
+        "channels status"
+        "form     form"
+        "focus    focus"
+        "back     back";
+      gap: 14px 12px;
+      padding: 28px 16px 32px;
+    }
+    .page-header,
+    .contact-layout,
+    .contact-info {
+      display: contents;
+    }
+    .title-block {
+      grid-area: title;
+      gap: 8px;
+      padding-bottom: 18px;
+      margin-bottom: 6px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .page-title {
+      font-size: clamp(22px, 7vw, 28px);
+    }
+
+    /* status: a narrow tag column on the right, as tall as the channels */
+    .specs-block {
+      grid-area: status;
+      align-self: stretch;
+      justify-content: space-evenly;
+      gap: 8px;
+      padding: 10px 6px;
+      background: var(--bg-card);
+      text-align: center;
+    }
+    .specs-block .spec-item {
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .specs-block .spec-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 7.5px;
+      letter-spacing: 0.12em;
+    }
+    .specs-block .spec-value {
+      font-size: 9.5px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .st-dot,
+    .lbl-long {
+      display: none;
+    }
+    .lbl-short {
+      display: inline;
+    }
+    .spec-label--status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    /* channels: compact card with one small key per channel */
+    .channels-card {
+      grid-area: channels;
+      min-width: 0;
+      padding: 10px;
+    }
+    .info-title {
+      font-size: 10px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+    }
+    .channels-card .info-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .channels-card .channel-list {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .channels-card .channel-item {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 46px;
+      padding: 6px 2px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--drawing-radius);
+      background: rgba(125, 125, 125, 0.03);
+      text-align: center;
+    }
+    .channels-card a.channel-item:hover {
+      opacity: 1;
+      border-color: var(--schematic-blue);
+      background: color-mix(in srgb, var(--schematic-blue) 7%, transparent);
+    }
+    .channels-card a.channel-item:focus-visible {
+      outline: 2px dashed var(--drawing-red);
+      outline-offset: 2px;
+    }
+    .channels-card .channel-icon {
+      width: 15px;
+      height: 15px;
+    }
+    .channels-card .channel-details {
+      align-items: center;
+    }
+    .channels-card .channel-value {
+      display: none;
+    }
+    .channels-card .channel-label {
+      font-size: 7.5px;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    /* location isn't a link: show it as a plain tag */
+    .channels-card div.channel-item {
+      border-style: dashed;
+      background: transparent;
+    }
+    .channels-card div.channel-item .channel-label {
+      display: none;
+    }
+    .channels-card .channel-short {
+      display: block;
+      font-family: var(--drawing-font);
+      font-size: 7.5px;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .form-container {
+      grid-area: form;
+      padding: 22px 18px;
+      margin-top: 4px;
+    }
+    .tech-specs {
+      grid-area: focus;
+    }
+    .back-link-container {
+      grid-area: back;
+      margin-top: 8px;
+    }
+  }
+
   @media (max-width: 768px) {
     .page-header {
       flex-direction: column;

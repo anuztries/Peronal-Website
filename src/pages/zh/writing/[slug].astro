@@ -1,0 +1,10 @@
+---
+import Page from "../../writing/[slug].astro";
+import { entryPaths } from "../../../i18n/content";
+
+export function getStaticPaths() {
+  return entryPaths("blog");
+}
+---
+
+<Page {...Astro.props} />
