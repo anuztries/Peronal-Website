@@ -80,14 +80,28 @@ You never paste any of these values into chat or into a file in the repo.
    ```
    (Or Cloudflare dashboard → *Workers & Pages* → `contact-api` → *Settings*
    → *Variables and Secrets* → *Add* → type **Secret**.)
-5. **Deploy the Worker** from this branch (it adds `/subscribe`, the contact
-   form is unchanged): `npm install && npm test && npm run deploy`.
-6. **Deploy the website** (merge the PR into the branch Netlify builds).
-7. **Test it** on the test site with an address you own: you should see
-   "You're on the list", the address should appear in the Sender group, and
-   the welcome email should arrive. Submitting again should say "already on
-   the list". Logs: Cloudflare → `contact-api` → *Observability* (look for
-   `route: subscribe`).
+5. **Let the Turnstile check run on anuzkhatry.netlify.app.** Cloudflare
+   dashboard → *Turnstile* → widget **Contact (test)** → *Settings* →
+   *Hostname management* → *Add hostname* → `anuzkhatry.netlify.app` → *Save*.
+   (The page uses this test widget on both Netlify sites. Without the
+   hostname, Cloudflare refuses to run the check there.)
+6. **Deploy the new Worker code.** Saving secrets doesn't update the code: the
+   `/subscribe` route and the `anuzkhatry.netlify.app` entry in the allow
+   list (`SITES` in `wrangler.jsonc`) only go live when you deploy. On your laptop:
+   ```sh
+   git checkout main && git pull
+   cd workers/contact-api
+   npm install && npm test && npm run deploy
+   ```
+   Check: open `https://api.anujkhatri.com.np/` in a browser. The new code
+   answers `{"service":"contact-api","ok":true,"routes":["/contact","/subscribe"]}`.
+   If `routes` is missing, the old code is still running.
+7. **Deploy the website.** Merging into `main` deploys anuzkhatry.netlify.app.
+8. **Test it** on https://anuzkhatry.netlify.app/writing/ with an address you
+   own. You should see "You're on the list", the address should appear in the
+   Sender group, and the welcome email should arrive. Submitting again should
+   say "already on the list". Logs: Cloudflare → `contact-api` →
+   *Observability* (look for `route: subscribe`).
 
 If something is missing, the form says "Couldn't sign you up right now" and
 the log shows `config_missing` (no secret) or `sender_auth` (wrong token).

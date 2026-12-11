@@ -27,6 +27,7 @@
     // (test or prod) checks its tokens. Exact origins only: no wildcards.
     "SITES": {
       "https://anuzclaude1.netlify.app": "test",
+      "https://anuzkhatry.netlify.app": "test",
       "https://anujkhatri.com.np": "prod",
       "https://www.anujkhatri.com.np": "prod"
     }
