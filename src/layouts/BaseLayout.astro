@@ -87,6 +87,24 @@ const { title = t("site.titleDefault"), showNav = true, showThemeToggle = true, 
     margin: 0;
     width: 100%;
   }
+  /* Desktop: keep content clear of the fixed [gear | menu] key, top right
+     (SettingsMenu.astro: 12px from the edge, 79px wide). Content has to
+     end at least 103px (12 + 79 + 12 gap) from the window's right edge.
+     Pages centre a box at most 1400px wide with 20px inner padding, so a
+     window 1566px or wider (1400 + 2 × 83) already leaves that room. Below
+     that the body gets 83px of padding on both sides, so pages stay
+     centred and nothing ever runs under the key. The home hero stays full
+     width (negative margins); the key is hidden over it anyway. */
+  @media (min-width: 881px) and (max-width: 1565px) {
+    body {
+      --ctl-pad: 83px;
+      padding-inline: var(--ctl-pad);
+      box-sizing: border-box;
+    }
+    body > :global(.bp) {
+      margin-inline: calc(-1 * var(--ctl-pad));
+    }
+  }
   /* Phones: on a short page (a brief post) the footer sits at the bottom
      of the screen, not straight after the content halfway up. */
   @media (max-width: 880px) {
