@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import BackLink from "../components/layout/BackLink.astro";
 import { getLang, useT } from "../i18n";
 import { CONTACT_API_URL, CONTACT_EMAIL, TURNSTILE_SITE_KEYS } from "../config/contact";
+import { social } from "../config/social";
 
 const lang = getLang(Astro.url);
 const t = useT(lang);
@@ -26,6 +27,10 @@ const msgs = {
   fields: t("contact.errFields"),
   captcha: t("contact.errCaptcha"),
   captchaWait: t("contact.errCaptchaWait"),
+  verifyRun: t("contact.verifyRun"),
+  verifyOk: t("contact.verifyOk"),
+  verifyAsk: t("contact.verifyAsk"),
+  verifyErr: t("contact.verifyErr"),
   rate: t("contact.errRate"),
   duplicate: t("contact.errDuplicate"),
   network: t("contact.errNetwork"),
@@ -74,7 +79,7 @@ const msgs = {
               </div>
             </a>
             
-            <a href="https://linkedin.com/in/yourprofile" class="channel-item">
+            <a href={social("linkedin").href} class="channel-item" target="_blank" rel="noopener noreferrer">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
                 <rect x="2" y="9" width="4" height="12"/>
@@ -82,17 +87,29 @@ const msgs = {
               </svg>
               <div class="channel-details">
                 <span class="channel-label">{t("contact.linkedin")}</span>
-                <span class="channel-value">linkedin.com/in/anuj</span>
+                <span class="channel-value">{social("linkedin").display}</span>
               </div>
             </a>
             
-            <a href="https://github.com/yourusername" class="channel-item">
+            <a href={social("github").href} class="channel-item" target="_blank" rel="noopener noreferrer">
               <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
               </svg>
               <div class="channel-details">
                 <span class="channel-label">{t("contact.github")}</span>
-                <span class="channel-value">github.com/anuj</span>
+                <span class="channel-value">{social("github").display}</span>
+              </div>
+            </a>
+
+            <a href={social("instagram").href} class="channel-item" target="_blank" rel="noopener noreferrer">
+              <svg class="channel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="2" y="2" width="20" height="20" rx="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/>
+              </svg>
+              <div class="channel-details">
+                <span class="channel-label">{t("contact.instagram")}</span>
+                <span class="channel-value">{social("instagram").display}</span>
               </div>
             </a>
             
@@ -253,7 +270,15 @@ const msgs = {
               <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
             </div>
 
-            <!-- Cloudflare Turnstile renders here (see the script below). -->
+            <!-- Human check. Cloudflare Turnstile runs in the background
+                 ("interaction-only"): most visitors only ever see this
+                 status line. If Cloudflare wants a click, its own widget
+                 (with its required branding) appears underneath. -->
+            <div class="verify full-width" data-verify data-state="idle" hidden>
+              <span class="verify__led" aria-hidden="true"></span>
+              <span class="verify__k">{t("contact.verifyKey")}</span>
+              <span class="verify__msg" data-verify-msg role="status" aria-live="polite">{t("contact.verifyRun")}</span>
+            </div>
             <div class="turnstile-slot full-width" data-turnstile></div>
 
             <div class="form-actions">
@@ -269,8 +294,10 @@ const msgs = {
             <div class="form-status" role="status" aria-live="polite" hidden></div>
 
             <p class="form-note">
-              <span class="note-icon">⚠</span>
-              {t("contact.note")}
+              <span>
+                {t("contact.notePre")}
+                <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Cloudflare Turnstile</a>{t("contact.notePost")}
+              </span>
             </p>
           </div>
         </form>
@@ -405,28 +432,75 @@ const msgs = {
 
     function resetWidget() {
       token = "";
-      if (widget && w.turnstile) w.turnstile.reset(widget);
+      if (widget && w.turnstile) {
+        setVerify("run");
+        w.turnstile.reset(widget);
+      }
     }
 
+    // The status line above the button: our own words for what Turnstile
+    // is doing. Cloudflare's widget only shows if it needs a click.
+    const verify = form.querySelector<HTMLElement>("[data-verify]")!;
+    const verifyMsg = form.querySelector<HTMLElement>("[data-verify-msg]")!;
+    const setVerify = (state: "run" | "ok" | "ask" | "err") => {
+      verify.dataset.state = state;
+      verifyMsg.textContent = { run: m.verifyRun, ok: m.verifyOk, ask: m.verifyAsk, err: m.verifyErr }[state];
+    };
+
+    let ts: Turnstile | null = null;
+    const render = () => {
+      if (!ts || !alive) return;
+      if (widget) ts.remove(widget);
+      token = "";
+      setVerify("run");
+      widget = ts.render(slot, {
+        sitekey: siteKey,
+        theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+        language: lang === "zh" ? "zh-cn" : "en",
+        size: "flexible",
+        // run in the background; show Cloudflare's box only if it needs a click
+        appearance: "interaction-only",
+        action: "contact",
+        callback: (t: string) => {
+          token = t;
+          slot.classList.remove("is-asking");
+          setVerify("ok");
+        },
+        "expired-callback": () => {
+          token = "";
+          setVerify("run");
+        },
+        "before-interactive-callback": () => {
+          slot.classList.add("is-asking");
+          setVerify("ask");
+        },
+        "after-interactive-callback": () => slot.classList.remove("is-asking"),
+        "error-callback": () => {
+          token = "";
+          setVerify("err");
+          return false; // let Turnstile retry by itself
+        },
+      });
+    };
+
+    // a theme switch before the check is done: redraw the widget to match
+    const onTheme = () => {
+      if (!token) render();
+    };
+
     if (api && siteKey) {
+      verify.hidden = false;
+      setVerify("run");
       loadTurnstile()
-        .then((ts) => {
-          if (!alive) return;
-          widget = ts.render(slot, {
-            sitekey: siteKey,
-            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-            language: lang === "zh" ? "zh-cn" : "en",
-            size: "flexible",
-            action: "contact",
-            callback: (t: string) => (token = t),
-            "expired-callback": () => (token = ""),
-            "error-callback": () => {
-              token = "";
-              return false; // let Turnstile retry by itself
-            },
-          });
+        .then((t) => {
+          ts = t;
+          render();
         })
-        .catch(() => showStatus("error", m.network));
+        .catch(() => {
+          setVerify("err");
+          showStatus("error", m.network);
+        });
+      addEventListener("themechange", onTheme);
     }
 
     async function onSubmit(e: SubmitEvent) {
@@ -522,6 +596,7 @@ const msgs = {
       alive = false;
       form.removeEventListener("submit", onSubmit);
       form.removeEventListener("input", onInput);
+      removeEventListener("themechange", onTheme);
       if (widget && w.turnstile) w.turnstile.remove(widget);
     };
   });
@@ -552,9 +627,81 @@ const msgs = {
     overflow: hidden;
   }
 
+  /* Human check: a one-line status strip, drawn like a test-point readout */
+  .verify {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px dashed var(--border-color);
+    font-family: var(--drawing-font);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    transition: border-color 0.3s ease, color 0.3s ease;
+  }
+  .verify[hidden] {
+    display: none;
+  }
+  .verify__led {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--schematic-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--schematic-blue) 18%, transparent);
+    animation: verify-blink 1.1s ease-in-out infinite;
+  }
+  .verify__k {
+    flex: none;
+    padding-right: 10px;
+    border-right: 1px solid var(--border-color);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--text-primary);
+  }
+  .verify__msg {
+    min-width: 0;
+  }
+  .verify[data-state="ok"] {
+    border-style: solid;
+    border-color: color-mix(in srgb, #10b981 55%, transparent);
+    color: var(--text-primary);
+  }
+  .verify[data-state="ok"] .verify__led {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.18);
+    animation: none;
+  }
+  .verify[data-state="ask"] {
+    border-color: var(--schematic-blue);
+    color: var(--text-primary);
+  }
+  .verify[data-state="err"] {
+    border-color: var(--drawing-red);
+  }
+  .verify[data-state="err"] .verify__led {
+    background: var(--drawing-red);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--drawing-red) 18%, transparent);
+  }
+  @keyframes verify-blink {
+    50% { opacity: 0.25; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .verify__led { animation: none; }
+  }
+
+  /* Cloudflare's own widget: hidden unless it needs a click
+     (appearance "interaction-only"); then it shows under the strip */
   .turnstile-slot {
     grid-column: 1 / -1;
     min-height: 0;
+    margin-top: -10px;
+  }
+  /* while it stays invisible, don't let its empty grid row add a gap */
+  .turnstile-slot:not(.is-asking) {
+    margin-top: -20px;
   }
   .turnstile-slot:empty {
     display: none;
@@ -913,20 +1060,26 @@ const msgs = {
   
   .form-note {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 16px;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px dashed rgba(251, 191, 36, 0.3);
+    margin: 4px 0 0;
+    padding: 0 8px;
+    text-align: center;
     font-family: var(--drawing-font);
     font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.04em;
     color: var(--text-secondary);
-    margin-top: 8px;
+    text-wrap: balance;
   }
-  
-  .note-icon {
-    font-size: 12px;
+  .form-note a {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+  }
+  .form-note a:hover {
+    color: var(--schematic-blue);
   }
   
   

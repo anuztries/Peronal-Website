@@ -1,0 +1,246 @@
+---
+/**
+ * SettingsMenu.astro: the desktop settings gear. One button with a small
+ * popover holding the theme switch and the language switch, the same
+ * pattern as the phone navbar's gear (MobileNav.astro), so every screen
+ * size has one place for preferences.
+ *
+ * variant "fixed"     — every page but home: fixed to the top right
+ * variant "blueprint" — the home hero: drawn into the sheet with --bp-* ink
+ *
+ * To add a setting, add another <li class="dset__row"> (label left,
+ * control right). Hidden on phones/tablets (≤ 880px), where the navbar's
+ * gear does this job.
+ */
+import ThemeToggle from "./ThemeToggle.astro";
+import LangSwitch from "./LangSwitch.astro";
+import { getLang, useT } from "../../i18n";
+
+interface Props {
+  variant?: "fixed" | "blueprint";
+}
+const { variant = "fixed" } = Astro.props;
+const t = useT(getLang(Astro.url));
+const panelId = `dset-panel-${variant}`;
+---
+
+<div class:list={["dset", `dset--${variant}`]} data-dset>
+  <button
+    type="button"
+    class="dset__btn"
+    aria-expanded="false"
+    aria-controls={panelId}
+    aria-label={t("settings.title")}
+    data-dset-btn
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+    <span class="dset__word">{t("settings.title")}</span>
+  </button>
+  <div id={panelId} class="dset__panel" role="group" aria-label={t("settings.title")} data-dset-panel>
+    <p class="dset__cap"><span>{t("settings.title")}</span><span>{t("settings.group")}</span></p>
+    <ul class="dset__list">
+      <li class="dset__row">
+        <span class="dset__label">{t("settings.theme")}</span>
+        <span class="dset__ctl"><ThemeToggle variant="nav" /></span>
+      </li>
+      <li class="dset__row">
+        <span class="dset__label">{t("settings.language")}</span>
+        <span class="dset__ctl"><LangSwitch variant="nav" /></span>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  import { onPage } from "../../scripts/lifecycle";
+
+  onPage(() => {
+    const menus = Array.from(document.querySelectorAll<HTMLElement>("[data-dset]"));
+    if (!menus.length) return;
+    const offs: (() => void)[] = [];
+
+    for (const menu of menus) {
+      const btn = menu.querySelector<HTMLButtonElement>("[data-dset-btn]")!;
+      const set = (open: boolean) => {
+        menu.classList.toggle("is-open", open);
+        btn.setAttribute("aria-expanded", String(open));
+      };
+      const onClick = () => set(!menu.classList.contains("is-open"));
+      // close on a click anywhere else, or on Escape
+      const onDoc = (e: PointerEvent) => {
+        if (menu.classList.contains("is-open") && !menu.contains(e.target as Node)) set(false);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape" && menu.classList.contains("is-open")) (set(false), btn.focus());
+      };
+      btn.addEventListener("click", onClick);
+      document.addEventListener("pointerdown", onDoc);
+      document.addEventListener("keydown", onKey);
+      offs.push(() => {
+        btn.removeEventListener("click", onClick);
+        document.removeEventListener("pointerdown", onDoc);
+        document.removeEventListener("keydown", onKey);
+      });
+    }
+    return () => offs.forEach((off) => off());
+  });
+</script>
+
+<style>
+  .dset {
+    --ds-ink: var(--text-primary);
+    --ds-ink-2: var(--text-secondary);
+    --ds-line: var(--border-color);
+    --ds-paper: var(--bg-card);
+    --ds-accent: var(--schematic-blue);
+    position: relative;
+    font-family: var(--drawing-font);
+  }
+  .dset--fixed {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+  }
+  /* the hero sheet: same ink as the drawing */
+  .dset--blueprint {
+    --ds-ink: var(--bp-ink);
+    --ds-ink-2: var(--bp-ink-2);
+    --ds-line: var(--bp-ink-3);
+    --ds-paper: var(--bp-paper);
+    --ds-accent: var(--bp-ink);
+  }
+
+  .dset__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 11px 0 9px;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--drawing-radius, 2px);
+    background: var(--ds-paper);
+    color: var(--ds-ink);
+    font: 500 10px/1 var(--drawing-font);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color var(--ui-fast, 0.15s) ease, color var(--ui-fast, 0.15s) ease;
+  }
+  .dset--blueprint .dset__btn {
+    font-family: "IBM Plex Sans Condensed", var(--drawing-font);
+    font-size: 10.5px;
+  }
+  .dset__btn:hover {
+    border-color: var(--ds-ink);
+  }
+  .dset__btn svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    transition: transform 0.5s var(--ui-ease, ease);
+  }
+  .dset__btn:hover svg {
+    transform: rotate(30deg);
+  }
+  .dset.is-open .dset__btn {
+    border-color: var(--ds-accent);
+    color: var(--ds-accent);
+  }
+  .dset.is-open .dset__btn svg {
+    transform: rotate(60deg);
+  }
+  .dset__btn:focus-visible {
+    outline: 2px dashed var(--drawing-red);
+    outline-offset: 3px;
+  }
+
+  .dset__panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 3;
+    width: max-content;
+    min-width: 220px;
+    padding: 10px 12px 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    outline: 1px solid var(--border-color);
+    outline-offset: 3px;
+    box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transform-origin: calc(100% - 20px) 0;
+    transform: translateY(-4px) scale(0.97);
+    transition:
+      opacity 0.18s ease,
+      transform 0.25s var(--ui-ease, ease),
+      visibility 0s linear 0.25s;
+  }
+  /* a small notch pointing at the gear */
+  .dset__panel::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 16px;
+    width: 10px;
+    height: 10px;
+    background: var(--bg-card);
+    border-left: 1px solid var(--text-primary);
+    border-top: 1px solid var(--text-primary);
+    transform: rotate(45deg);
+  }
+  .dset.is-open .dset__panel {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.15s ease,
+      transform 0.25s var(--ui-ease, ease);
+  }
+  .dset__cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border-color);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .dset__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .dset__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 44px;
+  }
+  .dset__row + .dset__row {
+    border-top: 1px solid var(--border-color);
+  }
+  .dset__label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 880px) {
+    .dset--fixed {
+      display: none;
+    }
+  }
+</style>
